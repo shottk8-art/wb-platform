@@ -3,6 +3,7 @@
 html:not([data-theme="dark"]) .demo-workspace{--good:#146d52}
 .demo-workspace .sidebar-brand span,.demo-workspace .marketplace-badge,.demo-workspace .nav-group-label,.demo-workspace .kpi-comparison-label,.demo-workspace .expense-card.is-traffic .exp-basis,.demo-workspace .expense-card .expense-delta,.demo-workspace .demo-footer{font-size:12px}
 .demo-workspace .kpi-row .kpi-delta{font-size:12px!important}
+.demo-workspace .nav-search kbd,.demo-workspace .gauge-delta,.demo-workspace .gauge-number small,.demo-workspace .chart-style button,.demo-workspace .trend-average span,.demo-workspace .trend-month span,.demo-workspace .sku-title .hint,.demo-workspace .sku-delta-copy span{font-size:12px}
 .demo-workspace .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;border:0}
 .demo-workspace .shop-context>strong{display:block;font-size:13px;line-height:1.5;overflow-wrap:anywhere}
 .demo-workspace .sidebar-actions a{text-decoration:none;color:var(--ink-soft)}
