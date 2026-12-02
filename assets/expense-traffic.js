@@ -33,12 +33,12 @@
   }
 
   function centre(state,index,animate){
-    const item=state.items[index],target=item?state.parts[index].share:null;
+    const item=state.items[index],target=item&&state.salesAmount>0?item.value/state.salesAmount*100:null;
     const previous=state.visual;
     cancel(state);state.target=target;
     state.centerLabel.textContent=item?item.label:state.unknownItems.length?'нет данных':state.items.length?'расходы':'нет расходов';
     state.centerLabel.title=item?`${item.label}: ${new Intl.NumberFormat('ru-RU').format(item.value)} ₽`:state.totalText;
-    const write=value=>{state.visual=value;const text=value==null?state.totalText:pct(value);state.centerValue.textContent=text;state.centerValue.title=text;state.centerValue.dataset.expenseSize=text.length>16?'extra':text.length>11?'long':'normal';};
+    const write=value=>{state.visual=value;const text=item&&value==null?'—':value==null?state.totalText:pct(value);state.centerValue.textContent=text;state.centerValue.title=item?`${text} от суммы продаж`:text;state.centerValue.dataset.expenseSize=text.length>16?'extra':text.length>11?'long':'normal';};
     // Rubles and percentages are different units: never show a money-sized %.
     if(!animate||reduced()||document.hidden||previous==null||target==null){
       write(target);

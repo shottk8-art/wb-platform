@@ -4,6 +4,7 @@ import { aggregateDailyFinance, mergeDailyFinance } from './daily.ts';
 import { privateShopAllowed } from './daily-access.ts';
 import { aggregateUnitFinance, mergeUnitFinance } from './unit.ts';
 import {PROMO_SHOP,aggregatePromocodes,mergePromocodes} from './promocodes.ts';
+import {financeIntegrity} from './integrity.ts';
 
 // One durable page per invocation. Cron, not the browser, owns continuation.
 export async function processPage(admin: any, job: any, shopId: string, wbFetch: any) {
@@ -56,6 +57,8 @@ export async function processPage(admin: any, job: any, shopId: string, wbFetch:
       aggregateUnitFinance(freshRows,cursor.toString()),
       {cursor_id:String(job.cursor_id),row_count:Number(job.row_count || 0)});
   }
+  const quality=financeIntegrity(model,{row_count:model.row_count,cursor_id:cursor.toString()});
+  if(quality.status==='error')throw new ApiError(409,'Финансовая загрузка не прошла автоматическую проверку: '+quality.issues.join('. '));
   if (job.summary?.pilot) {
     const cards = new Map();
     for (const row of freshRows) if (String(row.vendorCode || '').trim()) cards.set(String(row.vendorCode), { article: String(row.vendorCode), name: String(row.title || '').slice(0, 300) });

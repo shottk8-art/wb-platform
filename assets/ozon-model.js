@@ -35,5 +35,27 @@
     if(!from||!to||from>to||dates.some(d=>d<from||d>to))throw Error('Даты начислений Ozon не совпадают с периодом отчёта');
     return {from:from>first?from:first,to:to<last?to:last,declared:!!match};
   }
-  window.WBOzonModel={create,add,finish,coverage};
+  function validateImport(periods,rowCount){
+    const fail=()=>{throw Error('Отчёт Ozon не прошёл автоматическую проверку: суммы или количество по товарам и дням не совпали. Данные не сохранены.');};
+    let rows=0;
+    for(const {report,skus,analytics:m} of periods){
+      if(!m||!Array.isArray(m.products)||!m.days||!Array.isArray(skus))fail();
+      rows+=m.totals.rows;
+      if(cents(m.totals.sales)!==cents(report.sales_amount)||cents(m.totals.net)!==cents(report.transfer_total)-cents(report.ads_spend)||m.totals.quantity!==report.bought_qty)fail();
+      const charges=cents(report.sales_amount)-cents(report.transfer_goods)+['delivery_cost','storage_cost','fines','other_fees','ads_spend'].reduce((n,k)=>n+cents(report[k]),0n);
+      if(cents(report.sales_amount)-charges!==cents(m.totals.net))fail();
+      for(const buckets of [m.products,Object.values(m.days)]){
+        if(buckets.reduce((n,b)=>n+b.rows,0)!==m.totals.rows||buckets.reduce((n,b)=>n+b.quantity,0)!==m.totals.quantity)fail();
+        for(const field of ['sales','net'])if(buckets.reduce((n,b)=>n+cents(b[field]),0n)!==cents(m.totals[field]))fail();
+        for(const b of buckets)if(cents(b.sales)+Object.values(b.groups).reduce((n,v)=>n+cents(v),0n)!==cents(b.net))fail();
+      }
+      const expected=new Map();
+      for(const s of skus){const k=key(s.article),b=expected.get(k)||{sales:0n,quantity:0};b.sales+=cents(s.revenue);b.quantity+=s.bought_qty;expected.set(k,b);}
+      for(const p of m.products){const s=expected.get(key(p.article));if(cents(p.sales)!==(s?.sales||0n)||p.quantity!==(s?.quantity||0))fail();expected.delete(key(p.article));}
+      if(expected.size)fail();
+    }
+    if(rows!==rowCount)fail();
+    return true;
+  }
+  window.WBOzonModel={create,add,finish,coverage,validateImport};
 })();

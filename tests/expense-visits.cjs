@@ -33,14 +33,15 @@ const list = {
 };
 const canvas={attrs:{},setAttribute(key,val){this.attrs[key]=val;}};
 const total={textContent:''};
-const draw=(expenses,previous,isApi=true)=>window.WBDashboard.renderExpenses(list,total,canvas,
-  {isApi,expenses,rep:{sales_amount:2000}},'wildberries',previous?{isApi,expenses:previous,rep:{sales_amount:2000}}:null);
+const draw=(expenses,previous,isApi=true,sales=2000)=>window.WBDashboard.renderExpenses(list,total,canvas,
+  {isApi,expenses,rep:{sales_amount:sales}},'wildberries',previous?{isApi,expenses:previous,rep:{sales_amount:2000}}:null);
 const clean=value=>value.replace(/[\s\u00a0\u202f]/g,'');
 
 draw([['Товар',800],['Возмещение',-200],['Реклама',100]],[['Товар',700],['Возмещение',-100],['Реклама',150]]);
 assert.equal(clean(total.textContent),'700₽','API total preserves signed corrections');
 assert.equal(el('expSalesShare').textContent,'35,0%');
-assert.equal(el('expCenterValue').textContent,'72,7%','ring denominator is magnitudes, not signed total');
+assert.equal(el('expCenterValue').textContent,'40,0%','displayed expense share uses sales, not expense magnitudes');
+assert.match(list.html,/40% от суммы продаж/);
 assert.equal(el('expCenterLabel').textContent,'Товар');
 assert.equal(buttons[0].attrs['aria-pressed'],'true');
 assert.match(list.html,/−?200|\-200/);
@@ -49,7 +50,7 @@ assert.match(canvas.attrs['aria-label'],/абсолютных значений/)
 assert.match(charts.at(-1).options.plugins.tooltip.callbacks.label({dataIndex:1,label:'Возмещение',parsed:200}),/-200/,'tooltip never turns a reimbursement into a positive cost');
 buttons[1].focus();
 assert.equal(el('expCenterLabel').textContent,'Возмещение');
-assert.equal(el('expCenterValue').textContent,'18,2%');
+assert.equal(el('expCenterValue').textContent,'-10,0%');
 assert.equal(charts.at(-1).active[0].index,1);
 assert.equal(charts.at(-1).lastUpdate,'active');
 list.onkeydown({key:'ArrowDown',target:buttons[1],preventDefault(){}});
@@ -72,7 +73,7 @@ draw([['Реклама',100],['WB Media',null]],[['Реклама',null],['WB Me
 assert.ok(old.destroyed,'old chart disposed when source or period changes');
 assert.equal(total.textContent,'—');
 assert.match(list.html,/WB Media[\s\S]*Нет данных/);
-assert.match(list.html,/от известных сумм/);
+assert.match(list.html,/от суммы продаж/);
 assert.doesNotMatch(list.html,/expense-delta--/,'unknown previous category must not become a zero baseline');
 assert.equal(el('expHeroDelta').innerHTML,'');
 assert.equal(el('expCenterLabel').textContent,'Реклама');
@@ -89,7 +90,11 @@ assert.equal(el('expCenterLabel').textContent,'нет расходов');
 assert.match(list.html,/Расходов за этот период пока нет/);
 
 draw([['Товар',800],['Возмещение',-200]],null,false);
-assert.equal(clean(total.textContent),'1000₽','file-source accounting remains unchanged');
+assert.equal(clean(total.textContent),'600₽','file-source credits reduce total expenses');
+assert.equal(el('expSalesShare').textContent,'30,0%');
+draw([['Товар',800]],null,false,0);
+assert.match(list.html,/exp-pct[^>]*>—/,'no sales denominator must not display a fabricated percentage');
+assert.equal(el('expCenterValue').textContent,'—');
 const categories=Array.from({length:14},(_,i)=>['Статья '+i,100-i]);
 window.WBRange.active=true;
 draw(categories,categories);
@@ -103,6 +108,7 @@ const countBefore=charts.length;let payload;
 window.WBExpenseTraffic={render:options=>{payload=options;return true;}};
 draw([['Товар',800],['Возмещение',-200],['Реклама',100]],null,true);
 assert.equal(payload.total,700);assert.equal(payload.chartTotal,1100);assert.equal(payload.items.length,3);assert.ok(payload.items.some(i=>i.value===-200));
+assert.equal(payload.salesAmount,2000,'the animated renderer receives the same sales denominator');
 assert.match(list.html,/exp-pct/,'percentages share the existing real expense rows');
 assert.equal(charts.length,countBefore,'Traffic presentation does not instantiate another Chart.js doughnut');
 console.log('Expense totals/Traffic bridge: PASS (signed totals, magnitude denominator, unknowns, comparisons, all categories, focus/keyboard, fallback and no duplicate chart).');

@@ -482,7 +482,7 @@
     <section class="section app-view analytics-section" id="secAnalytics" data-view="overview">
       <div class="grid-2 analytics-grid">
         <div>
-          <div class="section-head expense-section-head"><h2>Структура расходов <span class="metric-help"><button type="button" class="help-button" aria-label="Как показаны расходы" aria-expanded="false" aria-controls="expensesHelpText"><svg class="icon icon-sm" aria-hidden="true"><use href="#icon-help"/></svg></button><span class="help-popover" id="expensesHelpText" role="tooltip">Итог из API учитывает возвраты и компенсации со знаком минус. Доли на кольце — от суммы абсолютных значений известных статей, а не от итоговых расходов. Неизвестная сумма показана прочерком, а не нулём.</span></span></h2></div>
+          <div class="section-head expense-section-head"><h2>Структура расходов <span class="metric-help"><button type="button" class="help-button" aria-label="Как показаны расходы" aria-expanded="false" aria-controls="expensesHelpText"><svg class="icon icon-sm" aria-hidden="true"><use href="#icon-help"/></svg></button><span class="help-popover" id="expensesHelpText" role="tooltip">Итог из API учитывает возвраты и компенсации со знаком минус. Проценты в списке и при наведении — от суммы продаж. Размеры секторов сравнивают абсолютные значения статей. Неизвестная сумма показана прочерком, а не нулём.</span></span></h2></div>
           <div class="card analytics-card expense-card">
             <div class="exp-body">
               <div class="exp-content">
@@ -685,18 +685,18 @@
 <script src="/assets/shop-name.js?v=20261022-rename1"></script>
 <script src="/assets/admin.js"></script>
 <script src="/assets/support.js"></script>
-<script src="/assets/ozon-model.js?v=20261119-unitdays1"></script>
-<script src="/assets/parse.js?v=20261124-ozontext1"></script>
+<script src="/assets/ozon-model.js?v=20261202-integrity1"></script>
+<script src="/assets/parse.js?v=20261202-ozon-format1"></script>
 <script src="/assets/upload.js?v=20261112-ozon1"></script>
 <script src="/assets/promo-range.js?v=20261119-period2"></script>
 <script src="/assets/daily-range.js?v=20261119-period2"></script>
 <script src="/assets/daily-analytics.js?v=20261119-period2"></script>
 <script src="/assets/unit-economics.js?v=20261119-period2"></script>
 <script src="/assets/trend-interaction.js?v=20261113-media2"></script>
-<script src="/assets/expense-traffic.js?v=20261019-traffic1"></script>
+<script src="/assets/expense-traffic.js?v=20261202-sales-share1"></script>
 <script src="/assets/sku-products.js?v=20261019-products1"></script>
 <script src="/assets/profit-notice.js?v=20261027-sales1"></script>
-<script src="/assets/dashboard.js?v=20261123-zero1"></script>
+<script src="/assets/dashboard.js?v=20261202-integrity1"></script>
 <script src="/assets/period-range.js?v=20261027-sales1"></script>
 <script src="/assets/analysis.js?v=20261012-api-ai1"></script>
 <script src="/assets/wb-api.js?v=20261022-rename1"></script>
@@ -1356,7 +1356,7 @@
           const combined = window.WBDashboard.combineDerived([{derived:api,shop:{...shop,marketplace:'wildberries'}},{derived:other,shop:{...shop,marketplace:'ozon'}}]);
           // Unknown private inputs must not become zero when summing marketplaces.
           combined.isApi=true; combined.missing=api.missing;
-          combined.expenses=[...api.expenses,['Комиссия Ozon',other.commission],['Доставка Ozon',other.rep.delivery_cost || 0],['Хранение Ozon',other.rep.storage_cost || 0],['Штрафы Ozon',other.rep.fines || 0],['Приёмка Ozon',other.rep.acceptance_ops || 0],['Прочие услуги Ozon',other.rep.other_fees || 0],['Продвижение Ozon',other.rep.ads_spend || 0],['Операционные расходы Ozon',other.rep.operational_expenses || 0],['Внешнее продвижение Ozon',other.rep.external_promotion_expenses || 0],['Налог Ozon',other.tax],['Себестоимость Ozon',other.cogs]];
+          combined.expenses=[...api.expenses,['Комиссия Ozon',other.commission],['Доставка Ozon',other.rep.delivery_cost || 0],['Услуги склада Ozon (FBO)',other.rep.storage_cost || 0],['Другие услуги и штрафы Ozon',other.rep.fines || 0],['Приёмка Ozon',other.rep.acceptance_ops || 0],['Прочие услуги Ozon',other.rep.other_fees || 0],['Продвижение Ozon',other.rep.ads_spend || 0],['Операционные расходы Ozon',other.rep.operational_expenses || 0],['Внешнее продвижение Ozon',other.rep.external_promotion_expenses || 0],['Налог Ozon',other.tax],['Себестоимость Ozon',other.cogs]];
           for(const field of ['netProfit','cogs','tax','ads']) if(api[field]==null) combined[field]=null;
           for(const field of ['sales_amount','orders_amount','transfer_total','wb_media_spend','ads_spend']) if(api.rep[field]==null) combined.rep[field]=null;
           combined.rates = api.rates.drrOrders==null || api.rates.drrSales==null ? {drrOrders:null,drrSales:null} : undefined;
@@ -1376,6 +1376,10 @@
       refreshButton.disabled = refreshing;
       refreshButton.textContent = refreshing ? 'Обновляется…' : 'Обновить';
       help.textContent = 'Продажи — с учётом возвратов. Чистая прибыль — после удержаний, себестоимости, налога и денежных расходов. Бонусы и рекламный кэшбэк не уменьшают прибыль. ' + (derived.missing?.length ? derived.missing.join('. ') : '');
+      const quality=snapshot.cabinet?.data_quality;
+      if(quality?.status==='passed') help.textContent += ' Автопроверка внутренних сумм пройдена.';
+      if(quality?.observed_to) help.textContent += ' Последняя финансовая операция WB: '+new Date(quality.observed_to+'T00:00:00Z').toLocaleDateString('ru-RU',{timeZone:'UTC'})+'.';
+      if(snapshot.cabinet?.job?.updated_at) help.textContent += ' Выгрузка обновлена: '+new Date(snapshot.cabinet.job.updated_at).toLocaleString('ru-RU',{timeZone:'Europe/Moscow'})+' (МСК).';
       if (snapshot.cabinet?.sources?.media?.source === 'wb_financial_deductions') help.textContent += ' WB Медиа: удержания из финансового отчёта API за выбранный период. Они учитываются один раз. Даты признания расходов могут отличаться от выписки рекламного кабинета.';
       if (key === window.WBApiCabinet.currentMonth) help.textContent += ' Текущий месяц — предварительные данные WB по ' + (snapshot.cabinet?.period?.dateTo || 'сегодняшнюю дату') + '. Источники обновляются с задержкой. Сравнение неполного месяца с полным не показывается.';
       if (refreshing) help.textContent += ' Новая выгрузка идёт на сервере; готовые цифры появятся автоматически.';

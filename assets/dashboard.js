@@ -538,12 +538,12 @@
     return [
       [marketplace === "all" ? "Комиссии маркетплейсов" : marketplace === "ozon" ? "Комиссия Ozon" : "Комиссия Wildberries", d.commission],
       ["Стоимость доставки", d.rep.delivery_cost],
-      ["Стоимость хранения", d.rep.storage_cost],
-      ["Штрафы", d.rep.fines],
+      [marketplace === 'ozon' ? 'Услуги склада (FBO)' : 'Стоимость хранения', d.rep.storage_cost],
+      [marketplace === 'ozon' ? 'Другие услуги и штрафы' : 'Штрафы', d.rep.fines],
       ["Операции при приёмке", d.rep.acceptance_ops],
       ["Компенсация ущерба", d.rep.damage_comp],
       ["Добровольная компенсация", d.rep.return_comp],
-      ["Прочие доплаты", d.rep.other_fees],
+      [marketplace === 'ozon' ? 'Услуги партнёров и прочие начисления' : 'Прочие доплаты', d.rep.other_fees],
       [marketplace === "ozon" ? "Продвижение Ozon" : marketplace === "all" ? "Продвижение внутри площадок" : "WB Продвижение", d.rep.ads_spend || 0],
       ["WB Media", d.rep.wb_media_spend || 0],
       ["Операционные расходы", d.rep.operational_expenses || 0],
@@ -575,8 +575,10 @@
     const items = expenseItems(d, marketplace);
     const prevItems = prevD ? new Map(expenseItems(prevD, marketplace)) : null;
     const chartTotal = items.reduce((s,it)=>s+Math.abs(it[1] || 0),0);
-    const total = d.isApi ? items.some(([,value])=>value==null) ? null : items.reduce((sum,[,value])=>sum+value,0) : chartTotal;
-    const prevTotal = prevItems ? prevD.isApi ? [...prevItems.values()].some(value=>value==null) ? null : [...prevItems.values()].reduce((sum,value)=>sum+value,0) : [...prevItems.values()].reduce((sum,value)=>sum+Math.abs(value),0) : null;
+    const total = items.some(([,value])=>value==null) ? null : items.reduce((sum,[,value])=>sum+value,0);
+    const prevTotal = prevItems ? [...prevItems.values()].some(value=>value==null) ? null : [...prevItems.values()].reduce((sum,value)=>sum+value,0) : null;
+    const salesAmount = Number(d.rep.sales_amount) > 0 ? Number(d.rep.sales_amount) : null;
+    const shareOfSales = value => salesAmount == null ? null : value / salesAmount * 100;
     const visibleItems = items.map(([label, value]) => ({ label, value }))
       .filter((item) => Math.abs(item.value) > 0.005)
       .sort((a, b) => Math.abs(b.value) - Math.abs(a.value))
@@ -599,13 +601,13 @@
     if (heroDelta) heroDelta.innerHTML = total == null || prevTotal == null ? '' : `<span class="exp-comparison-label">${comparison}</span>${renderExpenseDelta(total, prevTotal, "expense-delta--summary")}`;
 
     listEl.innerHTML = visibleItems.map(({ label, value, color }, index) => {
-      const pct = chartTotal > 0 ? Math.abs(value / chartTotal) * 100 : 0;
+      const pct = shareOfSales(value);
       const prior = prevItems ? prevItems.has(label) ? prevItems.get(label) : 0 : null;
       return `
         <div role="listitem">
-          <button type="button" class="exp-row" data-expense-index="${index}" aria-label="${escapeHtml(label)}: ${fmtMoney.format(Math.round(value))} ₽; ${pct.toFixed(1)}% ${unknownItems.length ? 'от известных сумм по модулю' : 'от суммы статей по модулю'}" aria-pressed="false">
+          <button type="button" class="exp-row" data-expense-index="${index}" aria-label="${escapeHtml(label)}: ${fmtMoney.format(Math.round(value))} ₽; ${pct == null ? 'доля недоступна' : `${fmtCompact.format(pct)}% от суммы продаж`}" aria-pressed="false">
             <span class="exp-name"><i style="--expense-color:${color}"></i><span>${escapeHtml(label)}</span></span>
-            <strong class="exp-pct">${pct > 0 && pct < .1 ? '&lt;0,1' : fmtCompact.format(pct)}%</strong>
+            <strong class="exp-pct" title="От суммы продаж">${pct == null ? '—' : `${pct > 0 && pct < .1 ? '&lt;0,1' : fmtCompact.format(pct)}%`}</strong>
             <span class="exp-meta"><strong>${fmtMoney.format(Math.round(value))} ₽</strong>${renderExpenseDelta(value, prior)}</span>
           </button>
         </div>`;
@@ -615,11 +617,11 @@
 
     const shareBasis = unknownItems.length ? 'Доли известных статей по модулю' : 'Доли статей по модулю';
     const basisEl = document.getElementById('expBasis');
-    if (basisEl) { basisEl.hidden = !unknownItems.length && !visibleItems.some(item=>item.value<0); basisEl.textContent = unknownItems.length ? 'Доли известных сумм' : 'Доли по модулю'; basisEl.title = 'На кольце сравниваются абсолютные значения статей. Возвраты и компенсации уменьшают итог из API и показаны в списке со знаком минус.'; }
-    canvas.setAttribute('aria-label', `Структура расходов. ${shareBasis}: сумма абсолютных значений ${fmtMoney.format(Math.round(chartTotal))} ₽. Возвраты и компенсации показаны со знаком минус в списке. Выберите статью в списке, чтобы увидеть её долю.`);
+    if (basisEl) { basisEl.hidden = false; basisEl.textContent = 'Проценты от суммы продаж'; basisEl.title = 'Проценты в списке и при наведении считаются от суммы продаж. Размеры секторов сравнивают абсолютные значения статей. Возвраты и компенсации уменьшают итог.'; }
+    canvas.setAttribute('aria-label', `Структура расходов. Проценты от суммы продаж. ${shareBasis}: сумма абсолютных значений ${fmtMoney.format(Math.round(chartTotal))} ₽. Возвраты и компенсации показаны со знаком минус в списке. Выберите статью в списке, чтобы увидеть её долю от продаж.`);
     if (window.WBExpenseTraffic) {
       if (charts.pie) { charts.pie.destroy(); charts.pie = null; }
-      if (window.WBExpenseTraffic.render({ canvas, listEl, items:chartItems, chartTotal, total, totalText, unknownItems, centerValue, centerLabel, paletteForTheme })) return;
+      if (window.WBExpenseTraffic.render({ canvas, listEl, items:chartItems, chartTotal, salesAmount, total, totalText, unknownItems, centerValue, centerLabel, paletteForTheme })) return;
     }
 
     if (charts.pie) charts.pie.destroy();
@@ -631,7 +633,7 @@
       if (activeIndex === index) return;
       activeIndex = index;
       const item = chartItems[index];
-      if (centerValue) centerValue.textContent = item ? `${(Math.abs(item.value) / chartTotal * 100).toFixed(1).replace('.', ',')}%` : '—';
+      if (centerValue) { const share = item ? shareOfSales(item.value) : null; centerValue.textContent = share == null ? '—' : `${share.toFixed(1).replace('.', ',')}%`; centerValue.title = 'От суммы продаж'; }
       if (centerLabel) { centerLabel.textContent = item ? item.label : unknownItems.length ? 'нет данных' : 'нет расходов'; centerLabel.title = centerLabel.textContent; }
       buttons.forEach((button,i) => button.setAttribute('aria-pressed', String(i === index)));
       if (!pie) return;
@@ -678,7 +680,7 @@
         onClick: (_event, elements) => { const index=elements[0]?.index; if (index != null) { selectExpense(index); buttons[index]?.focus(); } },
         plugins: {
           legend: { display: false },
-          tooltip: { enabled: !!chartItems.length, callbacks: { label: (ctx) => ` ${ctx.label}: ${fmtMoney.format(chartItems[ctx.dataIndex].value)} ₽ · ${chartTotal > 0 ? ((ctx.parsed / chartTotal) * 100).toFixed(1) : 0}% по модулю` } },
+          tooltip: { enabled: !!chartItems.length, callbacks: { label: (ctx) => { const item=chartItems[ctx.dataIndex],share=shareOfSales(item.value);return ` ${ctx.label}: ${fmtMoney.format(item.value)} ₽ · ${share == null ? 'доля недоступна' : `${fmtCompact.format(share)}% от суммы продаж`}`; } } },
         },
         cutout: "72%",
         radius: "91%",

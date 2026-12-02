@@ -4,6 +4,7 @@ import { articleKey, costCatalogue, hasCostPrice } from './articles.ts';
 import {deferRequest} from './rate-limit.ts';
 import { campaignDebits, campaignStats } from './article-ads.ts';
 import { privateShopAllowed } from './daily-access.ts';
+import { financeIntegrity } from './integrity.ts';
 import { MEDIA_ESTIMATE_NOTE, mediaCampaignSelection, mediaCampaignEvidence, mediaIntervalAmount, mediaCampaignDailyAmount, mediaResponseDiagnostic, mediaSource, mediaFinancialSource, isMediaDeduction } from './media.ts';
 
 export function cabinetPeriod(value: unknown, now = new Date()) {
@@ -423,7 +424,8 @@ export async function readCabinet(admin: any, shopId: string, period: any, compl
     }
   }
   model=recoverSalesAmount(model,period);
-  for (const p of model.products) {
+  const quality = financeIntegrity(model,job);
+  for (const p of quality.status==='error' ? [] : model.products) {
     const row = products.get(p.article) || {article:p.article,name:p.name,orders_count:null,orders_amount:null};
     products.set(p.article,{...row,name:row.name || p.name,bought_qty:p.bought_qty,for_pay:cents(p.for_pay),
       revenue:model.sales_covered_rows === model.row_count && p.sales_revenue != null ? cents(p.sales_revenue) : null});
@@ -432,19 +434,19 @@ export async function readCabinet(admin: any, shopId: string, period: any, compl
   if (costError) throw new ApiError(500, 'Не удалось прочитать себестоимость');
   const prices = costCatalogue(costs || []);
   const safeProducts = [...products.values()].map(p => ({ ...p, for_pay: rub(p.for_pay), revenue: p.revenue == null ? null : rub(p.revenue), cost_price: prices.get(articleKey(p.article))?.cost_price ?? null, zero_cost_confirmed:prices.get(articleKey(p.article))?.zero_cost_confirmed===true }));
-  const financialComplete = job.status === 'complete' || !!sources.financial_extended || !!job.summary?.pilot?.finance_complete;
+  const financialComplete = quality.status!=='error' && (job.status === 'complete' || !!sources.financial_extended || !!job.summary?.pilot?.finance_complete);
   const media = mediaFinancialSource(job.summary?.deductions, financialComplete, period.dateFrom, period.dateTo, job.updated_at ?? null, model)
     || mediaSource(sources.media, period.dateFrom, period.dateTo);
   const complete = financialComplete && sources.orders?.status === 'downloaded' && sources.internal_ads?.status === 'downloaded' && ['downloaded','estimated'].includes(media.status);
   const missing = safeProducts.filter(p => p.bought_qty !== 0 && !hasCostPrice(p)).map(p => p.article);
   const cogs = financialComplete && !missing.length ? rub(safeProducts.reduce((sum, p) => sum + BigInt(p.bought_qty) * cents(p.cost_price), 0n)) : null;
   const finance = financialComplete ? {...model.totals,salesAmount:model.sales_covered_rows === model.row_count ? model.totals.salesAmount ?? null : null,bought_qty:model.bought_qty} : null;
-  const calculated = economy(finance, cogs, settings, media.amount, advertising(sources.internal_ads?.period_totals), shop.tax_rate, sources.orders?.orders_amount, complete, sources.internal_ads?.undated_operations);
+  const calculated = quality.status==='error' ? {net_profit:null,missing:['Финансовые данные не прошли автоматическую проверку. Обновите месяц.',...quality.issues]} : economy(finance, cogs, settings, media.amount, advertising(sources.internal_ads?.period_totals), shop.tax_rate, sources.orders?.orders_amount, complete, sources.internal_ads?.undated_operations);
   // Return aggregates only, never full upstream advertising rows or private leases.
   return { shop, job: { id: job.id, status: job.status, stage: job.summary?.pilot?.stage || (complete ? 'done' : 'finance'), row_count: model.row_count, updated_at: job.updated_at, error_message: job.error_message },
-    complete, period, settings, cogs, finance, products: safeProducts,
+    complete, period, settings, cogs, finance, products: quality.status==='error' ? [] : safeProducts, data_quality:quality,
     missing_costs: missing, warnings: media.status==='estimated' ? [MEDIA_ESTIMATE_NOTE] : [],
-    sources: { finance: { status: financialComplete ? 'downloaded' : 'loading' },
+    sources: { finance: { status: quality.status==='error' ? 'invalid' : financialComplete ? 'downloaded' : 'loading' },
       orders: { status: sources.orders?.status || 'pending', amount: sources.orders?.orders_amount ?? null, count: sources.orders?.orders_count ?? null },
       ads: { status: sources.internal_ads?.status || 'pending', totals: sources.internal_ads?.period_totals || {}, undated: sources.internal_ads?.undated_operations || 0 },
       media },

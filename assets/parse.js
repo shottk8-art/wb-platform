@@ -439,6 +439,20 @@
   // Один файл содержит финансовый результат, рекламу и товарный разрез.
   // Периоды определяются по «Дате начисления», поэтому файл может включать
   // произвольный диапазон и одновременно операции FBO и FBS.
+  // Current exports merge former service groups. These exact operation types
+  // retain their historical Ozon categories; an unfamiliar fee stays in the
+  // common ledger and is included in other_fees, never silently dropped.
+  const ozonServiceTypes = new Map([
+    ['Вознаграждение Ozon', ['Вознаграждение за продажу','Возврат вознаграждения']],
+    ['Продвижение и реклама', ['Ozon Рассрочка','Бонусы продавца - рассылка','Внешнее продвижение','Оплата за клик','Подписка Premium Pro','Подписка Premium Pro (процент)','Подписка Управление отзывами','Продвижение бренда','Продвижение с оплатой за заказ','Рассылка пуш-уведомлений: Разовая','Реклама в сети Интернет на Сайте','Технические услуги и иные услуги','Ускоренный сбор отзывов']],
+    ['Услуги доставки', ['Доставка до места выдачи силами Ozon','Логистика','Обратная логистика','Доставка вывоза']],
+    ['Услуги FBO', ['Бронирование места и персонала для поставки с неполным составом в составе грузоместа','Вывоз товара со склада силами Ozon: Доставка курьером','Дополнительная упаковка товара на складе','Кросс-докинг','Обработка опознанных излишков в составе грузоместа','Обработка срока годности товаров','Обработка товара в составе грузоместа: Сортировка по составу','Подготовка товара к вывозу: Брак','Размещение на складе']],
+    ['Другие услуги и штрафы', ['Обеспечение материалами для упаковки товара','Перенос карточек товаров','Утилизация товара']],
+  ].flatMap(([group, types]) => types.map(type => [type, group])));
+  function ozonServiceGroup(group, type) {
+    if (group !== 'Услуги маркетплейса и штрафы') return group;
+    return ozonServiceTypes.get(type.replace(/ - отмена начисления$/, '')) || 'Прочие начисления';
+  }
   async function parseOzonAccruals(file) {
     const wb = await readWorkbook(file);
     const sheetName = wb.SheetNames.find((name) => name.toLowerCase().includes("начислен")) || wb.SheetNames[0];
@@ -456,8 +470,10 @@
       qty: ozonColIndex(header, "Количество"), sellerPrice: ozonColIndex(header, "Цена продавца"),
       total: ozonColIndex(header, "Сумма итого, руб."),
     };
-    const knownGroups = ["Продажи", "Возвраты", "Вознаграждение Ozon", "Продвижение и реклама", "Услуги партнёров", "Компенсации и декомпенсации", "Услуги доставки", "Услуги FBO", "Другие услуги и штрафы", "Прочие начисления"];
-    const knownTypes = ["Выручка", "Возврат выручки"];
+    if (i.qty < 0) throw new Error('В отчёте Ozon отсутствует столбец «Количество». Скачайте полный отчёт по начислениям.');
+    if (i.sellerPrice < 0) i.sellerPrice = ozonColIndex(header, 'Предельная цена');
+    const knownGroups = ["Продажи", "Возвраты", "Вознаграждение Ozon", "Продвижение и реклама", "Услуги партнёров", "Компенсации и декомпенсации", "Услуги доставки", "Услуги FBO", "Другие услуги и штрафы", "Прочие начисления", 'Услуги маркетплейса и штрафы'];
+    const knownTypes = ["Выручка", "Возврат выручки", 'Сумма реализации', 'Возврат суммы реализации', 'Баллы за скидки', 'Программы партнёров', ...ozonServiceTypes.keys()];
     const byMonth = new Map();
     const details = new Map();
     let transactionCount = 0;
@@ -466,18 +482,29 @@
       const date = row && parseSheetDate(row[i.date]);
       if (!date) continue;
       const year = date.getFullYear(), month = date.getMonth() + 1, key = `${year}-${month}`;
-      if (!byMonth.has(key)) byMonth.set(key, { year, month, totalNet: 0, groups: new Map(), orders: 0, qty: 0, skus: new Map() });
+      if (!byMonth.has(key)) byMonth.set(key, { year, month, totalNet: 0n, groups: new Map(), orders: 0, qty: 0, skus: new Map() });
       const period = byMonth.get(key);
-      const group = normalizeOzonText(row[i.group], knownGroups);
-      const type = normalizeOzonText(row[i.type], knownTypes);
-      const amount = num(row[i.total]);
+      const sourceGroup = normalizeOzonText(row[i.group], knownGroups);
+      let type = normalizeOzonText(row[i.type], knownTypes);
+      if (type === 'Сумма реализации') type = 'Выручка';
+      if (type === 'Возврат суммы реализации') type = 'Возврат выручки';
+      const group = ozonServiceGroup(sourceGroup, type);
+      if (['Продажи','Возвраты'].includes(group) && !['Выручка','Возврат выручки','Баллы за скидки','Программы партнёров'].includes(type)) {
+        throw new Error(`Не удалось распознать тип продажи Ozon «${type}». Отчёт не загружен, чтобы не исказить количество и себестоимость.`);
+      }
+      const amount = optionalNum(row[i.total]);
+      if (amount == null) throw new Error(`Некорректная сумма в строке ${r+1} отчёта Ozon.`);
+      const amountCents = Math.round(amount*100);
+      if (!Number.isSafeInteger(amountCents)) throw new Error(`Слишком большая сумма в строке ${r+1} отчёта Ozon.`);
+      const quantity = optionalNum(row[i.qty]);
+      if (['Выручка','Возврат выручки'].includes(type) && !Number.isSafeInteger(quantity)) throw new Error(`Некорректное количество в строке ${r+1} отчёта Ozon.`);
       if(window.WBOzonModel){
         if(!details.has(key))details.set(key,window.WBOzonModel.create(null));
         const day=`${year}-${String(month).padStart(2,'0')}-${String(date.getDate()).padStart(2,'0')}`;
         window.WBOzonModel.add(details.get(key),{date:day,group,type,amount:row[i.total],article:String(row[i.article]??row[i.sku]??'').trim(),name:ozonProductName(row[i.name]),quantity:num(row[i.qty])});
       }
-      period.totalNet += amount;
-      period.groups.set(group, (period.groups.get(group) || 0) + amount);
+      period.totalNet += BigInt(amountCents);
+      period.groups.set(group, (period.groups.get(group) || 0n) + BigInt(amountCents));
 
       const isSale = group === "Продажи";
       const isReturn = group === "Возвраты";
@@ -490,8 +517,8 @@
       if (isSale || isReturn) {
         const article = String(row[i.article] ?? row[i.sku] ?? "").trim();
         if (article) {
-          const sku = period.skus.get(article) || { article, name: ozonProductName(row[i.name]), bought_qty: 0, revenue: 0 };
-          sku.revenue += amount;
+          const sku = period.skus.get(article) || { article, name: ozonProductName(row[i.name]), bought_qty: 0, revenue: 0n };
+          sku.revenue += BigInt(amountCents);
           if (type === "Выручка") sku.bought_qty += Math.round(num(row[i.qty]));
           if (type === "Возврат выручки") sku.bought_qty -= Math.round(Math.abs(num(row[i.qty])));
           if (!sku.name && row[i.name]) sku.name = ozonProductName(row[i.name]);
@@ -501,32 +528,35 @@
       transactionCount++;
     }
     const periods = Array.from(byMonth.values()).map((p) => {
-      const g = (name) => p.groups.get(name) || 0;
+      const g = (name) => Number(p.groups.get(name) || 0n)/100;
       const sales = g("Продажи") + g("Возвраты");
-      const commission = Math.max(0, -g("Вознаграждение Ozon"));
-      const ads = Math.max(0, -g("Продвижение и реклама"));
-      const partnerAndOther = g("Услуги партнёров") + g("Компенсации и декомпенсации") + g("Прочие начисления");
+      const commission = -g("Вознаграждение Ozon");
+      const ads = -g("Продвижение и реклама");
+      const separate = new Set(['Продажи','Возвраты','Вознаграждение Ozon','Продвижение и реклама','Услуги доставки','Услуги FBO','Другие услуги и штрафы']);
+      const partnerAndOther = Number([...p.groups].filter(([name])=>!separate.has(name)).reduce((sum,[,value])=>sum+value,0n))/100;
       return {
         report: {
           year: p.year, month: p.month, sales_amount: sales, orders_amount: p.orders,
           bought_qty: p.qty, transfer_goods: sales - commission,
-          transfer_total: p.totalNet + ads,
-          delivery_cost: Math.max(0, -g("Услуги доставки")),
-          storage_cost: Math.max(0, -g("Услуги FBO")),
-          fines: Math.max(0, -g("Другие услуги и штрафы")),
+          transfer_total: Number(p.totalNet)/100 + ads,
+          delivery_cost: -g("Услуги доставки"),
+          storage_cost: -g("Услуги FBO"),
+          fines: -g("Другие услуги и штрафы"),
           acceptance_ops: 0, damage_comp: 0, return_comp: 0,
-          other_fees: Math.max(0, -partnerAndOther),
+          other_fees: -partnerAndOther,
           ads_spend: ads, ads_promo_spend: 0,
         },
-        skus: Array.from(p.skus.values()),
+        skus: Array.from(p.skus.values()).map(s=>({...s,revenue:Number(s.revenue)/100})),
       };
     }).sort((a, b) => a.report.year - b.report.year || a.report.month - b.report.month);
+    for (const p of periods) for (const key of Object.keys(p.report)) p.report[key] = Math.round(p.report[key]*100)/100;
     if(window.WBOzonModel)for(const p of periods){
       const detail=details.get(`${p.report.year}-${p.report.month}`),dates=[...detail.days.keys()].sort();
       detail.coverage=window.WBOzonModel.coverage(aoa.slice(0,headerIdx),p.report.year,p.report.month,dates);
       p.analytics=window.WBOzonModel.finish(detail);
     }
     if (!periods.length) throw new Error("В отчёте Ozon не найдено ни одной операции с датой начисления.");
+    if (window.WBOzonModel) window.WBOzonModel.validateImport(periods,transactionCount);
     return { periods, transactionCount };
   }
 
