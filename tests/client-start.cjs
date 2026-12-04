@@ -29,7 +29,8 @@ for(const file of ['assets/dashboard.js','assets/period-range.js'])vm.runInConte
 const entries=['wildberries','ozon'].map(marketplace=>{const r=sample.data[marketplace][11];return{marketplace,derived:window.WBDashboard.computeDerived(r.report,r.skus,sample.costs,sample.taxRate)};});
 const total=window.WBRange.aggregate(entries);assert.equal(total.netProfit,entries.reduce((sum,e)=>sum+e.derived.netProfit,0));assert.equal(total.rep.sales_amount,entries.reduce((sum,e)=>sum+e.derived.rep.sales_amount,0));assert.equal(total.rates.drrOrders,null);
 for(const {derived:d} of entries){assert.equal(d.netProfit,d.rep.transfer_total-d.cogs-d.ads-d.tax-d.manualExpenses);assert(d.netProfit>0);}
-assert(!/supabase|config\.js|auth\.js|wb-api|analysis\.js/.test(demo));assert(!/fetch\(|\.from\(|WBRange\.load/.test(logic));assert(!/fetch\(|\.from\(|payment_method|cardNumber/.test(client));
+const demoScripts=Array.from(demo.matchAll(/<script\b[^>]*\bsrc=["']([^"']+)["']/g),match=>match[1]);
+assert(demoScripts.every(src=>!/supabase|(?:config|auth|wb-api(?:-cabinet)?|analysis)\.js(?:\?|$)/.test(src)),'demo never loads live authentication or API clients; shared styles are allowed');assert(!/fetch\(|\.from\(|WBRange\.load/.test(logic));assert(!/fetch\(|\.from\(|payment_method|cardNumber/.test(client));
 assert(app.includes('const accessibleShops = await window.WBAuth.listMyShops()'));assert(!app.includes('shop = await window.WBAuth.ensureShop()'));assert(!app.includes('WBClientStart'),'archived first-run/payment module is disconnected');
 assert(!client.includes('name="marketplace"'));assert(!client.includes('form.elements.marketplace'));assert(client.includes('await createShop(name)'),'first creation is not a marketplace choice');
 assert(demo.includes('Все данные вымышлены'));assert(client.includes('Wildberries и Ozon считаются двумя магазинами'));

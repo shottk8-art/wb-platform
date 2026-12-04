@@ -195,12 +195,15 @@ export async function processStocks(admin:any,state:any,fetcher=stockFetch) {
     return {processed:true};
   } catch(e) {
     const limited=e instanceof ApiError&&e.status===429,failures=Number(state.failure_count||0)+(limited?0:1);
-    const terminal=e instanceof ApiError&&e.status===400 || failures>=3;
+    const permanent=e instanceof ApiError&&e.status===400;
+    const terminal=permanent || failures>=3;
     if(limited)await deferRequest(admin,state.shop_id,(e as ApiError).retryAfter);
     // A failed/incomplete snapshot never replaces the last complete inventory.
     await save({...(terminal?{stage:'idle',pending:{},page_offset:0}:{}),failure_count:failures,
       error_message:e instanceof ApiError?e.message:'Не удалось обновить остатки. Повторим загрузку',
-      next_run_at:new Date(Date.now()+(limited?(e as ApiError).retryAfter*1000:terminal?15*60000:2**failures*60000)).toISOString()});
+      // Invalid credentials, missing permissions or payment cannot recover by
+      // retrying every 15 minutes. Manual enqueue still permits key recovery.
+      next_run_at:new Date(Date.now()+(limited?(e as ApiError).retryAfter*1000:permanent?STOCK_INTERVAL:terminal?15*60000:2**failures*60000)).toISOString()});
     return {processed:false};
   }
 }

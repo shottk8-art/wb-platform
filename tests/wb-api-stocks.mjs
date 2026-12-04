@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
-import {stockPage,mergeStockRows,demandPeriod,demandPage,inventoryView,stockSettings,stockTracking,stocksAction,processStocks} from '../supabase/functions/wb-api/stocks.ts';
+import {stockPage,mergeStockRows,demandPeriod,demandPage,inventoryView,stockSettings,stockTracking,stocksAction,processStocks,stockFetch} from '../supabase/functions/wb-api/stocks.ts';
+import {ApiError} from '../supabase/functions/wb-api/core.ts';
 import {DAILY_USER_ID} from '../supabase/functions/wb-api/daily-access.ts';
 const DAILY_SHOP_ID='853b81a0-e0e2-4195-bc80-1cdc362af946';
 const period=demandPeriod(new Date('2026-11-12T00:00:00Z'));
@@ -53,4 +54,25 @@ assert.doesNotMatch(JSON.stringify(state.snapshot),/access_token|lease_token|api
 state={...state,stage:'wb',pending:{},failure_count:2};const old=structuredClone(state.snapshot);
 await processStocks(admin,state,async()=>{throw Error('secret upstream detail');});
 assert.deepEqual(state.snapshot,old);assert.equal(state.stage,'idle');assert.doesNotMatch(state.error_message,/secret/);
+// An invalid/revoked key cannot heal through rapid retries. Keep the last good
+// inventory and follow the daily schedule, while still allowing a fresh key to
+// recover through the existing manual enqueue path.
+const originalFetch=globalThis.fetch;
+try {
+  for(const status of [401,403,402]) {
+    state={...state,stage:'wb',pending:{rows:[]},failure_count:1281};
+    globalThis.fetch=async()=>new Response(null,{status});
+    const before=Date.now();await processStocks(admin,state,stockFetch);
+    assert.equal(state.stage,'idle');assert.deepEqual(state.snapshot,old);
+    assert.ok(Date.parse(state.next_run_at)>=before+24*3600000,'permission/payment failures must not hammer WB every 15 minutes');
+    assert.ok(state.error_message,'the user must see why inventory is stale');
+  }
+} finally {globalThis.fetch=originalFetch;}
+state={...state,stage:'wb',pending:{},failure_count:0};
+const limitedBefore=Date.now();
+await processStocks(admin,state,async()=>{throw new ApiError(429,'Лимит WB',73);});
+assert.equal(state.stage,'wb');assert.equal(state.failure_count,0);
+assert.ok(Math.abs(Date.parse(state.next_run_at)-limitedBefore-73000)<1000,'rate limits keep the upstream retry window');
+await processStocks(admin,state,fetcher);
+assert.equal(state.stage,'seller');assert.equal(state.error_message,null);assert.equal(state.failure_count,0,'a new key/manual enqueue can recover without losing the snapshot');
 console.log('Inventory PASS: exact private access, all warehouses and sizes, safe counts, no client-transit double count, completed 28-day demand, true zero/unknowns, stock thresholds, atomic publication, bounded calls, no history/secrets and retained last-good snapshot.');

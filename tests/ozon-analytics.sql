@@ -9,9 +9,13 @@ begin
  payload:=jsonb_build_array(jsonb_build_object('report',jsonb_build_object('year',2026,'month',9,'sales_amount',100,'orders_amount',100,'bought_qty',1,'transfer_goods',100,'transfer_total',100,'delivery_cost',0,'storage_cost',0,'fines',0,'acceptance_ops',0,'damage_comp',0,'return_comp',0,'other_fees',0,'ads_spend',0,'ads_promo_spend',0),
  'skus',jsonb_build_array(jsonb_build_object('article','SKU','name','Товар','bought_qty',1,'revenue',100)),
  'analytics',jsonb_build_object('version',1,'coverage',jsonb_build_object('from','2026-09-01','to','2026-09-30','declared',true),'totals',jsonb_build_object('rows',1,'sales','100.00','net','100.00','quantity',1),'days',jsonb_build_object('2026-09-01',jsonb_build_object('rows',1,'sales','100.00','net','100.00','quantity',1,'groups','{}'::jsonb,'products',jsonb_build_array(jsonb_build_object('article','SKU','quantity',1)))),'products',jsonb_build_array(jsonb_build_object('article','SKU','name','Товар','rows',1,'sales','100.00','net','100.00','quantity',1,'groups','{}'::jsonb)))));
+ -- Legacy JS sums can contain sub-kopeck floating residue. New imports must
+ -- persist exact kopecks so the strict daily/unit validator can read them.
+ payload:=jsonb_set(payload,'{0,report,sales_amount}','100.000000000001');
  perform set_config('request.jwt.claim.sub','bbb002c4-cd7a-490d-b9c0-72aed5424261',true);
  n:=public.import_ozon_report(shop,'test.xlsx',payload,1);assert n=1;
  assert (select count(*)=1 from public.ozon_analytics_months where shop_id=shop);
+ assert (select sales_amount=100 and scale(sales_amount)<=2 from public.monthly_reports where shop_id=shop),'persist exact kopecks';
  assert (select count(*)=1 from public.sku_sales where shop_id=shop and marketplace='ozon');
  update public.monthly_reports set operational_expenses=123,external_promotion_expenses=45 where shop_id=shop;
  assert exists(select 1 from public.ozon_analytics_months where shop_id=shop),'manual costs do not invalidate daily/direct data';
