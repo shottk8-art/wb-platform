@@ -7,6 +7,15 @@
   const metricMoney=value=>value==null?'—':Number(value).toLocaleString('ru-RU',{maximumFractionDigits:0})+' ₽';
   const rate=value=>value==null?'—':Number(value).toLocaleString('ru-RU',{maximumFractionDigits:1})+'%';
   const tone=value=>value==null?'':Number(value)<0?'loss':'gain';
+  // Product profit is deliberately direct-only. Reconcile signed shared
+  // charges separately, without assigning an unlinked Ozon campaign to SKUs.
+  const moneyCents=value=>value==null || String(value).trim()==='' || !Number.isFinite(Number(value)) ? null : Number.isSafeInteger(Math.round(Number(value)*100)) ? Math.round(Number(value)*100) : null;
+  function reconcile(result){
+    const sum=values=>{const cents=values.map(moneyCents);return cents.some(v=>v==null)?null:cents.reduce((a,b)=>a+b,0);};
+    const direct=moneyCents(result.totals.net_profit),common=sum(result.common_expenses.filter(e=>!e.reference).map(e=>e.amount));
+    const unassignedSales=sum(result.common_expenses.filter(e=>e.reference && e.key==='unidentified_sales').map(e=>e.amount));
+    return {direct:direct==null?null:direct/100,common:common==null?null:common/100,shopProfit:direct==null || common==null || unassignedSales==null ? null : (direct+unassignedSales-common)/100};
+  }
   let rangePicker=null;
   let context=null,active=false,epoch=0,busy=false,data=null,selected=null,timer=null,perUnit=false,showZero=false,segment='all',sortDirection='desc';
   let rowAnimations=[],detailAnimation=null;
@@ -55,7 +64,7 @@
   function invalidate(){cache=new Map();cacheGeneration++;}
   function sourceChanged(){if(!enabled() || context?.marketplace==='ozon')return;invalidate();cancelLoad();prefetch();if(active)load();}
   const status=(text,error=false)=>{el('unitStatus').textContent=text;el('unitStatus').dataset.error=String(error);};
-  function reset(){stopCounter();stopMotion();clearTimeout(timer);data=null;selected=null;el('unitResults').hidden=true;el('unitRows').replaceChildren();el('unitExpenses').replaceChildren();el('unitCommon').replaceChildren();el('unitZeroCosts').hidden=true;el('unitPrepare').hidden=true;for(const id of ['unitSales','unitProfit','unitMargin','unitProfitability','unitAds','unitDrr','unitDetailDrr'])el(id).textContent='—';}
+  function reset(){stopCounter();stopMotion();clearTimeout(timer);data=null;selected=null;el('unitResults').hidden=true;el('unitRows').replaceChildren();el('unitExpenses').replaceChildren();el('unitCommon').replaceChildren();if(el('unitProfitCaption')){el('unitProfitCaption').textContent='До общих расходов магазина';el('unitProfitCaption').dataset.tone='';}el('unitZeroCosts').hidden=true;el('unitPrepare').hidden=true;for(const id of ['unitSales','unitProfit','unitMargin','unitProfitability','unitAds','unitDrr','unitDetailDrr'])el(id).textContent='—';}
   function cancelLoad(){epoch++;busy=false;reset();el('unitPane').setAttribute('aria-busy','false');el('unitLoad').disabled=el('unitPrepare').disabled=false;el('unitRangeToggle').disabled=false;rangePicker?.close(false);rangePicker?.sync();}
   const dateNow=()=>new Date(Date.now()+3*3600000).toISOString().slice(0,10);
   function normalizeDates(from,to){
@@ -103,7 +112,7 @@
     el('unitRows').innerHTML=rows.length?rows.map(p=>{
       const initials=(p.name||p.article).split(/\s+/).filter(Boolean).slice(0,2).map(s=>s[0]).join('').toUpperCase();
       const share=Math.max(0,Math.min(100,Number(p.sales)>0 && Number(data.totals.sales)>0?Number(p.sales)/Number(data.totals.sales)*100:0));
-      return `<tr data-unit-row="${safe(p.article)}"><th scope="row"><button type="button" data-unit-article="${safe(p.article)}" aria-pressed="${p.article===selected}" aria-controls="unitDetail"><span class="unit-product-mark" aria-hidden="true">${safe(initials)}</span><span class="unit-product-name"><strong>${safe(p.name||p.article)}</strong><span>${safe(p.article)}</span></span></button></th><td data-label="Выкупили" class="unit-extra-col">${p.quantity.toLocaleString('ru-RU')}</td><td data-label="Продажи"><strong>${safe(money(p.sales))}</strong><span class="unit-sales-track" aria-hidden="true"><i style="width:${share}%"></i></span></td><td data-label="${context?.marketplace==='ozon'?'Продвижение и реклама':'Внутренняя реклама'}">${safe(money(p.internal_ads))}</td><td data-label="ДРР"><span class="unit-rate">${rate(p.drr)}</span></td><td data-label="Прямые расходы" class="unit-extra-col">${safe(money(p.total_expenses))}</td><td data-label="Чистая прибыль" data-tone="${tone(p.net_profit)}"><strong>${safe(money(p.net_profit))}</strong></td><td data-label="Маржинальность" class="unit-extra-col">${rate(p.margin)}</td><td data-label="Рентабельность" class="unit-extra-col">${rate(p.profitability)}</td></tr>`;
+      return `<tr data-unit-row="${safe(p.article)}"><th scope="row"><button type="button" data-unit-article="${safe(p.article)}" aria-pressed="${p.article===selected}" aria-controls="unitDetail"><span class="unit-product-mark" aria-hidden="true">${safe(initials)}</span><span class="unit-product-name"><strong>${safe(p.name||p.article)}</strong><span>${safe(p.article)}</span></span></button></th><td data-label="Выкупили" class="unit-extra-col">${p.quantity.toLocaleString('ru-RU')}</td><td data-label="Продажи"><strong>${safe(money(p.sales))}</strong><span class="unit-sales-track" aria-hidden="true"><i style="width:${share}%"></i></span></td><td data-label="${context?.marketplace==='ozon'?'Продвижение и реклама':'Внутренняя реклама'}">${safe(money(p.internal_ads))}</td><td data-label="ДРР"><span class="unit-rate">${rate(p.drr)}</span></td><td data-label="Прямые расходы" class="unit-extra-col">${safe(money(p.total_expenses))}</td><td data-label="Прибыль до общих расходов" data-tone="${tone(p.net_profit)}"><strong>${safe(money(p.net_profit))}</strong></td><td data-label="Маржинальность" class="unit-extra-col">${rate(p.margin)}</td><td data-label="Рентабельность" class="unit-extra-col">${rate(p.profitability)}</td></tr>`;
     }).join(''):'<tr><td colspan="9" class="unit-empty">Товары не найдены</td></tr>';
     el('unitDetail').hidden=!rows.length;
     if(rows.length&&!rows.some(p=>p.article===selected))details(rows[0].article);
@@ -131,6 +140,9 @@
     if(result.excluded_expenses?.length||result.excluded_monthly_expenses?.length)el('unitStatus').textContent+=' Ручные расходы заданы за месяц: по дням они не распределяются и в прибыль товаров не включаются.';
     if(result.media_estimated)el('unitStatus').textContent+=' В общих расходах WB Media временно принята за 0 ₽; прямые расходы товаров не изменены.';
     el('unitCommon').innerHTML=result.common_expenses.filter(e=>e.amount==null || Number(e.amount)!==0).map(e=>`<div><dt>${safe(e.label)}</dt><dd>${safe(money(e.amount))}</dd></div>`).join('')||'<p class="hint">В полученных данных нет общих расходов.</p>';
+    const balance=reconcile(result);
+    if(el('unitProfitCaption')){el('unitProfitCaption').textContent='Результат магазина: '+money(balance.shopProfit);el('unitProfitCaption').setAttribute('title','Прибыль всех товаров + продажи без артикула − общие расходы. Если часть расходов неизвестна, результат не рассчитывается. По данным выбранного отчёта и периода.');el('unitProfitCaption').dataset.tone=tone(balance.shopProfit);}
+    el('unitCommon').innerHTML+=`<div data-unit-reconciliation><dt>Прибыль товаров до общих расходов</dt><dd>${safe(money(balance.direct))}</dd></div><div><dt>Итого общих расходов</dt><dd>${safe(money(balance.common))}</dd></div><div><dt>Результат магазина по учтённым расходам</dt><dd data-tone="${tone(balance.shopProfit)}">${safe(money(balance.shopProfit))}</dd></div>`;
     el('unitSearch').value=el('unitSearch').value||'';table();
     if(result.products.length)details(result.products.some(p=>p.article===selected)?selected:result.products[0].article);
     else {for(const id of ['unitMargin','unitProfitability','unitDetailDrr'])el(id).textContent='—';el('unitAdNotice').hidden=true;el('unitAdNotice').textContent='';el('unitZeroCosts').hidden=true;el('unitDetailTitle').textContent='Нет операций по артикулам';el('unitDetailArticle').textContent='';el('unitUnitNotice').textContent='';el('unitDetailMissing').textContent='';el('unitDetailMissing').hidden=true;el('unitExpenses').replaceChildren();el('unitDetailSales').textContent=el('unitDetailProfit').textContent='—';}

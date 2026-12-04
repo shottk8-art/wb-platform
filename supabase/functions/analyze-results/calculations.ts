@@ -38,9 +38,12 @@ export function calculate(report: Record<string, unknown>, sales: Record<string,
   const tax = salesAmount * taxRate / 100;
   const manual = num(report.operational_expenses) + num(report.external_promotion_expenses);
   const netProfit = num(report.transfer_total) - ads - cogs - tax - manual;
+  // Ozon's stored transfer is a pre-advertising profit base. Match the
+  // overview's signed report accrual net; WB transfer stays unchanged.
+  const transfer = report.marketplace === 'ozon' ? Math.round((num(report.transfer_total)-num(report.ads_spend))*100)/100 : num(report.transfer_total);
   return {
     sales: salesAmount, orders: num(report.orders_amount), bought_qty: num(report.bought_qty),
-    transfer: num(report.transfer_total), commission: salesAmount - num(report.transfer_goods),
+    transfer, commission: salesAmount - num(report.transfer_goods),
     delivery: num(report.delivery_cost), storage: num(report.storage_cost), fines: num(report.fines),
     acceptance: num(report.acceptance_ops), other_fees: num(report.other_fees), ads,
     promo_bonuses: num(report.ads_promo_spend), operational_expenses: num(report.operational_expenses),

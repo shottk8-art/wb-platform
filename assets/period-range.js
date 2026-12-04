@@ -24,6 +24,7 @@
     const fields=new Set(entries.flatMap(e=>Object.keys(e.derived.rep).filter(k=>typeof e.derived.rep[k]==='number'||e.derived.rep[k]===null)));
     for(const field of fields) output.rep[field]=sum(entries.map(e=>Object.hasOwn(e.derived.rep,field)?e.derived.rep[field]:0));
     for(const field of ['commission','cogs','ads','tax','manualExpenses','netProfit']) output[field]=sum(entries.map(e=>e.derived[field]));
+    output.payout=sum(entries.map(e=>window.WBDashboard.payoutAmount(e.derived,e.marketplace)));
     const expenses=new Map(),products=new Map(),combined=new Set(entries.map(e=>e.marketplace)).size>1;
     for(const {derived:d,marketplace} of entries) {
       for(const [label,value] of window.WBDashboard.expenseItems(d,marketplace)) {
@@ -47,7 +48,7 @@
     return output;
   }
   function trendPoint(p,d) {
-    return {...p,sales:d.rep.sales_amount,orders:d.rep.orders_amount,quantity:d.rep.bought_qty,transfer:d.rep.transfer_total,profit:d.netProfit,internalAds:d.rep.ads_spend,mediaAds:d.rep.wb_media_spend,promo:d.rep.ads_promo_spend,...d.rates};
+    return {...p,sales:d.rep.sales_amount,orders:d.rep.orders_amount,quantity:d.rep.bought_qty,transfer:window.WBDashboard.payoutAmount(d),profit:d.netProfit,internalAds:d.rep.ads_spend,mediaAds:d.rep.wb_media_spend,promo:d.rep.ads_promo_spend,...d.rates};
   }
   async function mapBounded(items,callback) {
     const result=new Array(items.length);let next=0;

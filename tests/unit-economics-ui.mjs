@@ -13,6 +13,17 @@ function fixture(warm=false){
 }
 const result=()=>({status:'ready',period:{dateFrom:'2026-11-01',dateTo:'2026-11-11'},totals:{sales:'100',net_profit:'40',margin:40,profitability:66.67},products:[{article:'SKU',name:'Название <b>',quantity:2,sales:'100',total_expenses:'60',net_profit:'40',margin:40,profitability:66.67,expenses:[{label:'Себестоимость',amount:'60'}]}],common_expenses:[{key:'media',label:'WB Медиа',amount:'20'}]});
 {
+ const f=fixture();f.set(true,'owner','toplash',{marketplace:'ozon',months:['2026-11']});
+ const loaded=result();loaded.totals.net_profit='25111.88';loaded.common_expenses=[{key:'internal',label:'Продвижение и реклама',amount:'87153.22'},{key:'fbo',label:'Услуги FBO',amount:'1120.74'},{key:'comp',label:'Компенсации и декомпенсации',amount:'319.10'}];
+ f.requests[0].resolve(loaded);await tick();
+ assert.match(f.el('unitProfitCaption').textContent,/[-−]63\s481,18/,'show the whole-shop loss alongside positive direct product profit');
+ assert.match(f.el('unitCommon').innerHTML,/Результат магазина/);assert.match(f.el('unitCommon').innerHTML,/88\s593,06/);
+ assert.equal(loaded.products[0].net_profit,'40','shared advertising must not be invented as an article expense');
+ f.set(false);assert.equal(f.el('unitProfitCaption').textContent,'До общих расходов магазина','clear the previous shop result while loading');
+ f.set();loaded.common_expenses.push({key:'undated',label:'Нет дат расходов',amount:null,excluded:true});f.requests[1].resolve(loaded);await tick();
+ assert.match(f.el('unitProfitCaption').textContent,/Результат магазина: —/,'unknown shared expenses cannot produce an apparently complete profit');
+}
+{
  const f=fixture();f.set(false);f.set(true,'other');f.set(true,'owner','other-shop');assert.equal(f.requests.length,0,'only active owner/TOPLASH requests data');
  f.set();assert.equal(f.requests.length,1);assert.equal(f.requests[0].action,'unit');
  f.requests[0].resolve(result());await tick();assert.equal(f.el('unitResults').hidden,false);assert.match(f.el('unitRows').innerHTML,/Название &lt;b&gt;/);assert.match(f.el('unitProfit').textContent,/40/);assert.match(f.el('unitCommon').innerHTML,/20,00/);

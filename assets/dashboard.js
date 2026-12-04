@@ -165,7 +165,7 @@
         year: report.year, month: report.month, sales: salesAmount, profit: d.netProfit-Number(cogs),
         orders: marketplace === 'ozon' ? null : ordersAmount,
         quantity: report.bought_qty || 0,
-        transfer: report.transfer_total || 0,
+        transfer: payoutAmount(d, report.marketplace || marketplace),
         internalAds: report.ads_spend || 0,
         mediaAds: report.wb_media_spend || 0,
         promo: report.ads_promo_spend || 0,
@@ -219,6 +219,22 @@
     return { rep, commission, skuRows, cogs, ads, tax, manualExpenses, netProfit, ordersSummary };
   }
 
+  // Ozon imports keep advertising in transfer_total as a calculation base:
+  // profit deducts it once below that base. A displayed payout must instead
+  // use the signed accrual result, after Ozon advertising. Never mutate rep
+  // or apply this adjustment again to combined/range totals and WB API data.
+  function payoutAmount(derived, marketplace = derived?.rep?.marketplace) {
+    if (Object.hasOwn(derived || {}, 'payout')) return derived.payout;
+    const rep = derived?.rep;
+    if (rep?.transfer_total == null) return null;
+    const transfer = Number(rep.transfer_total);
+    if (!Number.isFinite(transfer)) return null;
+    if (marketplace !== 'ozon' || derived.isApi) return transfer;
+    if (rep.ads_spend === null) return null;
+    const ads = Number(rep.ads_spend || 0);
+    return Number.isFinite(ads) ? Math.round((transfer - ads) * 100) / 100 : null;
+  }
+
   function assignAbc(rows) {
     const totalRevenue = rows.reduce((sum, row) => sum + Math.max(row.revenue || 0, 0), 0);
     let cumulative = 0;
@@ -268,7 +284,7 @@
   function combineDerived(entries) {
     if (!entries.length) return computeDerived(null, [], new Map(), 0);
     const rep = {};
-    let commission = 0, cogs = 0, ads = 0, tax = 0, manualExpenses = 0, netProfit = 0;
+    let commission = 0, cogs = 0, ads = 0, tax = 0, manualExpenses = 0, netProfit = 0, payout = 0;
     const nullableSum=(a,b)=>a===null || b===null ? null : a+(b || 0);
     const expenses=new Map();
     const skuRows = [];
@@ -283,6 +299,7 @@
       tax = nullableSum(tax,derived.tax);
       manualExpenses = nullableSum(manualExpenses,derived.manualExpenses);
       netProfit = nullableSum(netProfit,derived.netProfit);
+      payout = nullableSum(payout,payoutAmount(derived,shop?.marketplace));
       // Keep each source's signed ledger, including advertising already
       // withheld by WB. Rebuilding an API ledger as file fields double counts it.
       expenseItems(derived,shop?.marketplace).forEach(([label,value])=>expenses.set(label,nullableSum(expenses.has(label)?expenses.get(label):0,value)));
@@ -300,7 +317,7 @@
       ordersSummary[field] = values.every(value => Number.isFinite(value)) ? values.reduce((sum,value) => sum+value,0) : null;
     }
     const adTotal=ads===null || rep.external_promotion_expenses===null ? null : ads+(rep.external_promotion_expenses || 0);
-    return { rep, commission, skuRows, cogs, ads, tax, manualExpenses, netProfit, ordersSummary,expenses:[...expenses],isApi:entries.some(({derived})=>derived.isApi),
+    return { rep, commission, skuRows, cogs, ads, tax, manualExpenses, netProfit, payout:payout == null ? null : Math.round(payout*100)/100, ordersSummary,expenses:[...expenses],isApi:entries.some(({derived})=>derived.isApi),
       rates:{drrOrders:adTotal!=null && ordersSummary.amount>0?adTotal/ordersSummary.amount*100:null,drrSales:adTotal!=null && rep.sales_amount>0?adTotal/rep.sales_amount*100:null},
       mediaEstimated:entries.some(({derived})=>derived.mediaEstimated),
       salesRefreshRequired:entries.some(({derived})=>derived.salesRefreshRequired),
@@ -401,7 +418,8 @@
     const cards = [
       { metric: "sales", label: "Сумма продаж", value: d.rep.sales_amount, prev: prevD ? prevD.rep.sales_amount : null, unit: "₽", className: " kpi--summary" },
       { metric: "quantity", label: "Выкупили", value: d.rep.bought_qty, prev: prevD ? prevD.rep.bought_qty : null, unit: "шт.", className: " kpi--summary" },
-      { metric: "transfer", label: marketplace === "all" ? "К выплате после удержаний" : marketplace === "ozon" ? "К выплате после удержаний (Ozon)" : "Итого к перечислению (WB)", value: d.rep.transfer_total, prev: prevD ? prevD.rep.transfer_total : null, unit: "₽", className: " kpi--summary" },
+      { metric: "transfer", label: marketplace === "all" ? "К выплате после удержаний" : marketplace === "ozon" ? "К выплате после удержаний (Ozon)" : "Итого к перечислению (WB)", value: payoutAmount(d,marketplace), prev: prevD ? payoutAmount(prevD,marketplace) : null, unit: "₽", className: " kpi--summary",
+        extra: marketplace === 'ozon' ? '<div class="kpi-extra" title="Сумма всех строк загруженного отчёта, включая рекламу. Начисления «Озон Технологии» и другие операции, отсутствующие в XLSX, в этот итог не входят. Это не банковская выплата и не остаток баланса Ozon.">По загруженному отчёту · включая рекламу</div>' : '' },
       { metric: "profit", label: "Чистая прибыль", value: d.netProfit, prev: prevD ? prevD.netProfit : null, unit: "₽", hero: true },
       {
         metric: "internalAds",
@@ -994,5 +1012,5 @@
     return `${MONTH_NAMES[month]} ${year}`;
   }
 
-  window.WBDashboard = { trendBarColors, articleKey, costCatalogue, loadPeriods, loadPeriodData, loadPeriodRange, loadTrendData, computeDerived, fromApiCabinet, combineDerived, combineTrend, getTrendMetric, trendMetricValue, renderKPI, renderTrend, renderExpenses, renderSkuTable, formatPeriod, lastClosedPeriod, defaultPeriodValue, kpiSparkline, profitMargin, renderProfitability, expenseItems };
+  window.WBDashboard = { trendBarColors, articleKey, costCatalogue, loadPeriods, loadPeriodData, loadPeriodRange, loadTrendData, computeDerived, payoutAmount, fromApiCabinet, combineDerived, combineTrend, getTrendMetric, trendMetricValue, renderKPI, renderTrend, renderExpenses, renderSkuTable, formatPeriod, lastClosedPeriod, defaultPeriodValue, kpiSparkline, profitMargin, renderProfitability, expenseItems };
 })();
