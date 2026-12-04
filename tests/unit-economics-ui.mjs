@@ -14,10 +14,10 @@ function fixture(warm=false){
 const result=()=>({status:'ready',period:{dateFrom:'2026-11-01',dateTo:'2026-11-11'},totals:{sales:'100',net_profit:'40',margin:40,profitability:66.67},products:[{article:'SKU',name:'Название <b>',quantity:2,sales:'100',total_expenses:'60',net_profit:'40',margin:40,profitability:66.67,expenses:[{label:'Себестоимость',amount:'60'}]}],common_expenses:[{key:'media',label:'WB Медиа',amount:'20'}]});
 {
  const f=fixture();f.set(true,'owner','toplash',{marketplace:'ozon',months:['2026-11']});
- const loaded=result();loaded.totals.net_profit='25111.88';loaded.common_expenses=[{key:'internal',label:'Продвижение и реклама',amount:'87153.22'},{key:'fbo',label:'Услуги FBO',amount:'1120.74'},{key:'comp',label:'Компенсации и декомпенсации',amount:'319.10'}];
+ const loaded=result();loaded.totals.net_profit='20000.25';loaded.common_expenses=[{key:'internal',label:'Продвижение и реклама',amount:'90000.15'},{key:'fbo',label:'Услуги FBO',amount:'1000.50'},{key:'comp',label:'Компенсации и декомпенсации',amount:'200.20'}];
  f.requests[0].resolve(loaded);await tick();
- assert.match(f.el('unitProfitCaption').textContent,/[-−]63\s481,18/,'show the whole-shop loss alongside positive direct product profit');
- assert.match(f.el('unitCommon').innerHTML,/Результат магазина/);assert.match(f.el('unitCommon').innerHTML,/88\s593,06/);
+ assert.match(f.el('unitProfitCaption').textContent,/[-−]71\s200,60/,'show the whole-shop loss alongside positive direct product profit');
+ assert.match(f.el('unitCommon').innerHTML,/Результат магазина/);assert.match(f.el('unitCommon').innerHTML,/91\s200,85/);
  assert.equal(loaded.products[0].net_profit,'40','shared advertising must not be invented as an article expense');
  f.set(false);assert.equal(f.el('unitProfitCaption').textContent,'До общих расходов магазина','clear the previous shop result while loading');
  f.set();loaded.common_expenses.push({key:'undated',label:'Нет дат расходов',amount:null,excluded:true});f.requests[1].resolve(loaded);await tick();

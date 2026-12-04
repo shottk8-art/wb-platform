@@ -5,9 +5,9 @@ const costs=new Map([...costCatalogue([{article:'Top-114',cost_price:1160},{arti
 const result=calculate({sales_amount:4000,transfer_total:3000},[{article:'TOP-114',bought_qty:2}],costs,0);
 assert.equal(result.cogs,2320,'AI analysis must match the dashboard price regardless of article casing');
 assert.equal(result.net_profit,680);
-const ozon=calculate({marketplace:'ozon',sales_amount:242319,transfer_total:95291.18,ads_spend:87153.22},[],new Map(),6);
-assert.equal(ozon.transfer,8137.96,'AI must receive the same after-advertising payout as the dashboard');
-assert.equal(Math.round(ozon.net_profit*100),-640118,'display semantics must not change the profit formula');
+const ozon=calculate({marketplace:'ozon',sales_amount:250000,transfer_total:100000.25,ads_spend:90000.15},[],new Map(),6);
+assert.equal(ozon.transfer,10000.10,'AI must receive the same after-advertising payout as the dashboard');
+assert.equal(Math.round(ozon.net_profit*100),-499990,'display semantics must not change the profit formula');
 assert.equal(calculate({marketplace:'wildberries',transfer_total:700,ads_spend:100},[],new Map(),0).transfer,700,'WB payout is already authoritative');
 assert.equal(calculate({sales_amount:4000,transfer_total:3000,wb_media_spend:200},[{article:'top-114',bought_qty:2}],costs,0).net_profit,480,'media spend matches file dashboard profit');
 let queries=0;
