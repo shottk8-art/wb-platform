@@ -1,11 +1,13 @@
 const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
 let calls=[],response={data:{id:'1'},error:null};
 const window={supabaseClient:{rpc:async(name,args)=>{calls.push({name,args});return response;},from:()=>{throw Error('Advertising must not directly mutate finance tables');}}};
-vm.runInNewContext(fs.readFileSync('assets/upload.js','utf8'),{window,Map,Set,Date});
+const events=[];
+vm.runInNewContext(fs.readFileSync('assets/upload.js','utf8'),{window,Map,Set,Date,document:{dispatchEvent:e=>events.push(e)},CustomEvent:class{constructor(name,options){this.name=name;this.detail=options.detail;}}});
 (async()=>{
  const file={name:'synthetic.xlsx'};
  await window.WBUpload.uploadOzonAdExpenses('A',file,{source:'promotion'});
  assert.equal(calls[0].name,'import_ozon_promotion');assert.equal(calls[0].args.p_shop_id,'A');
+ assert.equal(events[0].name,'ozon-unit-advertising-changed');assert.equal(events[0].detail.shopId,'A');
  await window.WBUpload.uploadOzonAdExpenses('B',file,{version:1});
  assert.equal(calls[1].name,'import_ozon_ad_expenses');assert.equal(calls[1].args.p_shop_id,'B');
  response={data:{sources:[],reports:[]},error:null};await window.WBUpload.latestOzonAdExpenses('A');

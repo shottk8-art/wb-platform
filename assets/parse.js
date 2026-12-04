@@ -501,7 +501,7 @@
       if(window.WBOzonModel){
         if(!details.has(key))details.set(key,window.WBOzonModel.create(null));
         const day=`${year}-${String(month).padStart(2,'0')}-${String(date.getDate()).padStart(2,'0')}`;
-        window.WBOzonModel.add(details.get(key),{date:day,group,type,amount:row[i.total],article:String(row[i.article]??row[i.sku]??'').trim(),name:ozonProductName(row[i.name]),quantity:num(row[i.qty])});
+        window.WBOzonModel.add(details.get(key),{date:day,group,type,amount:row[i.total],article:String(row[i.article]??row[i.sku]??'').trim(),sku:row[i.sku],name:ozonProductName(row[i.name]),quantity:num(row[i.qty])});
       }
       period.totalNet += BigInt(amountCents);
       period.groups.set(group, (period.groups.get(group) || 0n) + BigInt(amountCents));

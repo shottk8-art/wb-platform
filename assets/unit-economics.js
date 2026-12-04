@@ -88,6 +88,9 @@
     selected=article;el('unitDetailTitle').textContent=product.name||product.article;el('unitDetailArticle').textContent=product.article;
     el('unitMargin').textContent=rate(product.margin);el('unitProfitability').textContent=rate(product.profitability);el('unitDetailDrr').textContent=rate(product.drr);
     el('unitAdNotice').hidden=!product.advertising_unknown;el('unitAdNotice').textContent=product.advertising_unknown?'WB не позволяет точно отделить денежную рекламу этого товара от промобонусов или не вернул полную привязку. Реклама, ДРР и прибыль показаны прочерком.':'';
+    if(context?.marketplace==='ozon'&&['promotion','mixed'].includes(product.advertising_source)){
+      el('unitAdNotice').hidden=false;el('unitAdNotice').textContent=product.advertising_source==='mixed'?'Реклама включает аналитику продвижения за часть выбранных месяцев и прямые начисления за остальные. Общий итог магазина не меняется.':'Реклама взята из «Аналитики продвижения» по SKU за этот период. Она заменяет рекламу товара из начислений и не вычитается второй раз из результата магазина.';
+    }
     const divisor=perUnit && product.quantity>0?product.quantity:1;
     el('unitUnitNotice').textContent=perUnit?(product.quantity>0?`На единицу · ${product.quantity.toLocaleString('ru-RU')} выкупленных товаров за вычетом возвратов`:'Нет положительного количества выкупов: показаны суммы за период'):'Суммы за выбранный период';
     el('unitExpenses').innerHTML=product.expenses.map(e=>`<div data-zero="${e.amount!=null && Number(e.amount)===0}"><dt>${safe(e.label)}</dt><dd>${safe(money(e.amount==null?null:Number(e.amount)/divisor))}</dd></div>`).join('');
@@ -137,6 +140,13 @@
     const date=value=>new Date(value+'T12:00:00Z').toLocaleDateString('ru-RU',{day:'numeric',month:'long',year:'numeric',timeZone:'UTC'}).replace(/\s*г\.$/,'');
     const unknown=result.products.filter(p=>p.advertising_unknown).length;
     status(`${date(result.period.dateFrom)} — ${date(result.period.dateTo)}${unknown?' У '+unknown+' товаров нет точного разделения денежной рекламы и бонусов — откройте товар для пояснения.':''}`);
+    if(context?.marketplace==='ozon'){
+      const ads=result.advertising||[];
+      if(ads.some(a=>a.status==='needs_mapping'||a.unmatched_skus?.length))el('unitStatus').textContent+=' Часть SKU рекламы не привязана к артикулам: повторно загрузите отчёт по начислениям. Непривязанные расходы не распределены по товарам.';
+      if(ads.some(a=>a.status==='period_mismatch'))el('unitStatus').textContent+=' Рекламный файл не применён к несовпадающим датам: загрузите аналитику продвижения точно за выбранный период. По дням месячные расходы не распределяются.';
+      if(ads.some(a=>a.status==='invalid_source'))el('unitStatus').textContent+=' Рекламный отчёт не прошёл проверку. Загрузите его повторно; пока показана реклама из начислений.';
+      if(ads.some(a=>a.status==='not_loaded'))el('unitStatus').textContent+=' Для части периода нет рекламного файла: учтена только реклама с артикулом из начислений.';
+    }
     if(result.excluded_expenses?.length||result.excluded_monthly_expenses?.length)el('unitStatus').textContent+=' Ручные расходы заданы за месяц: по дням они не распределяются и в прибыль товаров не включаются.';
     if(result.media_estimated)el('unitStatus').textContent+=' В общих расходах WB Media временно принята за 0 ₽; прямые расходы товаров не изменены.';
     el('unitCommon').innerHTML=result.common_expenses.filter(e=>e.amount==null || Number(e.amount)!==0).map(e=>`<div><dt>${safe(e.label)}</dt><dd>${safe(money(e.amount))}</dd></div>`).join('')||'<p class="hint">В полученных данных нет общих расходов.</p>';
@@ -173,7 +183,7 @@
     if(el('unitAdsCaption'))el('unitAdsCaption').textContent=next.marketplace==='ozon'?'Расходы по отчёту':'Денежные расходы по товарам';
     if(el('unitAdsLabel'))el('unitAdsLabel').textContent=next.marketplace==='ozon'?'Продвижение и реклама':'Внутренняя реклама';
     if(el('unitDrrCaption'))el('unitDrrCaption').textContent=next.marketplace==='ozon'?'Реклама по артикулу / продажи':'Внутренняя реклама / продажи';
-    if(el('unitDrrHelpText'))el('unitDrrHelpText').textContent=next.marketplace==='ozon'?'Расходы группы «Продвижение и реклама» с прямой привязкой к артикулу / продажи этого артикула × 100%. Расходы без артикула показаны отдельно.':'Денежные расходы внутренней рекламы / продажи этих же товаров × 100%. Промобонусы не включены.';
+    if(el('unitDrrHelpText'))el('unitDrrHelpText').textContent=next.marketplace==='ozon'?'Реклама товара / продажи этого артикула × 100%. Для совпадающего периода используем расходы по SKU из «Аналитики продвижения», привязанные через отчёт по начислениям. Иначе — прямую рекламу из начислений. Общий итог магазина не меняется; непривязанные суммы и разница отчётов показаны отдельно.':'Денежные расходы внутренней рекламы / продажи этих же товаров × 100%. Промобонусы не включены.';
     if(el('unitWbAdMethod'))el('unitWbAdMethod').hidden=next.marketplace==='ozon';if(el('unitOzonAdMethod'))el('unitOzonAdMethod').hidden=next.marketplace!=='ozon';
     if(changed){invalidate();cancelLoad();fillMonths();el('unitSearch').value='';segment='all';sortDirection='desc';}
     if(enabled)prefetch();
@@ -203,6 +213,10 @@
   el('unitZeroCosts').addEventListener('click',()=>{showZero=!showZero;if(selected)details(selected);});
   el('unitBasis').addEventListener('click',event=>{const button=event.target.closest('[data-unit-basis]');if(!button)return;perUnit=button.dataset.unitBasis==='unit';for(const node of el('unitBasis').querySelectorAll('button')){const on=node===button;node.classList.toggle('active',on);node.setAttribute('aria-pressed',String(on));}if(selected)details(selected);});
   document.addEventListener('visibilitychange',()=>{if(document.hidden){stopMotion();stopCounter();if(data?.status==='ready')animateStats(data);}clearTimeout(timer);if(!document.hidden&&active&&data?.status==='loading')load(false,true);});
+  document.addEventListener('ozon-unit-advertising-changed',event=>{
+    if(context?.marketplace!=='ozon'||context.shopId!==event.detail?.shopId||!enabled())return;
+    invalidate();cancelLoad();if(active)load();
+  });
   window.matchMedia?.('(prefers-reduced-motion: reduce)').addEventListener?.('change',()=>{stopMotion();if(data?.status==='ready')animateStats(data);});
   window.WBUnit={setContext};
 })();

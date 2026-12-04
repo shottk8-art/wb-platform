@@ -4,14 +4,21 @@ import vm from 'node:vm';
 const source=readFileSync(new URL('../assets/unit-economics.js',import.meta.url),'utf8');
 const tick=()=>new Promise(resolve=>setImmediate(resolve));
 function fixture(warm=false){
- const nodes=new Map(),requests=[],timers=[],listeners=[];let clock=Date.parse('2026-11-11T12:00:00Z');
+ const nodes=new Map(),requests=[],timers=[],listeners=[],documentEvents={};let clock=Date.parse('2026-11-11T12:00:00Z');
  class Clock extends Date{static now(){return clock;}}
  const el=id=>{if(!nodes.has(id))nodes.set(id,{value:'',textContent:'',innerHTML:'',dataset:{},attrs:{},events:{},hidden:false,disabled:false,classList:{toggle(){}},getAttribute(k){return this.attrs[k];},removeAttribute(k){delete this.attrs[k];},setAttribute(k,v){this.attrs[k]=v;},replaceChildren(){this.innerHTML='';this.textContent='';},querySelectorAll:()=>[],addEventListener(event,cb){this.events[event]=cb;}});return nodes.get(id);};
  const window={WBDaily:{allowed:(u,s)=>u==='owner'&&s==='toplash'},WBApi:{connected:warm,subscribe:cb=>listeners.push(cb),cabinet(action,month,refresh,payload){let resolve,reject;const promise=new Promise((a,b)=>{resolve=a;reject=b;});requests.push({action,month,payload,resolve,reject});return promise;}}};
- vm.runInNewContext(source,{window,document:{getElementById:el,hidden:false,addEventListener(){}},Intl,Map,Date:Clock,Number,setTimeout:cb=>{timers.push(cb);return timers.length;},clearTimeout(){}});
- return {el,requests,timers,advance:ms=>clock+=ms,invalidate:()=>listeners.forEach(cb=>cb()),set:(active=true,userId='owner',shopId='toplash',extra={})=>window.WBUnit.setContext({active,userId,shopId,...extra})};
+ vm.runInNewContext(source,{window,document:{getElementById:el,hidden:false,addEventListener:(event,cb)=>documentEvents[event]=cb},Intl,Map,Date:Clock,Number,setTimeout:cb=>{timers.push(cb);return timers.length;},clearTimeout(){}});
+ return {el,requests,timers,emit:(event,detail)=>documentEvents[event]?.({detail}),advance:ms=>clock+=ms,invalidate:()=>listeners.forEach(cb=>cb()),set:(active=true,userId='owner',shopId='toplash',extra={})=>window.WBUnit.setContext({active,userId,shopId,...extra})};
 }
 const result=()=>({status:'ready',period:{dateFrom:'2026-11-01',dateTo:'2026-11-11'},totals:{sales:'100',net_profit:'40',margin:40,profitability:66.67},products:[{article:'SKU',name:'Название <b>',quantity:2,sales:'100',total_expenses:'60',net_profit:'40',margin:40,profitability:66.67,expenses:[{label:'Себестоимость',amount:'60'}]}],common_expenses:[{key:'media',label:'WB Медиа',amount:'20'}]});
+{
+ const f=fixture();f.set(true,'owner','toplash',{marketplace:'ozon',months:['2026-11']});f.requests[0].resolve(result());await tick();
+ f.emit('ozon-unit-advertising-changed',{shopId:'other-shop'});assert.equal(f.requests.length,1);
+ f.emit('ozon-unit-advertising-changed',{shopId:'toplash'});assert.equal(f.requests.length,2,'Ozon import/delete invalidates only the selected shop and reloads the active range');
+ const updated=result();updated.products[0].advertising_source='promotion';updated.advertising=[{status:'needs_mapping'}];f.requests[1].resolve(updated);await tick();
+ assert.match(f.el('unitStatus').textContent,/повторно загрузите отчёт по начислениям/);assert.match(f.el('unitAdNotice').textContent,/Аналитики продвижения/);
+}
 {
  const f=fixture();f.set(true,'owner','toplash',{marketplace:'ozon',months:['2026-11']});
  const loaded=result();loaded.totals.net_profit='20000.25';loaded.common_expenses=[{key:'internal',label:'Продвижение и реклама',amount:'90000.15'},{key:'fbo',label:'Услуги FBO',amount:'1000.50'},{key:'comp',label:'Компенсации и декомпенсации',amount:'200.20'}];

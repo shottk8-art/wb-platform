@@ -149,6 +149,7 @@
     const method=parsed.source==='promotion'?'import_ozon_promotion':'import_ozon_ad_expenses';
     const {data,error}=await sb().rpc(method,{p_shop_id:shopId,p_filename:file.name,p_model:parsed});
     if(error)throw error;
+    if(parsed.source==='promotion'&&!data?.duplicate)document.dispatchEvent(new CustomEvent('ozon-unit-advertising-changed',{detail:{shopId}}));
     return data;
   }
   async function latestOzonAdExpenses(shopId) {
@@ -282,6 +283,7 @@
     }
     const { error } = await sb().from("uploads").delete().eq("id", upload.id).eq("shop_id", shopId);
     if (error) throw error;
+    if(upload.kind==='ozon_ad_stats')document.dispatchEvent(new CustomEvent('ozon-unit-advertising-changed',{detail:{shopId}}));
   }
 
   window.WBUpload = {

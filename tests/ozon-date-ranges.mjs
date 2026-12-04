@@ -37,7 +37,7 @@ function client(imports,{prices=[{article:'A',cost_price:'100.00'},{article:'B',
   shops:noShop?[]:[{id:shopId,tax_rate:rate},{id:otherShop,tax_rate:99}],
   sku_costs:[...prices.map(p=>({shop_id:shopId,...p})),{shop_id:otherShop,article:'A',cost_price:'999999.00'}],
  };
- const admin={from(table){
+ const admin={rpc:async()=>({data:[],error:null}),from(table){
   assert.ok(Object.hasOwn(tables,table),'only existing manual Ozon reports, shared shop and catalogue may be read');
   const filters=[],orders=[];let columns,offset=0,end=Infinity;
   function run(single=false){

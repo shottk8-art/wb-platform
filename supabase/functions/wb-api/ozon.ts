@@ -2,6 +2,7 @@ import {ApiError,cents as sourceCents,rub} from './core.ts';
 import {articleKey,costCatalogue,hasCostPrice} from './articles.ts';
 import {readCostPrices} from './cabinet.ts';
 import {compareDaily} from './daily.ts';
+import {applyOzonUnitAdvertising} from './ozon-ads.ts';
 
 function ozonPeriod(value:string){
  if(typeof value!=='string'||!/^\d{4}-(0[1-9]|1[0-2])$/.test(value)||value<'2000-01'||value>new Date(Date.now()+3*3600000).toISOString().slice(0,7))throw new ApiError(400,'Выберите доступный месяц Ozon');
@@ -86,7 +87,7 @@ export function calculateOzonDaily(model:any,report:any,prices:Map<string,any>,r
 function unitRow(b:any,prices:Map<string,any>,rate:any){
  const cost=cogs([b],prices),t=tax(b.sales,rate),expenses=[...ledger(b.groups),{key:'cogs',label:'Себестоимость',amount:cost.amount},{key:'tax',label:'Налог с продаж',amount:t}];
  const total=expenses.some(e=>e.amount==null)?null:rub(expenses.reduce((n,e)=>n+cents(e.amount),0n)),profit=total==null?null:rub(cents(b.sales)-cents(total));
- return {article:b.article,name:b.name||b.article,quantity:b.quantity,sales:b.sales,tax:t,expenses,total_expenses:total,net_profit:profit,internal_ads:rub(-cents(b.groups['Продвижение и реклама'])),cost_price:prices.get(articleKey(b.article))?.cost_price??null,missing_costs:cost.amount==null};
+ return {article:b.article,name:b.name||b.article,quantity:b.quantity,sales:b.sales,tax:t,expenses,total_expenses:total,net_profit:profit,internal_ads:rub(-cents(b.groups['Продвижение и реклама'])),advertising_source:'accruals',cost_price:prices.get(articleKey(b.article))?.cost_price??null,missing_costs:cost.amount==null};
 }
 function unitResult(model:any,prices:Map<string,any>,rate:any){
  const all=model.products.map((b:any)=>unitRow(b,prices,rate));roundTax(all,model.totals.sales,rate);
@@ -95,9 +96,9 @@ function unitResult(model:any,prices:Map<string,any>,rate:any){
  const unidentified=all.find((p:any)=>!p.article);if(unidentified&&cents(unidentified.sales)!==0n)common.push({key:'unidentified_sales',label:'Продажи без артикула (справочно)',amount:unidentified.sales,reference:true});
  return {status:'ready',products,common_expenses:common};
 }
-export function calculateOzonUnit(model:any,report:any,prices:Map<string,any>,rate:any){
+export function calculateOzonUnit(model:any,report:any,prices:Map<string,any>,rate:any,advertising?:any){
  if(!validateOzonModel(model,report))return {status:'needs_import'};
- return unitResult(model,prices,rate);
+ return applyOzonUnitAdvertising(unitResult(model,prices,rate),model,advertising);
 }
 function mergeBuckets(items:any[]){
  const products=new Map<string,any>();
@@ -169,14 +170,20 @@ export async function readOzonDaily(admin:any,shopId:string,month:string){
 }
 export async function readOzonUnit(admin:any,shopId:string,from:string,to:string,range?:OzonRange){
  const supported=ozonMonths(from,to),period=range===undefined?undefined:ozonRange(from,to,range),months=period?ozonMonths(period.dateFrom.slice(0,7),period.dateTo.slice(0,7)):supported;
- const data=await sources(admin,shopId,months[0],months.at(-1)!),pending:any[]=[],rows:any[]=[],common=new Map<string,any>(),coverage:any[]=[],excluded=new Set<string>();
+ const data=await sources(admin,shopId,months[0],months.at(-1)!),pending:any[]=[],rows:any[]=[],common=new Map<string,any>(),coverage:any[]=[],excluded=new Set<string>(),adRanges:any[]=[],advertising:any[]=[],validMonths=new Set<string>();
+ for(const m of months){const snapshot=data.snapshots.find((s:any)=>s.month?.slice(0,7)===m);if(!validateOzonModel(snapshot?.model,reportFor(data,m))||snapshot.model.coverage.from.slice(0,7)!==m)continue;
+  validMonths.add(m);
+  adRanges.push({month:m,date_from:period?(period.dateFrom>m+'-01'?period.dateFrom:m+'-01'):snapshot.model.coverage.from,date_to:period?(period.dateTo<monthEnd(m)?period.dateTo:monthEnd(m)):snapshot.model.coverage.to});}
+ const adSources=adRanges.length?await admin.rpc('read_ozon_unit_ad_sources',{p_shop_id:shopId,p_ranges:adRanges}):{data:[],error:null};
+ if(adSources.error)throw new ApiError(500,'Не удалось прочитать рекламную аналитику Ozon. Повторите попытку.');
  for(const m of months){const s=data.snapshots.find((s:any)=>s.month?.slice(0,7)===m),report=reportFor(data,m),part=period?{dateFrom:period.dateFrom>m+'-01'?period.dateFrom:m+'-01',dateTo:period.dateTo<monthEnd(m)?period.dateTo:monthEnd(m)}:undefined;
-  const valid=validateOzonModel(s?.model,report)&&s.model.coverage.from.slice(0,7)===m,model=valid?(part?selectedModel(s.model,part):s.model):null;
+  const valid=validMonths.has(m),model=valid?(part?selectedModel(s.model,part):s.model):null;
   if(valid)coverage.push({month:m,dateFrom:s.model.coverage.from,dateTo:s.model.coverage.to,declared:s.model.coverage.declared});
-  const r=model?unitResult(model,data.prices,data.rate):{status:'needs_import'};
+  const r=model?applyOzonUnitAdvertising(unitResult(model,data.prices,data.rate),model,(adSources.data||[]).find((a:any)=>a.month===m)):{status:'needs_import'};
   if(r.status!=='ready'){pending.push({month:m,status:'needs_import'});continue;}
   if(!period&&months.length>1){const i=months.indexOf(m),coverage=s.model.coverage,last=monthEnd(m);if((i>0&&coverage.from!==m+'-01')||(i<months.length-1&&coverage.to!==last)){pending.push({month:m,status:'needs_import'});continue;}}
   rows.push(...r.products);
+  advertising.push({month:m,...r.advertising});
   const partial=part&&(part.dateFrom!==m+'-01'||part.dateTo!==monthEnd(m));
   const manual=[['operating','Операционные расходы','operational_expenses'],['external','Внешнее продвижение','external_promotion_expenses']].map(([key,label,field])=>{
    if(partial){excluded.add(field);return {key,label,amount:null,status:'unavailable',excluded:true,reason:'monthly_without_dates',note:manualExpenseNote};}
@@ -187,9 +194,10 @@ export async function readOzonUnit(admin:any,shopId:string,from:string,to:string
  if(pending.length)return {status:'needs_import',pending,products:[],message,marketplace:'ozon',...(period?{period,coverage}:{})};
  const grouped=new Map<string,any>();for(const p of rows){const k=articleKey(p.article),old=grouped.get(k);if(!old){grouped.set(k,structuredClone(p));continue;}
   for(const field of ['sales','tax','total_expenses','net_profit','internal_ads'])old[field]=old[field]==null||p[field]==null?null:rub(cents(old[field])+cents(p[field]));old.quantity+=p.quantity;old.missing_costs ||=p.missing_costs;
+  if(old.advertising_source!==p.advertising_source)old.advertising_source='mixed';
   for(const e of p.expenses){const exists=old.expenses.find((x:any)=>x.key===e.key);if(exists)exists.amount=exists.amount==null||e.amount==null?null:rub(cents(exists.amount)+cents(e.amount));else old.expenses.push({...e});}}
  const products=[...grouped.values()].map(p=>({...p,drr:ratio(p.internal_ads,p.sales),margin:ratio(p.net_profit,p.sales),profitability:ratio(p.net_profit,p.total_expenses)}));
  const totals:any={sales:sum(products,'sales'),net_profit:sum(products,'net_profit'),internal_ads:sum(products,'internal_ads'),expenses:sum(products,'total_expenses')};totals.drr=ratio(totals.internal_ads,totals.sales);totals.margin=ratio(totals.net_profit,totals.sales);totals.profitability=ratio(totals.net_profit,totals.expenses);
- return {status:'ready',marketplace:'ozon',products,totals,common_expenses:[...common.values()],period:period||{dateFrom:data.snapshots[0]?.model.coverage.from||from+'-01',dateTo:data.snapshots.at(-1)?.model.coverage.to||to+'-01'},
+ return {status:'ready',marketplace:'ozon',products,totals,common_expenses:[...common.values()],advertising,period:period||{dateFrom:data.snapshots[0]?.model.coverage.from||from+'-01',dateTo:data.snapshots.at(-1)?.model.coverage.to||to+'-01'},
   ...(period?{coverage,excluded_expenses:[...excluded],date_basis:'accrual_date',method:'direct_only',...(excluded.size?{message:manualExpenseNote}:{})}:{})};
 }

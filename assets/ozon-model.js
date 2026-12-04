@@ -4,13 +4,18 @@
   const cents=v=>{const n=typeof v==='number'?v:Number(String(v??'').replace(/\s/g,'').replace(',','.'));if(!Number.isFinite(n)||Math.abs(n)>1e12)throw Error('Некорректная сумма в отчёте Ozon');return BigInt(Math.round(n*100));};
   const rub=n=>`${n<0n?'-':''}${(n<0n?-n:n)/100n}.${String((n<0n?-n:n)%100n).padStart(2,'0')}`;
   const productBucket=(article,name)=>({article,name:name||'',rows:0,sales:0n,net:0n,quantity:0,groups:new Map()});
-  function create(coverage){return {coverage,rows:0,sales:0n,net:0n,quantity:0,days:new Map(),products:new Map()};}
+  function create(coverage){return {coverage,rows:0,sales:0n,net:0n,quantity:0,days:new Map(),products:new Map(),skuArticles:new Map()};}
   function add(model,row){
     const amount=cents(row.amount),article=String(row.article||'').trim(),k=key(article),sale=row.group==='Продажи'||row.group==='Возвраты';
     const qty=row.type==='Выручка'?Number(row.quantity):row.type==='Возврат выручки'?-Math.abs(Number(row.quantity)):0;
     if(!Number.isSafeInteger(qty))throw Error('Некорректное количество в отчёте Ozon');
     const day=model.days.get(row.date)||{rows:0,sales:0n,net:0n,quantity:0,groups:new Map(),products:new Map()};
     const product=model.products.get(k)||productBucket(article,row.name),dailyProduct=day.products.get(k)||productBucket(article,row.name);
+    const sku=String(row.sku??'').trim();
+    if(article && /^\d{1,20}$/.test(sku) && sku!=='0'){
+      if(!model.skuArticles.has(sku))model.skuArticles.set(sku,new Map());
+      model.skuArticles.get(sku).set(k,article);
+    }
     // Each accrual updates its actual day and SKU, including expense-only and
     // unassigned rows. Keep daily and monthly buckets independent.
     for(const bucket of [model,day,product,dailyProduct]){bucket.rows++;bucket.net+=amount;if(sale){bucket.sales+=amount;bucket.quantity+=qty;}}
@@ -25,7 +30,7 @@
     const products=items=>[...items.values()].map(b=>({...fields(b),article:b.article,name:b.name||model.products.get(key(b.article))?.name||names.get(b.article)||'',groups:groups(b.groups)}));
     return {version:1,coverage:model.coverage,totals:fields(model),
       days:Object.fromEntries([...model.days].sort(([a],[b])=>a.localeCompare(b)).map(([date,b])=>[date,{...fields(b),groups:groups(b.groups),products:products(b.products)}])),
-      products:products(model.products)};
+      products:products(model.products),sku_articles:Object.fromEntries([...model.skuArticles].sort(([a],[b])=>a.localeCompare(b)).map(([sku,links])=>[sku,[...links.values()]]))};
   }
   function coverage(rows,year,month,dates){
     const first=`${year}-${String(month).padStart(2,'0')}-01`,last=new Date(Date.UTC(year,month,0)).toISOString().slice(0,10);
