@@ -24,11 +24,12 @@
 <link rel="stylesheet" href="/assets/daily-analytics.css?v=20261119-period2">
 <script src="/assets/corbel.js?v=20261019-icon1"></script>
 <script src="/assets/corbel-motion.js?v=20261019-motion2" defer></script>
-<script src="/assets/corbel-components.js?v=20261119-period2" defer></script>
+<script src="/assets/corbel-components.js?v=20261204-ozon-ads1" defer></script>
 <script src="/assets/reference.js?v=20261118-access1" defer></script>
 <link rel="stylesheet" href="/assets/unit-economics.css?v=20261119-period2">
 <link rel="stylesheet" href="/assets/stocks.css?v=20261112-stocks1">
 <link rel="stylesheet" href="/assets/date-range.css?v=20261119-period2">
+<link rel="stylesheet" href="/assets/ozon-ads.css?v=20261204-ozon-ads1">
 </head>
 <body class="corbel">
 
@@ -348,8 +349,8 @@
       </div>
       <div class="collapsible-body"><div>
       <div class="marketplace-coming" id="ozonUploadNotice" hidden>
-        <strong>Нужен один файл: «Отчёт по начислениям»</strong>
-        <span>В Ozon Seller откройте «Финансы → Начисления», выберите период и скачайте XLSX. В файле уже есть продажи, возвраты, комиссия, логистика, хранение, реклама и разрез по товарам.</span>
+        <strong>Основной файл — «Отчёт по начислениям»</strong>
+        <span>Продажи и финансовые расходы рассчитываются из начислений. Рекламные отчёты можно добавить отдельно для детализации и сверки — повторно расходы не вычитаются.</span>
       </div>
       <div class="upload-grid ozon-upload-grid" id="ozonUploadGrid" hidden>
         <div class="dropzone" id="dzOzonAccruals" role="button" tabindex="0" aria-label="Загрузить отчёт по начислениям Ozon">
@@ -358,6 +359,13 @@
           <a class="dz-link" href="https://seller.ozon.ru/app/finances" target="_blank" rel="noopener" onclick="event.stopPropagation()">Открыть финансы Ozon Seller <svg class="icon icon-sm"><use href="#icon-external"/></svg></a>
           <div class="dz-status" id="dzOzonStatus"></div>
           <input type="file" id="fileOzonAccruals" accept=".xlsx,.xls">
+        </div>
+        <div class="dropzone" id="dzOzonAds" role="button" tabindex="0" aria-label="Загрузить рекламный отчёт Ozon">
+          <div class="dz-title"><svg class="icon" aria-hidden="true"><use href="#icon-upload"/></svg> Рекламные отчёты Ozon</div>
+          <div class="dz-hint">«Детализация расходов» — по датам и кампаниям. «Аналитика продвижения» — по SKU, отдельно за каждый месяц. Перед сохранением проверьте магазин и сумму.</div>
+          <a class="dz-link" href="https://seller.ozon.ru/app/advertisement" target="_blank" rel="noopener" onclick="event.stopPropagation()">Открыть продвижение Ozon <svg class="icon icon-sm" aria-hidden="true"><use href="#icon-external"/></svg></a>
+          <div class="dz-status" id="dzOzonAdsStatus" role="status" aria-live="polite"></div>
+          <input type="file" id="fileOzonAds" accept=".xlsx,.xls">
         </div>
       </div>
       <div class="upload-grid" id="wbUploadGrid">
@@ -395,6 +403,8 @@
       </div>
       </div></div>
     </section>
+
+    <section class="section app-view" id="secOzonAds" data-view="reports"><div id="ozonAdDetails" hidden></div></section>
 
     <section class="section app-view" id="secUploadsLog" data-view="reports">
       <div class="section-head">
@@ -686,8 +696,9 @@
 <script src="/assets/admin.js"></script>
 <script src="/assets/support.js"></script>
 <script src="/assets/ozon-model.js?v=20261202-integrity1"></script>
-<script src="/assets/parse.js?v=20261202-ozon-format1"></script>
-<script src="/assets/upload.js?v=20261112-ozon1"></script>
+<script src="/assets/parse.js?v=20261204-ozon-ads1"></script>
+<script src="/assets/upload.js?v=20261204-ozon-ads1"></script>
+<script src="/assets/ozon-ads-import.js?v=20261204-ozon-ads1"></script>
 <script src="/assets/promo-range.js?v=20261119-period2"></script>
 <script src="/assets/daily-range.js?v=20261119-period2"></script>
 <script src="/assets/daily-analytics.js?v=20261119-period2"></script>
@@ -790,6 +801,7 @@
       return;
     }
     activeView = view;
+    window.WBOzonAds?.setContext({shopId:shop?.id,shopName:shop?.name,active:view==='reports'&&reportMarketplace==='ozon'&&sectionAllowed('reports')});
     window.WBDaily?.setContext({userId:session?.user?.id,shopId:shop?.id,active:view==='daily'});
     window.WBStock?.setContext({userId:session?.user?.id,shopId:shop?.id,active:view==='stocks'});
     document.getElementById('emptyShopNotice').hidden = !!shop || (view === 'account' || view === 'noaccess');
@@ -977,7 +989,7 @@
     document.getElementById("ozonUploadNotice").hidden = marketplace !== "ozon";
     document.getElementById("ozonUploadGrid").hidden = marketplace !== "ozon";
     document.getElementById("uploadSectionHint").textContent = marketplace === "ozon"
-      ? "один XLSX «Отчёт по начислениям» — операции распределятся по месяцам автоматически"
+      ? "начисления — для расчётов, рекламные файлы — для детализации и сверки"
       : "файлы .xlsx обрабатываются в браузере, в базе сохраняются только рассчитанные суммы";
     document.querySelectorAll("#reportMarketplace [data-marketplace]").forEach((button) => {
       const active = button.dataset.marketplace === marketplace;
@@ -1194,6 +1206,7 @@
   }
 
   function resetShopDisplay() {
+    window.WBOzonAds?.reset();
     window.WBDaily?.setContext({userId:session?.user?.id,shopId:null,active:false});
     window.WBStock?.setContext({userId:session?.user?.id,shopId:null,active:false});
     profitNotice.reset();clearProfitCostFilter();
@@ -1405,11 +1418,11 @@
     }
     const kindLabel = {
       summary: "Сводный отчёт", sales: "Продажи", costs: "Себестоимость", ads: "WB Продвижение",
-      wb_financial_details: "Баллы и лояльность", wb_media: "WB Media", ozon_accruals: "Начисления Ozon",
+      wb_financial_details: "Баллы и лояльность", wb_media: "WB Media", ozon_accruals: "Начисления Ozon", ozon_ads: "Реклама Ozon: расходы", ozon_ad_stats: "Реклама Ozon: аналитика",
     };
     tbody.innerHTML = uploads.map((u) => {
       let period = "—";
-      if (["summary", "ads", "wb_financial_details", "wb_media", "ozon_accruals"].includes(u.kind)) {
+      if (["summary", "ads", "wb_financial_details", "wb_media", "ozon_accruals", "ozon_ads", "ozon_ad_stats"].includes(u.kind)) {
         const list = [...(u.periods || [])].sort((a, b) => a.year - b.year || a.month - b.month);
         if (!list.length) {
           period = "—";
@@ -1443,7 +1456,9 @@
         const ok = confirm(`Отменить загрузку «${upload.filename}»? Данные, которые она добавила, будут удалены/обнулены.`);
         if (!ok) return;
         try {
-          await window.WBUpload.deleteUpload(shop.id, upload);
+          await window.WBUpload.deleteUpload(selectedShopId, upload);
+          if(shop?.id!==selectedShopId||generation!==shopChange)return;
+          if(upload.marketplace==='ozon')window.WBOzonAds?.invalidate();
           await refreshUploadsLog();
           if (await refreshPeriods()) await renderCurrentPeriod();
           await refreshCostsTable();
@@ -1997,11 +2012,15 @@
       }
     });
 
+    wireDropzone("dzOzonAds", "fileOzonAds", file=>window.WBOzonAds.importFile(file));
+    document.addEventListener('ozon-ad-imported',()=>void refreshUploadsLog());
+
     wireDropzone("dzOzonAccruals", "fileOzonAccruals", async (file) => {
       const status = document.getElementById("dzOzonStatus");
       status.textContent = "Разбираем начисления…"; status.className = "dz-status";
       try {
         const n = await window.WBUpload.uploadOzonAccruals(shop.id, file);
+        window.WBOzonAds?.invalidate();
         status.textContent = `Готово: месяцев обновлено — ${n}`; status.className = "dz-status ok";
         const sel = document.getElementById("periodSelect");
         if (await refreshPeriods()) await renderCurrentPeriod();

@@ -142,6 +142,21 @@
     if (error) throw error;
   }
 
+  // A separate source for advertising breakdowns. Never write monthly_reports,
+  // SKU sales, costs or the daily/unit accrual model from this import.
+  async function uploadOzonAdExpenses(shopId,file,model) {
+    const parsed=model || await window.WBParse.parseOzonAdExpenses(file);
+    const method=parsed.source==='promotion'?'import_ozon_promotion':'import_ozon_ad_expenses';
+    const {data,error}=await sb().rpc(method,{p_shop_id:shopId,p_filename:file.name,p_model:parsed});
+    if(error)throw error;
+    return data;
+  }
+  async function latestOzonAdExpenses(shopId) {
+    const {data,error}=await sb().rpc('get_ozon_ad_reports',{p_shop_id:shopId});
+    if(error)throw error;
+    return data || {sources:[],reports:[]};
+  }
+
   async function listCosts(shopId, _marketplace) {
     const rows = await readList(()=>sb().from("sku_costs").select("*").eq("shop_id", shopId).order("article"));
     return [...window.WBDashboard.costCatalogue(rows).values()].sort((a,b)=>a.article.localeCompare(b.article));
@@ -265,13 +280,13 @@
         if (salesError) throw salesError;
       }
     }
-    const { error } = await sb().from("uploads").delete().eq("id", upload.id);
+    const { error } = await sb().from("uploads").delete().eq("id", upload.id).eq("shop_id", shopId);
     if (error) throw error;
   }
 
   window.WBUpload = {
     uploadSummaryReport, uploadSalesReport, uploadAdsSpend, uploadWbMedia,
-    uploadOzonAccruals, saveCostPrice, listCosts, importCosts,
+    uploadOzonAccruals, uploadOzonAdExpenses, latestOzonAdExpenses, saveCostPrice, listCosts, importCosts,
     listUploads, deleteUpload, saveManualExpenses,
   };
 })();

@@ -560,8 +560,112 @@
     return { periods, transactionCount };
   }
 
+  // ListExpense.xlsx is a breakdown/control source, never another profit deduction.
+  async function parseOzonAdExpenses(file) {
+    const wb=await readWorkbook(file),required=['ID кампании','Название кампании','Тип услуги','Тип продвижения','Дата начисления','Расход, ₽','Бонусы, ₽'];
+    let rows,headerAt=-1;
+    for(const sheetName of wb.SheetNames){
+      const data=window.XLSX.utils.sheet_to_json(wb.Sheets[sheetName],{header:1,defval:null,raw:true});
+      const index=data.slice(0,6).findIndex(row=>required.every(h=>(row||[]).some(c=>ozonTextEquals(c,h))));
+      if(index<0)continue;
+      await restoreOzonText(file,wb,sheetName);
+      rows=window.XLSX.utils.sheet_to_json(wb.Sheets[sheetName],{header:1,defval:null,raw:true});headerAt=index;break;
+    }
+    if(!rows)return parseOzonPromotion(file,wb);
+    const positions=required.map(h=>ozonColIndex(rows[headerAt],h)),months=new Map();
+    const cents=(value,row)=>{
+      const s=String(value??'').trim().replace(/\s/g,'').replace(',','.');
+      if(!/^-?\d+(?:\.\d+)?$/.test(s))throw Error(`Некорректная сумма расходов или бонусов в строке ${row}.`);
+      if((s.split('.')[1]||'').length>2)throw Error(`Сумма должна быть указана с точностью до копеек, строка ${row}.`);
+      const negative=s.startsWith('-'),[whole,fraction='']=s.replace(/^-/,'').split('.'),n=BigInt(whole)*100n+BigInt(fraction.padEnd(2,'0'));
+      if(n>100000000000000n)throw Error(`Слишком большая сумма, строка ${row}.`);
+      return negative?-n:n;
+    };
+    const rub=n=>`${n<0n?'-':''}${(n<0n?-n:n)/100n}.${String((n<0n?-n:n)%100n).padStart(2,'0')}`;
+    const dateOf=(value,row)=>{
+      let y,m,d;
+      if(typeof value==='number' && Number.isInteger(value)){
+        const parsed=parseSheetDate(value);if(parsed){y=parsed.getFullYear();m=parsed.getMonth()+1;d=parsed.getDate();}
+      }else{
+        const s=String(value??'').trim(),ymd=/^(\d{4})[.-](\d{2})[.-](\d{2})$/.exec(s),dmy=/^(\d{2})\.(\d{2})\.(\d{4})$/.exec(s);
+        if(ymd)[y,m,d]=ymd.slice(1).map(Number);else if(dmy)[d,m,y]=dmy.slice(1).map(Number);
+      }
+      const parsed=new Date(Date.UTC(y,m-1,d));
+      if(!(y>=2000&&y<=2100)||parsed.getUTCFullYear()!==y||parsed.getUTCMonth()+1!==m||parsed.getUTCDate()!==d)throw Error(`Некорректная дата начисления в строке ${row}.`);
+      return `${y}-${String(m).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+    };
+    const bucket=()=>({rows:0,expense:0n,bonuses:0n}),add=(b,e,p)=>{b.rows++;b.expense+=e;b.bonuses+=p;};
+    const total=bucket();let date_from='',date_to='';
+    for(let i=headerAt+1;i<rows.length;i++){
+      const row=rows[i];if(!row || row.every(v=>v==null || String(v).trim()===''))continue;
+      const [id,name,service,type,dateValue,expenseValue,bonusValue]=positions.map(p=>row[p]),campaign=String(id??'').trim();
+      if(!/^\d{1,20}$/.test(campaign))throw Error(`Не распознан ID кампании в строке ${i+1}. Загрузите исходную детализацию без добавленных итоговых строк.`);
+      const text=v=>String(v??'').trim();
+      if([name,service,type].some(v=>!text(v) || text(v).length>400))throw Error(`Не заполнены название или тип кампании в строке ${i+1}.`);
+      const date=dateOf(dateValue,i+1),key=date.slice(0,7),expense=cents(expenseValue,i+1),bonuses=cents(bonusValue,i+1);
+      if(!months.has(key))months.set(key,{...bucket(),year:+key.slice(0,4),month:+key.slice(5),from:date,to:date,campaigns:new Map(),days:new Map()});
+      const month=months.get(key),ck=JSON.stringify([campaign,text(service),text(type)]);
+      if(!month.campaigns.has(ck))month.campaigns.set(ck,{...bucket(),id:campaign,name:text(name),service:text(service),type:text(type)});
+      if(!month.days.has(date))month.days.set(date,{...bucket(),date});
+      for(const b of [total,month,month.campaigns.get(ck),month.days.get(date)])add(b,expense,bonuses);
+      month.from=date<month.from?date:month.from;month.to=date>month.to?date:month.to;
+      date_from=!date_from||date<date_from?date:date_from;date_to=date>date_to?date:date_to;
+      if(total.rows>1000000 || months.size>36)throw Error('Выберите файл не больше чем за 36 месяцев и до 1 млн строк.');
+    }
+    if(!total.rows)throw Error('В файле не найдено операций рекламных расходов.');
+    const amounts=b=>({...b,expense:rub(b.expense),bonuses:rub(b.bonuses)});
+    const periods=[...months.values()].sort((a,b)=>a.year-b.year||a.month-b.month).map(b=>({...amounts(b),campaigns:[...b.campaigns.values()].sort((a,b)=>a.id.localeCompare(b.id)||a.type.localeCompare(b.type)||a.service.localeCompare(b.service)).map(amounts),days:[...b.days.values()].sort((a,b)=>a.date.localeCompare(b.date)).map(amounts)}));
+    return {version:1,date_from,date_to,expense:rub(total.expense),bonuses:rub(total.bonuses),row_count:total.rows,periods};
+  }
+
+  // Promotion analytics contains monthly SKU statistics, not payment dates.
+  // Keep its original precision and never manufacture daily charges or articles.
+  async function parseOzonPromotion(file,workbook) {
+    const wb=workbook || await readWorkbook(file),required=['SKU','Название товара','Инструмент','Место размещения','ID кампании','Расход, ₽'];
+    let rows,headerAt=-1;
+    for(const sheetName of wb.SheetNames){
+      const data=window.XLSX.utils.sheet_to_json(wb.Sheets[sheetName],{header:1,defval:null,raw:true});
+      const i=data.slice(0,6).findIndex(row=>required.every(h=>(row||[]).some(c=>ozonTextEquals(c,h))));
+      if(i<0)continue;
+      await restoreOzonText(file,wb,sheetName);
+      rows=window.XLSX.utils.sheet_to_json(wb.Sheets[sheetName],{header:1,defval:null,raw:true});headerAt=i;break;
+    }
+    if(!rows)throw Error('Загрузите «Детализацию расходов» или «Аналитику продвижения» Ozon с колонкой «Расход, ₽».');
+    const preamble=rows.slice(0,headerAt).flat().filter(v=>v!=null).join(' ');
+    const match=/Период:\s*(\d{2})\.(\d{2})\.(\d{4})\s*[-–—]\s*(\d{2})\.(\d{2})\.(\d{4})/.exec(preamble);
+    if(!match)throw Error('В аналитике продвижения не найден период. Скачайте исходный файл с указанным периодом.');
+    const [,d1,m1,y1,d2,m2,y2]=match.map((v,i)=>i?Number(v):v);
+    const valid=(y,m,d)=>y>=2000&&y<=2100&&new Date(Date.UTC(y,m-1,d)).toISOString().slice(0,10)===`${y}-${String(m).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+    if(!valid(y1,m1,d1)||!valid(y2,m2,d2)||y1!==y2||m1!==m2||d1>d2)throw Error('Аналитику продвижения загружайте отдельно за каждый месяц: в файле нет дат расходов для разбивки между месяцами.');
+    const date=d=>`${y1}-${String(m1).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+    const positions=required.map(h=>ozonColIndex(rows[headerAt],h));
+    const decimal=(value,line)=>{
+      const s=String(value??'').trim().replace(/\s/g,'').replace(',','.');
+      if(!/^-?\d{1,13}(?:\.\d{1,6})?$/.test(s))throw Error(`Некорректный расход в строке ${line}. Допустимо до 6 знаков после запятой.`);
+      const [a,b='']=s.replace(/^-/,'').split('.'),n=BigInt(a)*1000000n+BigInt(b.padEnd(6,'0'));return s.startsWith('-')?-n:n;
+    };
+    const rub=n=>`${n<0n?'-':''}${(n<0n?-n:n)/1000000n}.${String((n<0n?-n:n)%1000000n).padStart(6,'0')}`;
+    const campaigns=new Map(),skus=new Map();let total=0n,count=0;
+    for(let i=headerAt+1;i<rows.length;i++){
+      const row=rows[i];if(!row||row.every(v=>v==null||String(v).trim()===''))continue;
+      const [skuValue,nameValue,toolValue,placeValue,idValue,expenseValue]=positions.map(p=>row[p]);
+      const text=v=>String(v??'').trim(),sku=text(skuValue),id=text(idValue),name=text(nameValue),tool=text(toolValue),placement=text(placeValue);
+      if(!/^\d{1,20}$/.test(sku)||!/^\d{1,20}$/.test(id)||!tool||[name,tool,placement].some(t=>t.length>400)|| (sku!=='0'&&!name))throw Error(`Не распознаны SKU или кампания в строке ${i+1}. Загрузите исходный файл без итоговых строк.`);
+      const expense=decimal(expenseValue,i+1),key=JSON.stringify([sku,id,tool,placement]);
+      if(!campaigns.has(key))campaigns.set(key,{sku,id,name,tool,placement,rows:0,expense:0n});
+      if(!skus.has(sku))skus.set(sku,{sku,name,rows:0,expense:0n});
+      if(skus.get(sku).name!==name)throw Error(`Разные названия для одного SKU в строке ${i+1}. Проверьте исходный файл.`);
+      for(const b of [campaigns.get(key),skus.get(sku)]){b.rows++;b.expense+=expense;}
+      total+=expense;count++;
+      if(count>100000||campaigns.size>10000)throw Error('Выберите файл до 100 000 строк и 10 000 сочетаний SKU и кампаний.');
+    }
+    if(!count)throw Error('В файле не найдено расходов на продвижение.');
+    const finish=b=>({...b,expense:rub(b.expense)});
+    return {version:1,source:'promotion',date_from:date(d1),date_to:date(d2),expense:rub(total),row_count:count,periods:[{year:y1,month:m1,from:date(d1),to:date(d2),rows:count,expense:rub(total),skus:[...skus.values()].sort((a,b)=>a.sku.localeCompare(b.sku)).map(finish),campaigns:[...campaigns.values()].sort((a,b)=>a.sku.localeCompare(b.sku)||a.id.localeCompare(b.id)||a.tool.localeCompare(b.tool)||a.placement.localeCompare(b.placement)).map(finish)}]};
+  }
+
   window.WBParse = {
     parseSummaryReport, parseSalesReport, parseCostsFile, parseAdsSpendFile,
-    parseWbMedia, parseOzonAccruals,
+    parseWbMedia, parseOzonAccruals, parseOzonAdExpenses, parseOzonPromotion,
   };
 })();

@@ -147,7 +147,8 @@
         if (found >= 0) highlight(state, found);
       }
     });
-    new MutationObserver(() => sync(state)).observe(select, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ['disabled', 'selected', 'label', 'hidden', 'required', 'aria-label', 'aria-invalid'] });
+    state.observer=new MutationObserver(() => sync(state));
+    state.observer.observe(select, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ['disabled', 'selected', 'label', 'hidden', 'required', 'aria-label', 'aria-invalid'] });
     sync(state);
   }
   function wireProfitabilityHelp(button, popover) {
@@ -230,6 +231,12 @@
     window.addEventListener('scroll', e => { if (openControl && !openControl.menu.contains(e.target)) close(); }, true);
     window.addEventListener('seller:themechange', () => close());
   }
-  shell.components = { refreshSelects: () => controls.forEach(sync), closeSelect: close };
+  shell.components = {
+    refreshSelects: () => controls.forEach(sync), closeSelect: close,
+    enhanceSelects: root=>root.querySelectorAll('select').forEach(enhance),
+    releaseSelects: root=>{for(const [select,state] of controls)if(root.contains(select)){
+      if(openControl===state)close();state.observer.disconnect();state.menu.remove();controls.delete(select);
+    }},
+  };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', wire, { once: true }); else wire();
 })();

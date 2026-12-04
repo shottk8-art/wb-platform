@@ -1,0 +1,41 @@
+-- No external calls. All users' data and temporary test shops roll back.
+begin;
+create temporary table ad_fixture(owner_a uuid,owner_b uuid,shop_a uuid,shop_b uuid,model jsonb,before_report jsonb);
+grant select on ad_fixture to authenticated;
+do $$declare a uuid;b uuid;sa uuid:=gen_random_uuid();sb uuid:=gen_random_uuid();p jsonb;m jsonb;begin
+ select owner_id into a from public.shops where owner_id<>'bbb002c4-cd7a-490d-b9c0-72aed5424261' and public.app_section_allowed('reports',owner_id) order by created_at limit 1;
+ select id into b from auth.users where id<>a limit 1;
+ if a is null or b is null then raise exception 'Two report users required';end if;
+ insert into public.shops(id,owner_id,name,slug)values(sa,a,'__ad_report_a__',sa::text),(sb,b,'__ad_report_b__',sb::text);
+ insert into public.monthly_reports(shop_id,marketplace,year,month,sales_amount,transfer_total,ads_spend)values(sa,'ozon',2026,11,500,250,50);
+ p:='{"year":2026,"month":11,"from":"2026-11-01","to":"2026-11-01","rows":2,"expense":"12.30","bonuses":"2.00","campaigns":[{"id":"1","name":"Fixture campaign","service":"Clicks","type":"CPC","rows":2,"expense":"12.30","bonuses":"2.00"}],"days":[{"date":"2026-11-01","rows":2,"expense":"12.30","bonuses":"2.00"}]}'::jsonb;
+ m:=jsonb_build_object('version',1,'date_from','2026-11-01','date_to','2026-11-01','row_count',2,'expense','12.30','bonuses','2.00','periods',jsonb_build_array(p));
+ insert into ad_fixture values(a,b,sa,sb,m,(select to_jsonb(r) from public.monthly_reports r where shop_id=sa));
+end;$$;
+set local role authenticated;
+do $$declare f record;answer jsonb;again jsonb;accepted boolean;begin
+ select * into f from ad_fixture;
+ perform set_config('request.jwt.claims',jsonb_build_object('sub',f.owner_a,'role','authenticated')::text,true);
+ answer:=public.import_ozon_ad_expenses(f.shop_a,'synthetic.xlsx',f.model);
+ again:=public.import_ozon_ad_expenses(f.shop_a,'same-content.xlsx',f.model);
+ if answer->>'id' is distinct from again->>'id' or again->>'duplicate' is distinct from 'true' then raise exception 'Reimport duplicated data';end if;
+ if (select count(*) from public.ozon_ad_reports where shop_id=f.shop_a)<>1 then raise exception 'Owner cannot read imported source';end if;
+ if (select to_jsonb(r) from public.monthly_reports r where shop_id=f.shop_a) is distinct from f.before_report then raise exception 'Advertising was deducted twice or finance was changed';end if;
+ accepted:=false;begin perform public.import_ozon_ad_expenses(f.shop_b,'wrong-shop.xlsx',f.model);accepted:=true;exception when insufficient_privilege then null;end;
+ if accepted then raise exception 'Cross-shop import allowed';end if;
+ accepted:=false;begin perform public.import_ozon_ad_expenses(f.shop_a,'broken.xlsx',jsonb_set(f.model,'{periods,0,days,0,expense}','"99.99"'));accepted:=true;exception when raise_exception then null;end;
+ if accepted then raise exception 'Inconsistent daily sum accepted';end if;
+ accepted:=false;begin perform public.import_ozon_ad_expenses(f.shop_a,'missing.xlsx',f.model-'expense');accepted:=true;exception when raise_exception then null;end;
+ if accepted then raise exception 'Missing total accepted';end if;
+ if has_table_privilege('authenticated','public.ozon_ad_reports','insert') or has_table_privilege('authenticated','public.ozon_ad_reports','update') or has_table_privilege('authenticated','public.ozon_ad_reports','delete') then raise exception 'Direct model write exposed';end if;
+ if has_table_privilege('anon','public.ozon_ad_reports','select') or has_function_privilege('anon','public.import_ozon_ad_expenses(uuid,text,jsonb)','execute') then raise exception 'Anonymous source access exposed';end if;
+ perform set_config('request.jwt.claims',jsonb_build_object('sub',f.owner_b,'role','authenticated')::text,true);
+ if exists(select 1 from public.ozon_ad_reports where shop_id=f.shop_a) then raise exception 'Cross-user read allowed';end if;
+ perform set_config('request.jwt.claims',jsonb_build_object('sub',f.owner_a,'role','authenticated')::text,true);
+ delete from public.uploads where id=(answer->>'id')::uuid and shop_id=f.shop_a;
+ if exists(select 1 from public.ozon_ad_reports where shop_id=f.shop_a) then raise exception 'Deleting journal did not clear its source';end if;
+ if (select to_jsonb(r) from public.monthly_reports r where shop_id=f.shop_a) is distinct from f.before_report then raise exception 'Deleting advertising changed finances';end if;
+end;$$;
+reset role;
+rollback;
+select 'PASS: regular user import, exact balances, idempotency, private access, corrupt payloads, deletion and unchanged profit source' as checks;
