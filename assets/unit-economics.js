@@ -64,7 +64,7 @@
   function invalidate(){cache=new Map();cacheGeneration++;}
   function sourceChanged(){if(!enabled() || context?.marketplace==='ozon')return;invalidate();cancelLoad();prefetch();if(active)load();}
   const status=(text,error=false)=>{el('unitStatus').textContent=text;el('unitStatus').dataset.error=String(error);};
-  function reset(){stopCounter();stopMotion();clearTimeout(timer);data=null;selected=null;el('unitResults').hidden=true;el('unitRows').replaceChildren();el('unitExpenses').replaceChildren();el('unitCommon').replaceChildren();if(el('unitProfitCaption')){el('unitProfitCaption').textContent='До общих расходов магазина';el('unitProfitCaption').dataset.tone='';}el('unitZeroCosts').hidden=true;el('unitPrepare').hidden=true;for(const id of ['unitSales','unitProfit','unitMargin','unitProfitability','unitAds','unitDrr','unitDetailDrr'])el(id).textContent='—';}
+  function reset(){window.WBUnitCalculator?.reset();stopCounter();stopMotion();clearTimeout(timer);data=null;selected=null;el('unitResults').hidden=true;el('unitRows').replaceChildren();el('unitExpenses').replaceChildren();el('unitCommon').replaceChildren();if(el('unitProfitCaption')){el('unitProfitCaption').textContent='До общих расходов магазина';el('unitProfitCaption').dataset.tone='';}el('unitZeroCosts').hidden=true;el('unitPrepare').hidden=true;for(const id of ['unitSales','unitProfit','unitMargin','unitProfitability','unitAds','unitDrr','unitDetailDrr'])el(id).textContent='—';}
   function cancelLoad(){epoch++;busy=false;reset();el('unitPane').setAttribute('aria-busy','false');el('unitLoad').disabled=el('unitPrepare').disabled=false;el('unitRangeToggle').disabled=false;rangePicker?.close(false);rangePicker?.sync();}
   const dateNow=()=>new Date(Date.now()+3*3600000).toISOString().slice(0,10);
   function normalizeDates(from,to){
@@ -86,6 +86,7 @@
   function details(article){
     const product=data?.products.find(p=>p.article===article);if(!product)return;
     selected=article;el('unitDetailTitle').textContent=product.name||product.article;el('unitDetailArticle').textContent=product.article;
+    window.WBUnitCalculator?.setProduct(product,{visible:perUnit,scope:[context?.userId,context?.shopId,context?.marketplace,data?.period?.dateFrom,data?.period?.dateTo,product.article].join(':')});
     el('unitMargin').textContent=rate(product.margin);el('unitProfitability').textContent=rate(product.profitability);el('unitDetailDrr').textContent=rate(product.drr);
     el('unitAdNotice').hidden=!product.advertising_unknown;el('unitAdNotice').textContent=product.advertising_unknown?'WB не позволяет точно отделить денежную рекламу этого товара от промобонусов или не вернул полную привязку. Реклама, ДРР и прибыль показаны прочерком.':'';
     if(context?.marketplace==='ozon'&&['promotion','mixed'].includes(product.advertising_source)){
@@ -155,7 +156,7 @@
     el('unitCommon').innerHTML+=`<div data-unit-reconciliation><dt>Прибыль товаров до общих расходов</dt><dd>${safe(money(balance.direct))}</dd></div><div><dt>Итого общих расходов</dt><dd>${safe(money(balance.common))}</dd></div><div><dt>Результат магазина по учтённым расходам</dt><dd data-tone="${tone(balance.shopProfit)}">${safe(money(balance.shopProfit))}</dd></div>`;
     el('unitSearch').value=el('unitSearch').value||'';table();
     if(result.products.length)details(result.products.some(p=>p.article===selected)?selected:result.products[0].article);
-    else {for(const id of ['unitMargin','unitProfitability','unitDetailDrr'])el(id).textContent='—';el('unitAdNotice').hidden=true;el('unitAdNotice').textContent='';el('unitZeroCosts').hidden=true;el('unitDetailTitle').textContent='Нет операций по артикулам';el('unitDetailArticle').textContent='';el('unitUnitNotice').textContent='';el('unitDetailMissing').textContent='';el('unitDetailMissing').hidden=true;el('unitExpenses').replaceChildren();el('unitDetailSales').textContent=el('unitDetailProfit').textContent='—';}
+    else {window.WBUnitCalculator?.reset();for(const id of ['unitMargin','unitProfitability','unitDetailDrr'])el(id).textContent='—';el('unitAdNotice').hidden=true;el('unitAdNotice').textContent='';el('unitZeroCosts').hidden=true;el('unitDetailTitle').textContent='Нет операций по артикулам';el('unitDetailArticle').textContent='';el('unitUnitNotice').textContent='';el('unitDetailMissing').textContent='';el('unitDetailMissing').hidden=true;el('unitExpenses').replaceChildren();el('unitDetailSales').textContent=el('unitDetailProfit').textContent='—';}
   }
   el('unitShowAll').addEventListener('click',()=>{const button=el('unitShowAll'),on=button.getAttribute('aria-expanded')!=='true';button.setAttribute('aria-expanded',String(on));button.textContent=on?'Краткий вид':'Все показатели';el('unitTable').classList.toggle('is-expanded',on);});
   function schedule(){clearTimeout(timer);if(active&&!document.hidden&&data?.status==='loading')timer=setTimeout(()=>load(false,true),30000);}

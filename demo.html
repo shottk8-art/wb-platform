@@ -24,9 +24,10 @@
 <link rel="stylesheet" href="/assets/daily-analytics.css?v=20261119-period2">
 <script src="/assets/corbel.js?v=20261019-icon1"></script>
 <script src="/assets/corbel-motion.js?v=20261019-motion2" defer></script>
-<script src="/assets/corbel-components.js?v=20261119-period2" defer></script>
+<script src="/assets/corbel-components.js?v=20261204-ozon-ads1" defer></script>
 <script src="/assets/reference.js?v=20261118-access1" defer></script>
 <link rel="stylesheet" href="/assets/unit-economics.css?v=20261119-period2">
+<link rel="stylesheet" href="/assets/unit-calculator.css?v=20261204-calculator1">
 <link rel="stylesheet" href="/assets/stocks.css?v=20261112-stocks1">
 <link rel="stylesheet" href="/assets/date-range.css?v=20261119-period2">
 
@@ -236,7 +237,7 @@
             <div class="card unit-detail" id="unitDetail" tabindex="-1">
               <button type="button" id="unitBackToTable" class="unit-text-action unit-back"><svg class="icon icon-sm" aria-hidden="true"><use href="#icon-chevron"/></svg> К списку товаров</button>
               <div class="unit-detail-head"><div><h2 id="unitDetailTitle">Расходы по товару</h2><span class="hint" id="unitDetailArticle"></span></div><div class="segmented-control" id="unitBasis" role="group" aria-label="Суммы расходов по товару"><button type="button" data-unit-basis="period" class="active" aria-pressed="true">За период</button><button type="button" data-unit-basis="unit" aria-pressed="false">На единицу</button></div></div>
-              <p class="unit-note" id="unitUnitNotice"></p><p class="unit-note" id="unitDetailMissing" hidden></p><p class="unit-note" id="unitAdNotice" hidden></p>
+              <p class="unit-note" id="unitUnitNotice"></p><p class="unit-note" id="unitDetailMissing" hidden></p><p class="unit-note" id="unitAdNotice" hidden></p><details class="unit-calculator" id="unitCalculator" hidden><summary>Калькулятор «что, если» <svg class="icon" aria-hidden="true"><use href="#icon-chevron"/></svg></summary><div data-calculator-body></div></details>
               <div class="unit-detail-total"><span>Прибыль товара<small>До общих расходов</small></span><strong id="unitDetailProfit">—</strong></div>
               <dl class="unit-detail-ratios"><div><dt>Маржинальность</dt><dd id="unitMargin">—</dd></div><div><dt>Рентабельность</dt><dd id="unitProfitability">—</dd></div><div><dt>ДРР</dt><dd id="unitDetailDrr">—</dd></div></dl>
               <dl class="unit-ledger"><div><dt>Продажи</dt><dd id="unitDetailSales">—</dd></div></dl>
@@ -294,4 +295,4 @@
 </section>
 <div class="demo-toast" id="demoToast" role="status" aria-live="polite" hidden></div><footer class="demo-footer"><span>Демонстрационные данные · WB + Ozon</span><a href="/app.html">Перейти к своему магазину</a></footer></main></div><dialog class="demo-help-dialog" id="demoHelpDialog" aria-labelledby="demoHelpTitle"><h2 id="demoHelpTitle">Задать вопрос</h2><p>В своём кабинете можно отправить вопрос с фотографией. Он появится у владельца платформы и продублируется в Telegram.</p><p class="hint">В демо сообщения не отправляются.</p><div class="demo-dialog-actions"><button class="ghost" type="button" id="demoHelpClose">Закрыть</button><a class="primary" href="/app.html">Войти и задать вопрос</a></div></dialog><script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.5.1/chart.umd.min.js"></script>
 <script src="/assets/dashboard.js?v=20261204-payout1"></script><script src="/assets/trend-interaction.js?v=20261113-media2"></script><script src="/assets/expense-traffic.js?v=20261202-sales-share1"></script><script src="/assets/sku-products.js?v=20261019-products1"></script><script src="/assets/period-range.js?v=20261204-payout1"></script><script src="/assets/promo-range.js?v=20261119-period2"></script><script src="/assets/daily-range.js?v=20261119-period2"></script>
-<script src="/assets/demo-model.js?v=20261124-demo1"></script><script src="/assets/demo-provider.js?v=20261124-demo1"></script><script src="/assets/daily-analytics.js?v=20261119-period2"></script><script src="/assets/unit-economics.js?v=20261204-balance1"></script><script src="/assets/stocks.js?v=20261112-stocks1"></script><script src="/assets/demo-promos.js?v=20261124-demo1"></script><script src="/assets/demo.js?v=20261124-demo1"></script></body></html>
+<script src="/assets/demo-model.js?v=20261124-demo1"></script><script src="/assets/demo-provider.js?v=20261124-demo1"></script><script src="/assets/daily-analytics.js?v=20261119-period2"></script><script src="/assets/unit-calculator.js?v=20261204-calculator1"></script><script src="/assets/unit-economics.js?v=20261204-calculator1"></script><script src="/assets/stocks.js?v=20261112-stocks1"></script><script src="/assets/demo-promos.js?v=20261124-demo1"></script><script src="/assets/demo.js?v=20261124-demo1"></script></body></html>
