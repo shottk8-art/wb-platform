@@ -1,0 +1,61 @@
+// Daily operational demand. Only compact SKU/warehouse counts survive publication.
+// No money, buyer details, delivery addresses or raw orders enter a stock response.
+import {ApiError} from './core.ts';
+import {retrySeconds} from './rate-limit.ts';
+const LIMIT=250000;
+const ident=(v:any)=>{if(!Number.isSafeInteger(Number(v))||Number(v)<1)throw new ApiError(502,'Неполные данные спроса по складам');return String(v);};
+export async function locationFetch(token:string,url:string,body?:any){
+ let r:Response;try{r=await fetch(url,{method:body?'POST':'GET',headers:{Authorization:`Bearer ${token}`,...(body?{'Content-Type':'application/json'}:{})},...(body?{body:JSON.stringify(body)}:{}),signal:AbortSignal.timeout(25000),redirect:'error'});}catch{throw new ApiError(502,'Не удалось обновить спрос по складам');}
+ if(!r.ok){const retry=retrySeconds(r.headers,63);await r.body?.cancel();throw new ApiError(r.status===429?429:[401,402,403].includes(r.status)?400:502,r.status===429?'WB ограничил обновление спроса':'Нет данных о спросе по складам',retry);}
+ try{return await r.json();}catch{throw new ApiError(502,'Не удалось прочитать спрос по складам');}
+}
+function add(counts:any,warehouse:string,nm:string){counts[warehouse]??={};counts[warehouse][nm]=(counts[warehouse][nm]||0)+1;}
+export function wbOrdersPage(raw:any,pending:any){
+ if(!Array.isArray(raw)||raw.length>80000)throw new ApiError(502,'Некорректный ответ заказов WB');
+ const feed=pending.location_demand,orders=Object.assign(Object.create(null),pending.wb_order_ids||{}),from=feed.from,to=feed.to;
+ const warehouses=new Map<string,string[]>();
+ for(const w of pending.rows.filter((r:any)=>r.kind==='wb')){const key=w.warehouse.trim().toLowerCase();const ids=warehouses.get(key)||[];if(!ids.includes(w.warehouse_id))ids.push(w.warehouse_id);warehouses.set(key,ids);}
+ let cursor=pending.order_cursor||from;
+ for(const row of raw){
+  if(typeof row.lastChangeDate!=='string'||!/^\d{4}-\d{2}-\d{2}T/.test(row.lastChangeDate))throw new ApiError(502,'Нет даты обновления заказа');
+  cursor=row.lastChangeDate;
+  if(typeof row.srid!=='string'||row.srid.length>100||typeof row.isCancel!=='boolean')throw new ApiError(502,'Неполный заказ WB');
+  // Use srid to remove pagination overlap and cancellations; never save prices.
+  delete orders[row.srid];
+  if(typeof row.date!=='string'||!/^\d{4}-\d{2}-\d{2}T/.test(row.date)||!Number.isFinite(Date.parse(row.date)))throw new ApiError(502,'Нет даты заказа WB');
+  const day=row.date.slice(0,10);
+  if(day<from||day>to||row.isCancel||row.warehouseType!=='Склад WB')continue;
+  const ids=warehouses.get(String(row.warehouseName).trim().toLowerCase());
+  if(ids?.length===1)orders[row.srid]={w:ids[0],n:ident(row.nmId)};
+ }
+ if(Object.keys(orders).length>LIMIT)throw new ApiError(502,'Превышен объём спроса');
+ pending.wb_order_ids=orders;
+ if(raw.length){if(cursor===(pending.order_cursor||from))throw new ApiError(502,'WB повторил страницу заказов');pending.order_cursor=cursor;return false;}
+ const counts:any={};for(const row of Object.values(orders) as any[])add(counts,row.w,row.n);
+ feed.wb={ready:true,counts};delete pending.wb_order_ids;delete pending.order_cursor;return true;
+}
+export function sellerOrdersPage(raw:any,pending:any){
+ if(!Array.isArray(raw?.orders)||raw.orders.length>1000||!Number.isSafeInteger(raw.next)||raw.next<0)throw new ApiError(502,'Некорректные заказы FBS');
+ const seen=pending.seller_seen||{},page:any[]=[];
+ for(const row of raw.orders){const id=ident(row.id);if(seen[id])throw new ApiError(502,'WB повторил страницу FBS');seen[id]=true;
+  if(typeof row.createdAt!=='string'||!Number.isFinite(Date.parse(row.createdAt)))throw new ApiError(502,'Нет даты заказа FBS');
+  const day=new Date(row.createdAt).toLocaleDateString('sv-SE',{timeZone:'Europe/Moscow'});
+  if(day<pending.location_demand.from||day>pending.location_demand.to||row.deliveryType!=='fbs'||row.isZeroOrder===true)continue;
+  page.push({id:Number(id),n:ident(row.nmId),w:'seller:'+ident(row.warehouseId)});
+ }
+ if(Object.keys(seen).length>LIMIT)throw new ApiError(502,'Превышен объём FBS');
+ if(raw.orders.length&&raw.next<=(pending.seller_cursor||0))throw new ApiError(502,'WB не продвинул страницу FBS');
+ pending.seller_seen=seen;pending.seller_page=page;pending.seller_cursor=raw.next;pending.seller_end=raw.orders.length===0;
+ return page.length>0;
+}
+export function sellerStatuses(raw:any,pending:any){
+ if(!Array.isArray(raw?.orders))throw new ApiError(502,'Некорректные статусы FBS');
+ const statuses=new Map(raw.orders.map((x:any)=>[x.id,x]));if(statuses.size!==pending.seller_page.length||raw.orders.length!==statuses.size)throw new ApiError(502,'Статусы FBS неполные');
+ const counts=pending.location_demand.seller.counts;
+ for(const row of pending.seller_page){const status:any=statuses.get(row.id);if(!status||!['new','confirm','complete','cancel','cancel_carrier'].includes(status.supplierStatus)||!['waiting','sorted','sold','canceled','canceled_by_client','declined_by_client','defect','ready_for_pickup','postponed_delivery','accepted_by_carrier','sent_to_carrier','delivering_by_carrier','canceled_by_carrier'].includes(status.wbStatus))throw new ApiError(502,'Нет статуса FBS');
+  if(['cancel','cancel_carrier'].includes(status.supplierStatus)||['canceled','canceled_by_client','declined_by_client','defect','canceled_by_carrier'].includes(status.wbStatus))continue;
+  add(counts,row.w,row.n);
+ }
+ delete pending.seller_page;
+}
+export function finishSeller(pending:any){pending.location_demand.seller.ready=true;delete pending.seller_seen;delete pending.seller_cursor;delete pending.seller_page;delete pending.seller_end;}

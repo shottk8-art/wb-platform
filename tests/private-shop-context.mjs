@@ -8,7 +8,7 @@ const node=id=>{if(!nodes.has(id))nodes.set(id,{dataset:{},style:{}});return nod
 const check=()=>{assert.equal(bound.shopId,'second');assert.equal(bound.allowed,true);calls.push(bound.shopId)};
 const ctx=vm.createContext({sectionAllowed:()=>true,shop:{id:'second',name:'Second',slug:'second'},session:{user:{id:'Karl'}},activeView:'daily',reportMarketplace:'wildberries',
  document:{getElementById:node,querySelectorAll:()=>[]},location:{origin:'https://test.invalid'},isOwner:()=>true,apiCabinetAllowed:()=>true,
- setActiveView:()=>check(),updateOverviewSource(){},window:{WBApi:{setContext(next){bound=next}},WBApiCabinet:{setContext(){}},WBDaily:{setContext:next=>{if(next.shopId)check()}},WBStock:{setContext:next=>{if(next.shopId)check()}}}});
+ applySectionMenu(){},setActiveView:()=>check(),updateOverviewSource(){},window:{WBApi:{setContext(next){bound=next}},WBApiCabinet:{setContext(){}},WBDaily:{setContext:next=>{if(next.shopId)check()}},WBStock:{setContext:next=>{if(next.shopId)check()}}}});
 vm.runInContext(app.slice(start,end)+'\nupdateShareBox();',ctx);
 assert.equal(calls.length,3,'opening a private view and both controllers sees the new API shop');
 console.log('Private shop context PASS: navigation and private loaders bind the selected API shop before reading.');

@@ -126,6 +126,9 @@
       const s = row.shops;
       if (s && !seen.has(s.id)) { merged.push(s); seen.add(s.id); }
     }
+    const {data:stockShops,error:stockError}=await sb().rpc('my_stock_shops');
+    if(stockError)throw stockError;
+    for(const s of stockShops||[])if(!seen.has(s.id)){merged.push(s);seen.add(s.id);}
     return merged;
   }
 

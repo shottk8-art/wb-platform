@@ -50,7 +50,7 @@
     finally { if (current === generation) { busy = false; render(); } }
   }
   async function setContext(next) {
-    if (context?.shopId === next.shopId && context?.allowed === next.allowed && context?.manage === next.manage) return;
+    if (context?.shopId === next.shopId && context?.allowed === next.allowed && context?.manage === next.manage && context?.stockOnly === next.stockOnly) return;
     context = {...next}; const current = ++generation;
     connection = null; busy = false;
     el('wbApiKey').value = ''; el('secWbApi').hidden = !next.allowed || next.manage === false;
@@ -58,7 +58,7 @@
     if (!next.allowed) return;
     busy = true; render();
     try {
-      const result = await request('status', {}, next);
+      const result = await request(next.stockOnly?'stocks_connection':'status', {}, next);
       if (current === generation) connection = result.connection;
     } catch (error) { if (current === generation) message(error.message, true); }
     finally { if (current === generation) { busy = false; render(); changed(); } }

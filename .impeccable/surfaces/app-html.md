@@ -8,6 +8,8 @@ related_targets: ["assets/corbel.css","assets/corbel.js"]
 # Кабинет продавца — Corbel reference reconstruction
 
 Current permissions: [central section map, 18 November 2026](#central-section-map--18-november-2026).
+Current inventory contract: [operational stocks extension, 6 December 2026](#operational-stocks-extension-6-december-2026).
+Its stock-only grant supersedes older inventory pilot and ordinary-membership requirements for stocks only.
 Older pilot gates and sidebar review evidence below retain their historical scope.
 
 12 November 2026, retired inventory: add a reversible “Не отслеживать / Вернуть в отслеживание” action in the selected product and an “Исключённые” segment, following Corbel Products status filtering. Excluded cards are omitted from monitoring totals and notifications; preserve their identity for recovery even after WB removes the card. Store these preferences on the server independently of API snapshots/connections. No financial/source-stock mutation or access expansion.
@@ -320,3 +322,143 @@ This pass read source and global context, used no browser/network/DB and reran n
 implementation suites. Physical phones and invited real accounts remain unverified;
 no paid WB/OpenAI calls. Global DESIGN, sidecar, config and code are preserved.
 Commit and deployment remain pending with the parent; no new published hash is claimed.
+
+## Operational stocks extension (6 December 2026)
+
+**Mode: Operate; narrow ordinary, code-led extension of the incumbent Corbel system.**
+The observed implementation is [app.html](../../app.html),
+[stocks.js](../../assets/stocks.js) and [stocks.css](../../assets/stocks.css), with
+the stock-specific server/access contracts described below and in
+[CONTEXT.md](../../CONTEXT.md#операционные-остатки-и-подготовка-поставок-06122026).
+This extends the existing inventory list/detail workspace; no new visual world,
+palette, font, token set or global shell redesign is established. Existing
+financial formulas and Ozon manual-report flows retain their separate contracts.
+Earlier review verdicts above do not apply to this extension.
+
+### Warehouse rules and demand truth
+
+Managers with stock access select the warehouses they supply and set each
+warehouse's warning lead time and target stock in days. The lead time expresses
+preparation/delivery time, not a hard-coded universal deadline. General defaults
+remain available; a warehouse can override them. Selection and per-warehouse rules
+are shared per shop in `wb_stock_tracking.warehouse_rules`, protected by `revision`
+conflict checks. Product exclusions remain independent and apply across that
+shop's warehouses; changing warehouse rules must not erase them. Once rules are
+configured, a newly discovered warehouse requires explicit selection before it
+joins monitoring; discovery alone is not consent to track it.
+
+Daily operational demand is calculated per **product + location** over the last
+28 completed Moscow calendar days, excluding cancelled orders. WB warehouses use
+Statistics `supplier/orders`, matched only when the normalized warehouse name
+identifies one warehouse. FBS uses Marketplace orders plus their status response,
+joined to the seller warehouse ID (`warehouseId` in the order payload). Denied,
+partial or unconfirmed sources leave the affected location's demand and forecast
+unknown. Never substitute shop-wide demand, sales, payouts or a different
+warehouse's orders. A confirmed zero demand still gives no finite stock-duration
+forecast. Retain only compact operational identifiers/counts and coverage metadata;
+no raw monetary fields, buyer details, addresses or raw order payloads are retained.
+
+Stock days = available location quantity / positive daily demand; recommended
+supply = the nonnegative rounded-up shortfall to the configured target. Quantities
+in transit to/from buyers do not increase available stock. Unavailable stock stays
+`null` and renders as a dash; a missing source does not manufacture a zero. These
+operational recommendations do not alter accounting formulas or create a WB supply.
+
+### Stock-only access and shared work
+
+`wb_stock_viewers` grants stock access separately from `shop_members`. Only a
+verified Telegram login binds a pending invitation to the authenticated user;
+editable profile metadata is not an activation source. The owner manages these
+grants in «Доступ для логистов». Stock-only users receive minimal shop metadata
+through `my_stock_shops`, including `stock_only`, and use `stocks_connection` for
+connection availability rather than the ordinary API status response. The stock
+grant authorizes only its scoped operational actions; other API routes retain
+their own authorization and are denied without independent ordinary access.
+For a selected `stock_only` shop, the cabinet hides financial sections and their
+reads, keeping the permitted Stocks/account path. Existing ordinary membership
+and independently granted permissions are not replaced by this invitation.
+
+«В работе» is a shared server queue keyed by shop + warehouse + product in
+`wb_stock_work`. Claims are atomic; another employee cannot take over, change the
+quantity or release the task. Only its assignee may edit or release it. Saved task
+identity survives source replacement, monitoring changes and disappearance from
+the latest snapshot. Existing work remains visible, manageable by its assignee
+and exportable even when its product is excluded, its warehouse is untracked or
+its stock is missing. Missing quantities remain `null`. Starting new work still
+requires an eligible tracked location. Taking work does not silence the deficit.
+«Список поставки» exports all work rows, independently of the active list filter.
+
+Unsaved warehouse settings retain the revision captured when editing began.
+Polling, work mutations and other unrelated actions must not overwrite that draft
+or advance its revision, even when their response contains newer server settings.
+A stale save is rejected instead of replacing another manager's rules. «Отменить
+изменения» rereads the server and restores its saved rules; it does not reset to
+browser defaults. Late responses cannot repaint a different user/shop context.
+
+### Incumbent UI and responsive behavior
+
+Keep the existing Corbel light/dark semantic colors, fonts, flat panels, counted
+status segments, native-backed filters and list/detail selection. The summary
+contains operational stock measures only. «Склады и сроки» is a prominent action
+beside Refresh that opens and focuses the existing settings disclosure. Warehouse
+search and select-all/clear controls work within that disclosure; saved rules and
+unsaved state have explicit feedback. The selected location shows quantity, local
+demand, lead/target recommendation and the existing work form with assignee state.
+
+Wide workspaces keep the list beside a sticky location detail; narrow layouts
+stack the detail and retain the back-to-list focus path. Mobile rows become
+labelled cards rather than a compressed desktop header, with wrapping identity,
+paired stock measures and readable labelled rule inputs. Preserve visible focus,
+touch controls and reduced motion. The small detail reveal and notification panel
+reuse existing bounded behavior. Code and saved captures show an extension of the
+incumbent system; this pass establishes no pixel-identical match to a freshly
+inspected live Corbel screen or complete motion fidelity.
+
+### CUA capture evidence and limits
+
+The handoff reports synthetic CUA checks with no JavaScript errors and no page
+overflow at widths **320, 390, 768, 1265, 1440 and 2560 px**. These are reported
+viewport checks, not a claim that every state/theme combination was captured at
+every width. Saved evidence is in
+[`private-logistics-20261206/review`](../../../private-logistics-20261206/review/).
+This documentation pass opened `desktop.jpg`, `fix-desktop-dark.jpg`,
+`mobile-settings-final.jpg` and `fix-mobile-dark.jpg`; the directory also contains
+the other desktop/mobile/theme and corrected work/missing-stock captures.
+All are viewport captures. The full-page option is unsupported; scrolling captures
+do not become full-page proof. Synthetic transport and static images do not prove
+physical-phone behavior, real collaborator acceptance or live account/source access.
+
+### Regression and DB evidence
+
+The supplied handoff reports passes for `tests/stocks-ui.mjs`,
+`tests/stock-logistics.mjs`, `tests/wb-api-stocks.mjs` and
+`tests/wb-api-stock-routes.mjs`, plus rollback DB checks in
+`tests/stock-logistics.sql`. Inspected regression source includes original-draft
+revision protection, preservation across unrelated work changes and management/
+export of missing or untracked work. The documenter did not rerun these suites or
+connect to a database; rollback checks are not real multi-user acceptance.
+
+### Detector and review status
+
+The one handed-off detector result is
+[`private-logistics-20261206/detector.json`](../../../private-logistics-20261206/detector.json).
+It retains the unchanged global shell warnings and stock style advisories; it is
+not a clean-detector verdict. No extra detector run or token correction was made
+in this documentation pass.
+
+The fresh reviewer's three requested fixes are resolved, with **SHIP within that
+fix scope**, as confirmed in the final handoff. This verdict does not broaden QA
+coverage, establish whole-app approval or provide deployment proof. The observed
+implementation follows the incumbent Corbel system as an ordinary extension.
+
+The actual task-identity migration filename is
+`20261206163103_stock_work_queue_identity.sql`. During the work, `origin/main`
+advanced eight commits. The user integrated the implementation with those commits
+in `/Users/karlshott/Documents/wbplatform/private-logistics-20261206/integration`
+to preserve operator/goals. That integration is user-reported and was not inspected
+by the documenter; the user will copy this final documentation diff into it.
+
+This pass writes only this surface brief and `CONTEXT.md` in the original project
+root, preserving unrelated content and the existing `DESIGN.md`,
+`.impeccable/design.json`, `.impeccable/config.json` and tokens. It performs no
+further inspection, QA, redesign, commit or deployment.

@@ -11,7 +11,7 @@ import {stocksAction,processStocks} from '../supabase/functions/wb-api/stocks.ts
 let handler;const upstream=[];
 const second='63175e7a-5b26-425e-893f-68889b32f02f',foreign='00000000-0000-4000-8000-000000000001';
 let currentUser=DAILY_USER_ID;let permissionGranted=false;const scopedReads=[],privateReads=[];
-const admin={rpc:async(name,args)=>name==='app_section_allowed'?{data:permissionGranted,error:null}:name==='app_shop_section_enabled'?{data:[DAILY_SHOP_ID,second].includes(args.p_shop_id),error:null}:name==='wb_stock_accept_lease'?{data:[],error:null}:{data:null,error:null},from(table){const filters={};const q={select(){return q},eq(k,v){filters[k]=v;return q},maybeSingle:async()=>{scopedReads.push({table,filters});return {data:table==='shops'?{id:filters.id,owner_id:filters.id===foreign?'other-owner':DAILY_USER_ID}:table==='shop_members'&&currentUser==='member'?{user_id:'member'}:null,error:null}},order(){return q},limit(){return q},then(a,b){return Promise.resolve({data:[],error:null}).then(a,b)}};return q;}};
+const admin={rpc:async(name,args)=>name==='app_section_allowed'?{data:permissionGranted,error:null}:name==='app_shop_section_enabled'?{data:[DAILY_SHOP_ID,second].includes(args.p_shop_id),error:null}:name==='wb_stock_accept_lease'?{data:[],error:null}:{data:null,error:null},from(table){const filters={};const q={select(){return q},eq(k,v){filters[k]=v;return q},maybeSingle:async()=>{scopedReads.push({table,filters});return {data:table==='shops'?{id:filters.id,owner_id:filters.id===foreign?'other-owner':DAILY_USER_ID}:table==='shop_members'&&currentUser==='member'?{user_id:'member'}:table==='wb_stock_viewers'&&currentUser==='logistic'&&filters.shop_id===second?{user_id:'logistic'}:null,error:null}},order(){return q},limit(){return q},then(a,b){return Promise.resolve({data:[],error:null}).then(a,b)}};return q;}};
 const user={auth:{getUser:async()=>({data:{user:{id:currentUser}},error:null})}};
 const source=readFileSync(new URL('../supabase/functions/wb-api/index.ts',import.meta.url),'utf8').replace(/^import .*?;\n/gm,'');
 const context=vm.createContext({requireSections,actionSections,...core,authorizeShop,authorizeDaily,stocksAction,processStocks,
@@ -42,7 +42,7 @@ for(const who of ['member','other-owner']){
 currentUser=DAILY_USER_ID;
 assert.equal((await handler(request({action:'stocks',shop_id:foreign},{Authorization:'Bearer session'}))).status,403,'public visibility is not authorization for Karl');
 assert.equal(privateReads.length,beforePrivate,'forbidden accounts never enter private analytics reads');
-assert.ok(scopedReads.filter(r=>r.table.startsWith('wb_stock_')).every(r=>[DAILY_SHOP_ID,second].includes(r.filters.shop_id)));
+assert.ok(scopedReads.filter(r=>['wb_stock_snapshots','wb_stock_tracking','wb_stock_work'].includes(r.table)).every(r=>[DAILY_SHOP_ID,second].includes(r.filters.shop_id)));
 console.log('Private route scope PASS: account across shops, members/other owners denied, normal shop authorization preserved.');
 
 for(const action of ['daily','unit','ozon_months']){
@@ -58,3 +58,9 @@ for(const action of ['stocks','daily','unit'])assert.equal((await handler(reques
 currentUser='stranger';
 for(const action of ['stocks','daily','unit'])assert.equal((await handler(request({action,shop_id:second,month:'2026-11'},{Authorization:'Bearer session'}))).status,403,'section permission never grants membership');
 console.log('Granted section routes PASS: authorized member enabled; stranger with identical section grant remains denied.');
+
+currentUser='logistic';permissionGranted=true;
+for(const action of ['stocks','stocks_connection'])assert.equal((await handler(request({action,shop_id:second},{Authorization:'Bearer session'}))).status,200);
+for(const action of ['status','cabinet_status','daily','unit','connect','stocks_viewers'])assert.equal((await handler(request({action,shop_id:second},{Authorization:'Bearer session'}))).status,403);
+assert.equal((await handler(request({action:'stocks',shop_id:foreign},{Authorization:'Bearer session'}))).status,403);
+console.log('Logistics-only routes PASS: scoped inventory and minimal connection; financial/API/admin routes and other shops denied.');

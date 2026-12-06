@@ -109,6 +109,11 @@ Deno.serve(async (req) => {
     // ошибку здесь не считаем фатальной.
     const username = typeof payload.username === "string" ? payload.username.trim().toLowerCase() : null;
     if (username) {
+      // Only a cryptographically verified Telegram payload can bind this grant.
+      try {
+        const {error:stockInviteError}=await admin.from('wb_stock_viewers').update({user_id:data.user.id}).eq('telegram_username',username).is('user_id',null);
+        if(stockInviteError)throw new Error('Stock invitation activation failed');
+      } catch { /* A temporary stock-invitation error must not block normal sign-in. */ }
       try {
         await admin
           .from("shop_members")

@@ -1,6 +1,8 @@
+import {locationFetch,wbOrdersPage,sellerOrdersPage,sellerStatuses,finishSeller} from './stock-demand.ts';
+import {authorizeShop} from './access.ts';
 import { ApiError, validateKey } from './core.ts';
 import { privateShopAllowed } from './daily-access.ts';
-import {requireSections} from './sections.ts';
+import {stockAccess,warehouseRules,logisticsView} from './stock-logistics.ts';
 import {deferRequest,retrySeconds} from './rate-limit.ts';
 
 export const STOCK_INTERVAL = 24 * 60 * 60 * 1000;
@@ -99,9 +101,9 @@ export function inventoryView(snapshot: any, settings: any) {
   for(const [nm,meta] of Object.entries(exclusions) as [string,any][])if(!products.has(nm))products.set(nm,{nm_id:nm,article:meta.article||nm,name:meta.name||`Артикул WB ${nm}`,orders:null,quantity:null,wb:null,seller:null,to_client:null,from_client:null,warehouses:[],missing:true});
   const rows=[...products.values()].map(p=>{
     const daily=p.orders==null?null:p.orders/snapshot.demand.days;
-    const days=daily>0?p.quantity/daily:null;
+    const days=daily!=null&&daily>0?p.quantity/daily:null;
     return {...p,excluded:Object.hasOwn(exclusions,p.nm_id),daily_orders:daily,days_left:days,status:p.quantity===0?'out':days!=null&&days<=settings.alert_days?'low':days==null?'unknown':'ok',
-      recommended:daily>0?Math.max(0,Math.ceil(settings.target_days*daily-p.quantity)):null};
+      recommended:daily!=null&&daily>0?Math.max(0,Math.ceil(settings.target_days*daily-p.quantity)):null};
   });
   const tracked=rows.filter(p=>!p.excluded),trackedWarehouses=new Set(tracked.flatMap(p=>p.warehouses.map((w:any)=>w.id)));
   for(const w of warehouses.values())w.quantity=0;
@@ -114,24 +116,43 @@ export function inventoryView(snapshot: any, settings: any) {
 export async function readStocks(admin:any,shopId:string) {
   const [{data:s,error},{data:tracking,error:trackingError}]=await Promise.all([
     admin.from('wb_stock_snapshots').select(COLUMNS).eq('shop_id',shopId).maybeSingle(),
-    admin.from('wb_stock_tracking').select('excluded_products').eq('shop_id',shopId).maybeSingle(),
+    admin.from('wb_stock_tracking').select('excluded_products,warehouse_rules,revision').eq('shop_id',shopId).maybeSingle(),
   ]);
   if(error||trackingError)throw new ApiError(500,'Не удалось прочитать остатки и правила отслеживания');
   if(!s)return {status:'not_connected',settings:{alert_days:14,target_days:30},inventory:null};
+  const {data:work,error:workError}=await admin.from('wb_stock_work').select('warehouse_id,nm_id,quantity,user_id,updated_at,identity').eq('shop_id',shopId);
+  if(workError)throw new ApiError(500,'Не удалось прочитать список поставок');
+  const inventory=inventoryView(s.snapshot,{...s,excluded_products:tracking?.excluded_products||{}});
+  if(inventory){Object.assign(inventory,{alert_days:s.alert_days,target_days:s.target_days});(inventory as any).logistics=logisticsView(inventory,s.snapshot,tracking?.warehouse_rules||{},work||[]);}
   return {status:s.stage!=='idle'?'loading':s.error_message?'error':'ready',fetched_at:s.fetched_at,next_update_at:s.next_run_at,
     stale:!s.fetched_at || Date.now()-Date.parse(s.fetched_at)>STOCK_INTERVAL+10*60000,error:s.error_message,
-    settings:{alert_days:s.alert_days,target_days:s.target_days},inventory:inventoryView(s.snapshot,{...s,excluded_products:tracking?.excluded_products||{}})};
+    settings:{alert_days:s.alert_days,target_days:s.target_days,warehouse_rules:tracking?.warehouse_rules||{},revision:tracking?.revision||0},inventory};
 }
 export async function stocksAction(admin:any,userId:string,shopId:string,body:any) {
   if(typeof shopId!=='string'||!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(shopId))throw new ApiError(403,'Магазин недоступен');
-  await requireSections(admin,userId,['stocks']);
-  if(body.action==='stocks_refresh') {
+  await stockAccess(admin,userId,shopId);
+  if(body.action==='stocks_connection'){const {data,error}=await admin.from('wb_api_connections').select('shop_id').eq('shop_id',shopId).maybeSingle();if(error)throw new ApiError(500,'Не удалось проверить подключение');return {connection:data?{connected:true}:null};}
+  if(body.action==='stocks_viewers'){
+    const shop=await authorizeStockOwner(admin,userId,shopId);
+    if(body.username){const username=String(body.username).trim().replace(/^@/,'').toLowerCase();if(!/^[a-z0-9_]{5,32}$/.test(username))throw new ApiError(400,'Укажите корректный ник Telegram');
+      const q=admin.from('wb_stock_viewers');const {error}=body.remove===true?await q.delete().eq('shop_id',shop.id).eq('telegram_username',username):await q.upsert({shop_id:shop.id,telegram_username:username},{onConflict:'shop_id,telegram_username',ignoreDuplicates:true});if(error)throw new ApiError(500,'Не удалось изменить доступ');}
+    const {data,error}=await admin.from('wb_stock_viewers').select('telegram_username,user_id,created_at').eq('shop_id',shopId).order('created_at');if(error)throw new ApiError(500,'Не удалось прочитать доступы');return {viewers:data||[]};
+  }
+  if(body.action==='stocks_work'){
+    const current=await readStocks(admin,shopId),location=(current.inventory as any)?.logistics.locations.find((p:any)=>p.id===body.warehouse_id&&p.nm_id===body.nm_id);
+    if(!location||!location.work&&(!location.tracked||location.excluded||location.missing))throw new ApiError(400,'Выберите отслеживаемый товар и склад');
+    if(!Number.isInteger(body.quantity)||body.quantity<0||body.quantity>1000000||typeof body.release!=='boolean')throw new ApiError(400,'Укажите количество от 0 до 1 000 000');
+    const {data,error}=await admin.rpc('wb_stock_take_work',{p_shop_id:shopId,p_warehouse:body.warehouse_id,p_nm:body.nm_id,p_user:userId,p_quantity:body.quantity,p_release:body.release});
+    if(error)throw new ApiError(500,'Не удалось сохранить поставку');if(!data)throw new ApiError(409,'Этот товар уже взял в работу другой сотрудник. Обновите список');
+  } else if(body.action==='stocks_refresh') {
     const {error}=await admin.rpc('wb_stock_enqueue',{p_shop_id:shopId});
     if(error)throw new ApiError(500,'Не удалось запустить обновление остатков');
   } else if(body.action==='stocks_settings') {
     const settings=stockSettings(body);
-    const {error}=await admin.from('wb_stock_snapshots').update(settings).eq('shop_id',shopId);
-    if(error)throw new ApiError(500,'Не удалось сохранить порог пополнения');
+    const current=await readStocks(admin,shopId);
+    const rules={...(current.settings.warehouse_rules||{}),...warehouseRules(body,[...(current.inventory?.warehouses||[]),...Object.keys(current.settings.warehouse_rules||{}).map(id=>({id}))])};
+    const {error}=await admin.rpc('wb_stock_save_rules',{p_shop_id:shopId,p_revision:body.revision,p_alert:settings.alert_days,p_target:settings.target_days,p_rules:rules});
+    if(error)throw new ApiError(error.code==='40001'?409:500,error.code==='40001'?'Правила изменил другой сотрудник. Обновите раздел и повторите изменения':'Не удалось сохранить настройки складов');
   } else if(body.action==='stocks_tracking') {
     const {error}=await admin.rpc('wb_stock_set_tracking',{p_shop_id:shopId,...stockTracking(body)});
     if(error)throw new ApiError(500,'Не удалось изменить отслеживание товара. Повторите попытку');
@@ -152,7 +173,7 @@ export async function stockFetch(token:string,url:string,body:any) {
   if(r.status===204)return null;
   try{return await r.json();}catch{throw new ApiError(502,'WB вернул нечитаемый отчёт об остатках');}
 }
-export async function processStocks(admin:any,state:any,fetcher=stockFetch) {
+export async function processStocks(admin:any,state:any,fetcher=stockFetch,demandFetcher=locationFetch) {
   if(!await privateShopAllowed(admin,state.shop_id,'stocks'))throw new ApiError(403,'Доступ запрещён');
   const save=async(patch:any)=>{
     const {error}=await admin.from('wb_stock_snapshots').update({...patch,updated_at:new Date().toISOString()}).eq('shop_id',state.shop_id).eq('lease_token',state.lease_token);
@@ -161,26 +182,57 @@ export async function processStocks(admin:any,state:any,fetcher=stockFetch) {
   try {
     // Stock and monthly workers share the same seller credential. A long WB
     // Retry must also protect demand reads made by the inventory worker.
-    const {data:wait,error:claimError}=await admin.rpc('wb_api_claim_analytics',{p_shop_id:state.shop_id});
-    if(claimError)throw new ApiError(500,'Не удалось проверить время ожидания WB');
-    if(Number(wait)>0){await save({next_run_at:new Date(Date.now()+Number(wait)*1000).toISOString()});return {processed:false,retry_after:Number(wait)};}
+    if(['wb','seller','demand'].includes(state.stage)){
+      const {data:wait,error:claimError}=await admin.rpc('wb_api_claim_analytics',{p_shop_id:state.shop_id});
+      if(claimError)throw new ApiError(500,'Не удалось проверить время ожидания WB');
+      if(Number(wait)>0){await save({next_run_at:new Date(Date.now()+Number(wait)*1000).toISOString()});return {processed:false,retry_after:Number(wait)};}
+    }
     const {data:key,error}=await admin.rpc('wb_api_read_key',{p_shop_id:state.shop_id});
     if(error||!key)throw new ApiError(400,'Подключите API магазина в настройках');
     const {token}=validateKey(String(key));
     const pending=structuredClone(state.pending||{}),offset=state.page_offset||0;
     const publish=async()=>{
-      const snapshot={version:1,rows:pending.rows||[],catalogue:pending.catalogue,demand:pending.demand,wb_checked_at:pending.wb_checked_at,seller_checked_at:pending.seller_checked_at};
+      const snapshot={version:1,rows:pending.rows||[],catalogue:pending.catalogue,demand:pending.demand,wb_checked_at:pending.wb_checked_at,seller_checked_at:pending.seller_checked_at,...(pending.location_demand?{location_demand:pending.location_demand}:{})};
       inventoryView(snapshot,{alert_days:state.alert_days,target_days:state.target_days});
       await save({snapshot,fetched_at:pending.wb_checked_at,stage:'idle',pending:{},page_offset:0,failure_count:0,error_message:null,next_run_at:new Date(Date.parse(pending.wb_checked_at)+STOCK_INTERVAL).toISOString()});
     };
-    if(state.stage==='wb'||state.stage==='seller') {
+    const startLocations=async()=>{
+      // Refresh the complete 28-day operational view once daily, not on navigation.
+      const old=state.snapshot?.location_demand,age=Date.now()-Date.parse(old?.checked_at);
+      if(old?.wb?.ready&&old?.seller?.ready&&old.from===pending.demand.from&&old.to===pending.demand.to&&Number.isFinite(age)&&age>=0&&age<STOCK_INTERVAL){pending.location_demand=old;await publish();return;}
+      pending.location_demand={...pending.demand,checked_at:new Date().toISOString(),wb:{ready:false,counts:{}},seller:{ready:false,counts:{}}};
+      await save({pending,stage:'orders_wb',page_offset:0,failure_count:0,error_message:null,next_run_at:new Date(Date.now()+63000).toISOString()});
+    };
+    if(['orders_wb','orders_fbs','orders_status'].includes(state.stage)){
+      const next=async(stage:string)=>save({pending,stage,page_offset:0,failure_count:0,error_message:null,next_run_at:new Date(Date.now()+63000).toISOString()});
+      try{
+        if(state.stage==='orders_wb'){
+          const raw=await demandFetcher(token,'https://statistics-api.wildberries.ru/api/v1/supplier/orders?dateFrom='+encodeURIComponent(pending.order_cursor||pending.demand.from)+'&flag=0');
+          if(wbOrdersPage(raw,pending))await next('orders_fbs');else await next('orders_wb');
+        }else if(state.stage==='orders_fbs'){
+          const from=Math.floor(Date.parse(pending.demand.from+'T00:00:00+03:00')/1000),to=Math.floor(Date.parse(pending.demand.to+'T23:59:59+03:00')/1000);
+          const raw=await demandFetcher(token,`https://marketplace-api.wildberries.ru/api/v3/orders?limit=1000&next=${pending.seller_cursor||0}&dateFrom=${from}&dateTo=${to}`);
+          const hasPage=sellerOrdersPage(raw,pending);
+          if(pending.seller_end){finishSeller(pending);await publish();}else await next(hasPage?'orders_status':'orders_fbs');
+        }else{
+          const raw=await demandFetcher(token,'https://marketplace-api.wildberries.ru/api/v3/orders/status',{orders:pending.seller_page.map((p:any)=>p.id)});
+          sellerStatuses(raw,pending);await next('orders_fbs');
+        }
+      }catch(e){
+        if(e instanceof ApiError&&e.status===429)throw e;
+        // A supplementary forecast must never discard a complete quantity snapshot
+        // or turn a denied/partial feed into zero demand. Retry the feed tomorrow.
+        if(state.stage==='orders_wb'){pending.location_demand.wb={ready:false,counts:{}};delete pending.wb_order_ids;delete pending.order_cursor;await next('orders_fbs');}
+        else{pending.location_demand.seller={ready:false,counts:{}};delete pending.seller_seen;delete pending.seller_cursor;delete pending.seller_page;delete pending.seller_end;await publish();}
+      }
+    }else if(state.stage==='wb'||state.stage==='seller') {
       const kind=state.stage,raw=await fetcher(token,`https://seller-analytics-api.wildberries.ru/api/analytics/v1/stocks-report/${kind==='wb'?'wb':'seller'}-warehouses`,{limit:PAGE,offset});
       const page=stockPage(raw,kind);pending.rows=mergeStockRows(pending.rows||[],page);
       pending[`${kind}_checked_at`] ||= new Date().toISOString();
       if(page.length===PAGE)await save({pending,page_offset:offset+PAGE,failure_count:0,error_message:null,next_run_at:new Date(Date.now()+60000).toISOString()});
       else if(kind==='seller'&&reusableDemand(state.snapshot)){
         pending.catalogue=state.snapshot.catalogue;pending.demand=state.snapshot.demand;
-        await publish(); // Do not reset checked_at: a cache hit never extends TTL.
+        await startLocations(); // Do not reset checked_at: a cache hit never extends TTL.
       } else await save({pending,stage:kind==='wb'?'seller':'demand',page_offset:0,failure_count:0,error_message:null,next_run_at:new Date(Date.now()+60000).toISOString()});
     } else if(state.stage==='demand') {
       pending.demand ||= {...demandPeriod(),checked_at:new Date().toISOString()};
@@ -190,14 +242,14 @@ export async function processStocks(admin:any,state:any,fetcher=stockFetch) {
       pending.catalogue=[...catalogue,...page];
       if(pending.catalogue.length>100000)throw new ApiError(400,'Слишком большой каталог для тестового раздела');
       if(page.length===1000)await save({pending,page_offset:offset+1000,failure_count:0,error_message:null,next_run_at:new Date(Date.now()+60000).toISOString()});
-      else await publish();
+      else await startLocations();
     } else throw new ApiError(400,'Некорректный этап загрузки остатков');
     return {processed:true};
   } catch(e) {
     const limited=e instanceof ApiError&&e.status===429,failures=Number(state.failure_count||0)+(limited?0:1);
     const permanent=e instanceof ApiError&&e.status===400;
     const terminal=permanent || failures>=3;
-    if(limited)await deferRequest(admin,state.shop_id,(e as ApiError).retryAfter);
+    if(limited&&['wb','seller','demand'].includes(state.stage))await deferRequest(admin,state.shop_id,(e as ApiError).retryAfter);
     // A failed/incomplete snapshot never replaces the last complete inventory.
     await save({...(terminal?{stage:'idle',pending:{},page_offset:0}:{}),failure_count:failures,
       error_message:e instanceof ApiError?e.message:'Не удалось обновить остатки. Повторим загрузку',
@@ -207,3 +259,5 @@ export async function processStocks(admin:any,state:any,fetcher=stockFetch) {
     return {processed:false};
   }
 }
+
+async function authorizeStockOwner(admin:any,userId:string,shopId:string){const shop=await authorizeShop(admin,shopId,userId,'stocks');if(shop.owner_id!==userId)throw new ApiError(403,'Доступом логистов управляет владелец');return shop;}

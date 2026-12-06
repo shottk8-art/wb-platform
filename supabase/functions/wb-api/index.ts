@@ -128,12 +128,12 @@ Deno.serve(async (req) => {
     const shopId = validateShopId(body.shop_id);
     const admin = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, { auth: { persistSession: false } });
     if(typeof body.action==='string'&&body.action.startsWith('promocodes_'))return json(await promoAction(admin,auth.user.id,shopId,body));
+    if(['stocks','stocks_refresh','stocks_settings','stocks_tracking','stocks_connection','stocks_work','stocks_viewers'].includes(body.action))return json(await stocksAction(admin,auth.user.id,shopId,body));
     const shop = await authorizeShop(admin,shopId,auth.user.id,body.action);
     if(['operator_status','operator_config','operator_run','operator_review','operator_history'].includes(body.action)){
       await requireSections(admin,auth.user.id,['settings']);
       return json(await operatorAction(admin,shop,auth.user.id,body));
     }
-    if(['stocks','stocks_refresh','stocks_settings','stocks_tracking'].includes(body.action))return json(await stocksAction(admin,auth.user.id,shopId,body));
     await requireSections(admin,auth.user.id,actionSections(body.action));
     if(['daily','daily_start','unit','ozon_months'].includes(body.action)) {
       // The section grant is checked above; shop membership is still mandatory.

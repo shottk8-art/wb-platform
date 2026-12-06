@@ -48,7 +48,9 @@ const writes=[];const admin={rpc:async name=>({data:name==='app_shop_section_ena
 const endpoints=[];const fetcher=async(t,url,body)=>{endpoints.push(url);assert.equal(t,token);return url.includes('wb-warehouses')?{data:{items:[raw()]}}:url.includes('seller-warehouses')?null:{data:{products:[{...response.data.products[0],statistic:{selected:{period:body.selectedPeriod,orderCount:28}}}]}};};
 await processStocks(admin,state,fetcher);assert.deepEqual(state.snapshot,{old:true});assert.equal(state.stage,'seller');
 await processStocks(admin,state,fetcher);assert.deepEqual(state.snapshot,{old:true});assert.equal(state.stage,'demand');
-await processStocks(admin,state,fetcher);assert.equal(state.stage,'idle');assert.equal(state.snapshot.version,1);assert.equal(state.snapshot.rows.length,1);assert.deepEqual(state.pending,{});
+await processStocks(admin,state,fetcher);assert.equal(state.stage,'orders_wb');
+await processStocks(admin,state,fetcher,async()=>[]);assert.equal(state.stage,'orders_fbs');
+await processStocks(admin,state,fetcher,async()=>({next:0,orders:[]}));assert.equal(state.stage,'idle');assert.equal(state.snapshot.version,1);assert.equal(state.snapshot.rows.length,1);assert.deepEqual(state.pending,{});
 assert.equal(endpoints.length,3,'one bounded upstream request per worker tick');
 assert.doesNotMatch(JSON.stringify(state.snapshot),/access_token|lease_token|api_key|Bearer|retailPrice/);
 state={...state,stage:'wb',pending:{},failure_count:2};const old=structuredClone(state.snapshot);
@@ -76,3 +78,17 @@ assert.ok(Math.abs(Date.parse(state.next_run_at)-limitedBefore-73000)<1000,'rate
 await processStocks(admin,state,fetcher);
 assert.equal(state.stage,'seller');assert.equal(state.error_message,null);assert.equal(state.failure_count,0,'a new key/manual enqueue can recover without losing the snapshot');
 console.log('Inventory PASS: exact private access, all warehouses and sizes, safe counts, no client-transit double count, completed 28-day demand, true zero/unknowns, stock thresholds, atomic publication, bounded calls, no history/secrets and retained last-good snapshot.');
+
+// Forecast enrichment never blocks a complete quantity snapshot on a denied
+// optional source, and does not consume an Analytics quota slot for other APIs.
+const rpcCalls=[];const originalRpc=admin.rpc;admin.rpc=async(name,args)=>{rpcCalls.push(name);return originalRpc(name,args);};
+const currentDemand={...demandPeriod(),checked_at:new Date().toISOString()};
+state={...state,stage:'orders_wb',failure_count:0,pending:{rows:wb,catalogue,demand:currentDemand,wb_checked_at:new Date().toISOString(),seller_checked_at:new Date().toISOString(),location_demand:{...currentDemand,wb:{ready:false,counts:{}},seller:{ready:false,counts:{}}}}};
+await processStocks(admin,state,fetcher,async()=>{throw new ApiError(400,'Permission denied');});assert.equal(state.stage,'orders_fbs');
+await processStocks(admin,state,fetcher,async()=>{throw new ApiError(502,'Incomplete source');});assert.equal(state.stage,'idle');assert.equal(state.snapshot.rows.length,wb.length);assert.equal(state.snapshot.location_demand.wb.ready,false);assert.equal(state.snapshot.location_demand.seller.ready,false);assert.deepEqual(state.pending,{});
+assert.ok(!rpcCalls.includes('wb_api_claim_analytics'),'Statistics/Marketplace enrichment leaves Analytics quota available');
+state={...state,stage:'orders_wb',pending:{rows:wb,catalogue,demand:currentDemand,wb_checked_at:new Date().toISOString(),location_demand:{...currentDemand,wb:{ready:false,counts:{}},seller:{ready:false,counts:{}}}}};
+rpcCalls.length=0;const started=Date.now();await processStocks(admin,state,fetcher,async()=>{throw new ApiError(429,'Rate limit',70);});assert.equal(state.stage,'orders_wb');assert.ok(Date.parse(state.next_run_at)>=started+70000);assert.ok(!rpcCalls.includes('wb_api_defer_request'),'a different endpoint quota does not stall financial collection');
+state={...state,stage:'seller',pending:{rows:wb,wb_checked_at:new Date().toISOString()},snapshot:{version:1,rows:wb,catalogue,demand:currentDemand,location_demand:{...currentDemand,checked_at:new Date().toISOString(),wb:{ready:true,counts:{}},seller:{ready:true,counts:{}}}}};
+let extraCalls=0;await processStocks(admin,state,async()=>null,async()=>{extraCalls++;throw Error('cached demand must not refetch')});assert.equal(state.stage,'idle');assert.equal(extraCalls,0,'same-period complete per-warehouse demand is reused within the daily cycle');
+console.log('Warehouse forecast worker PASS: optional failures retain quantities/unknown forecasts, independent quotas, WB Retry and daily cache reuse');

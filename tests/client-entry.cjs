@@ -8,13 +8,14 @@ const end = html.indexOf('    try {\n      const selectedId', start);
 assert(start >= 0 && end > start, 'actual first-entry boundary must be present');
 const entry = html.slice(start, end) + '\n  }';
 
-async function check(label, owned, memberships, expectedShop) {
+async function check(label, owned, memberships, expectedShop, stockShops=[]) {
   const reads = [], writes = [], onboarded = [], cleared = [];
   const current = { user: { id: 'entry-test-user', user_metadata: {} } };
   const nodes = new Map();
   const node = id => { if (!nodes.has(id)) nodes.set(id, { hidden: true, textContent: '' }); return nodes.get(id); };
   const client = {
     auth: { getSession: async () => ({ data: { session: current } }) },
+    rpc:async name=>({data:stockShops,error:null}),
     from(table) {
       const filters = {};
       const query = {
@@ -53,5 +54,7 @@ async function check(label, owned, memberships, expectedShop) {
 (async () => {
   await check('New user opens an empty cabinet without creating data', [], [], null);
   await check('Existing owner opens their cabinet', [{ id: 'owned-shop' }], [], 'owned-shop');
+  await check('Stock-only invitation opens its minimal shop', [], [], 'stock-shop', [{id:'stock-shop',stock_only:true}]);
+  await check('Ordinary membership wins over stock-only metadata', [{id:'owned-shop'}], [], 'owned-shop', [{id:'owned-shop',stock_only:true}]);
   await check('Invited member keeps team access', [], [{ shops: { id: 'invited-shop' } }], 'invited-shop');
 })().catch(error => { console.error(error); process.exitCode = 1; });
