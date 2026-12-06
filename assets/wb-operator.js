@@ -71,9 +71,15 @@
  const sync=()=>{
    const next=api.canManage?api.shopId:null;
    if(next===shop)return;
-   shop=next;generation++;busy=false;el('').hidden=!next;el('Results').replaceChildren();
+   shop=next;generation++;busy=false;el('').hidden=true;el('Results').replaceChildren();
    el('Enabled').checked=false;el('Margin').value=10;el('Campaigns').value='';set('');
-   if(el('').open&&shop)run('operator_status',{},true);
+   if(!shop)return;
+   const stamp=generation;
+   api.cabinet('operator_status',null,false,{}).then(payload=>{
+    if(stamp!==generation||api.shopId!==shop)return;
+    el('').hidden=false;
+    view(payload,true);
+   }).catch(()=>{/* no feature surface on unsuccessful authorization */});
  };
  api.subscribeContext(sync);sync();
  el('').addEventListener('toggle',()=>{if(el('').open&&shop)run('operator_status',{},true);});

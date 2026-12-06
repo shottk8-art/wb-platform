@@ -1,4 +1,14 @@
 -- Shadow mode only: no token reads, advertising writes or financial transfers.
+-- Empty by default. Provision exactly one account/shop in production outside
+-- version control; client settings cannot extend this allowlist.
+create table public.wb_operator_access (
+ shop_id uuid primary key references public.shops(id) on delete cascade,
+ user_id uuid not null
+);
+alter table public.wb_operator_access enable row level security;
+revoke all on public.wb_operator_access from public,anon,authenticated,service_role;
+grant select on public.wb_operator_access to service_role;
+
 create table public.wb_operator_settings (
  shop_id uuid primary key references public.shops(id) on delete cascade,
  owner_id uuid not null,
@@ -63,6 +73,7 @@ begin
  end if;
  select c.* into s from public.wb_operator_settings c
  join public.shops a on a.id=c.shop_id and a.owner_id=c.owner_id
+ join public.wb_operator_access access on access.shop_id=c.shop_id and access.user_id=c.owner_id
  where c.shop_id=p_shop and c.owner_id=p_owner and c.enabled;
  if not found then return jsonb_build_object('status','disabled'); end if;
  if not exists(select 1 from public.wb_api_connections q where q.shop_id=p_shop and (q.expires_at is null or q.expires_at>p_now)) then
@@ -216,6 +227,7 @@ declare s record; m date; latest record; booked integer; changed integer:=0;
 begin
  for s in select c.shop_id,c.owner_id from public.wb_operator_settings c
    join public.shops w on w.id=c.shop_id and w.owner_id=c.owner_id
+   join public.wb_operator_access access on access.shop_id=c.shop_id and access.user_id=c.owner_id
    join public.wb_api_connections k on k.shop_id=c.shop_id and(k.expires_at is null or k.expires_at>now())
    where c.enabled and public.app_shop_section_enabled(c.shop_id,'daily')
    order by c.shop_id limit 20

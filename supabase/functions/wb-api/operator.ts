@@ -24,6 +24,8 @@ export function operatorSettings(body:any){
 export async function operatorAction(admin:any,shop:any,userId:string,body:any){
  if(shop.owner_id!==userId)throw new ApiError(403,'Теневой режим доступен только владельцу магазина');
  const shopId=shop.id;
+ const access=await admin.from('wb_operator_access').select('shop_id').eq('shop_id',shopId).eq('user_id',userId).maybeSingle();
+ if(access.error||access.data?.shop_id!==shopId)throw new ApiError(403,'Теневой режим не открыт для этого аккаунта и магазина');
  const error=()=>new ApiError(500,'Не удалось прочитать или сохранить журнал рекомендаций');
  const latest=async()=>{
   const {data,error:e}=await admin.from('wb_operator_runs').select(runColumns)

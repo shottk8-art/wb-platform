@@ -12,7 +12,8 @@ assert.throws(()=>operatorSettings({...cfg,campaigns:[{...c,economics_date:'2026
 assert.throws(()=>operatorSettings({...cfg,campaigns:[{...c,cohort_buyouts:66}]}));
 await assert.rejects(()=>operatorAction(null,{id:'s',owner_id:'owner'},'member',{action:'operator_status'}),x=>x.status===403);
 let runArgs;
-const admin={rpc:async(_,args)=>{runArgs=args;return {data:{status:'disabled'}}}};
+await assert.rejects(()=>operatorAction({from(){return {select(){return this},eq(){return this},maybeSingle:async()=>({data:null})}}},{id:'s',owner_id:'owner'},'owner',{action:'operator_status'}),x=>x.status===403);
+const admin={from(){return {select(){return this},eq(){return this},maybeSingle:async()=>({data:{shop_id:'s'}})}},rpc:async(_,args)=>{runArgs=args;return {data:{status:'disabled'}}}};
 assert.deepEqual(await operatorAction(admin,{id:'s',owner_id:'owner'},'owner',{action:'operator_run',shop_id:'foreign'}),{state:'disabled'});
 assert.deepEqual(runArgs,{p_shop:'s',p_owner:'owner'});
 const date='2026-12-01',base={date,views:1000,clicks:30,orders:5,sum_price:5400.01,sum:10,apps:[{appType:1,nms:[{nmId:851,sum:10}]}]};
