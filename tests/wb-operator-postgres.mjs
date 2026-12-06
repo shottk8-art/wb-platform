@@ -17,7 +17,7 @@ create function public.app_shop_section_enabled(uuid,text) returns boolean langu
 create function public.wb_api_queue_month(uuid,date,boolean) returns uuid language sql as
  $$insert into public.mock_queue values($1,$2) returning gen_random_uuid()$$;
 `);
-await db.exec(readFileSync(new URL('../supabase/migrations/20261206134038_wb_shadow_operator.sql',import.meta.url),'utf8'));
+await db.exec(readFileSync(new URL('../supabase/migrations/20261206134928_wb_shadow_operator.sql',import.meta.url),'utf8'));
 const shop='00000000-0000-4000-8000-000000000001',owner='00000000-0000-4000-8000-000000000002';
 const other='00000000-0000-4000-8000-000000000003';
 const clock='2026-12-06T13:15:00Z';
