@@ -93,4 +93,47 @@
    run('operator_config',{enabled:el('Enabled').checked,target_margin:el('Margin').valueAsNumber/100,campaigns},true);
  };
  el('Run').onclick=()=>run('operator_run',{});
+
+ // Separate credential: never replace the analytics key. Hide unless the
+ // dedicated endpoint confirms the same logged-in GREEN FLOW owner.
+ const enroll=document.createElement('section');
+ enroll.className='card wb-api-card';enroll.hidden=true;el('').append(enroll);
+ node('h3','Управление рекламой GREEN FLOW',enroll);
+ node('p','Лимит по магазину: 5 000 ₽ в сутки. Подключение ключа само по себе ничего не запускает.',enroll);
+ const keyLabel=node('label','Персональный ключ WB: только «Продвижение», чтение и запись',enroll);
+ const apiKey=document.createElement('input');
+ apiKey.id='gfPromotionKey';apiKey.type='password';apiKey.autocomplete='off';apiKey.spellcheck=false;
+ apiKey.maxLength=10000;keyLabel.htmlFor=apiKey.id;enroll.append(apiKey);
+ const saveKey=node('button','Подключить ключ управления',enroll);saveKey.type='button';saveKey.className='primary';
+ const removeKey=node('button','Отключить ключ управления',enroll);removeKey.type='button';removeKey.className='ghost';removeKey.hidden=true;
+ const keyStatus=node('p','',enroll);keyStatus.setAttribute('role','status');keyStatus.setAttribute('aria-live','polite');
+ let keySeq=0;
+ async function keyAction(action,key){
+   const id=api.shopId,stamp=++keySeq;
+   if(!api.canManage||!id)return;
+   saveKey.disabled=true;removeKey.disabled=true;
+   if(action!=='status')keyStatus.textContent='Проверяю…';
+   try{
+    const session=await window.WBAuth.getSession();
+    if(!session)throw new Error('Войди в платформу.');
+    const res=await fetch(window.WB_CONFIG.SUPABASE_URL+'/functions/v1/gf-promo-connection',{
+     method:'POST',cache:'no-store',signal:AbortSignal.timeout(24000),
+     headers:{Authorization:'Bearer '+session.access_token,apikey:window.WB_CONFIG.SUPABASE_ANON_KEY,'Content-Type':'application/json'},
+     body:JSON.stringify({shop_id:id,action,...(key?{api_key:key}:{})}),
+    });
+    const p=await res.json();
+    if(stamp!==keySeq||id!==api.shopId)return;
+    if(!res.ok)throw new Error(p.error||'Не удалось проверить ключ.');
+    enroll.hidden=false;removeKey.hidden=!p.connected;
+    keyStatus.textContent=p.connected?'Ключ сохранён, действует до '+new Date(p.expires_at).toLocaleDateString('ru-RU')+'. Изменения в WB пока не выполняются.':'Ключ управления не подключён.';
+   }catch(e){if(stamp===keySeq&&id===api.shopId&&action!=='status')keyStatus.textContent=e.message;}
+   finally{if(stamp===keySeq){saveKey.disabled=false;removeKey.disabled=false;}}
+ }
+ const syncKey=()=>{
+  ++keySeq;apiKey.value='';enroll.hidden=true;keyStatus.textContent='';removeKey.hidden=true;
+  if(api.canManage&&api.shopId)keyAction('status');
+ };
+ saveKey.onclick=()=>{const value=apiKey.value.trim();apiKey.value='';if(value)keyAction('connect',value);};
+ removeKey.onclick=()=>{if(confirm('Отключить ключ управления рекламой? Ключ аналитики останется.'))keyAction('disconnect');};
+ api.subscribeContext(syncKey);syncKey();
 })();
