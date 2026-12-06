@@ -92,3 +92,8 @@ rpcCalls.length=0;const started=Date.now();await processStocks(admin,state,fetch
 state={...state,stage:'seller',pending:{rows:wb,wb_checked_at:new Date().toISOString()},snapshot:{version:1,rows:wb,catalogue,demand:currentDemand,location_demand:{...currentDemand,checked_at:new Date().toISOString(),wb:{ready:true,counts:{}},seller:{ready:true,counts:{}}}}};
 let extraCalls=0;await processStocks(admin,state,async()=>null,async()=>{extraCalls++;throw Error('cached demand must not refetch')});assert.equal(state.stage,'idle');assert.equal(extraCalls,0,'same-period complete per-warehouse demand is reused within the daily cycle');
 console.log('Warehouse forecast worker PASS: optional failures retain quantities/unknown forecasts, independent quotas, WB Retry and daily cache reuse');
+
+state={...state,stage:'orders_fbs',pending:{rows:wb,catalogue,demand:currentDemand,wb_checked_at:new Date().toISOString(),location_demand:{...currentDemand,wb:{ready:true,counts:{}},seller:{ready:false,counts:{}}}}};
+const fbsCalls=[];await processStocks(admin,state,fetcher,async(t,url)=>{fbsCalls.push(url);return url.endsWith('/status')?{orders:[{id:10,supplierStatus:'complete',wbStatus:'sold'}]}:{next:10,orders:[{id:10,nmId:1,warehouseId:10,deliveryType:'fbs',createdAt:currentDemand.from+'T10:00:00Z'}]};});
+assert.equal(fbsCalls.length,2);assert.equal(state.stage,'orders_fbs');assert.equal(state.pending.location_demand.seller.counts['seller:10']['1'],1);assert.ok(!state.pending.seller_page);assert.ok(Date.parse(state.next_run_at)<Date.now()+3000,'Marketplace continuation does not inherit the slower Statistics quota');
+console.log('FBS quota PASS: page and statuses share one bounded step with API interval; next page can run at the next cron tick');

@@ -39,7 +39,7 @@ export function logisticsView(inventory:any,snapshot:any,rules:any={},work:any[]
  for(const p of inventory.products)if(p.excluded&&!p.warehouses.length)locations.push({key:'excluded|'+p.nm_id,id:'none',nm_id:p.nm_id,name:p.name,article:p.article,warehouse:'Нет в текущем снимке WB',kind:'wb',quantity:null,to_client:null,from_client:null,sizes:[],tracked:false,excluded:true,orders:null,daily_orders:null,days_left:null,recommended:null,status:'unknown',work:null});
  const tracked=locations.filter(p=>p.tracked&&!p.excluded);
  return {locations,warehouses:inventory.warehouses,configured:Object.keys(rules).length>0,
-  demand:feed?{from:feed.from,to:feed.to,days:feed.days,wb:feed.wb?.ready===true,seller:feed.seller?.ready===true}:null,
+  demand:feed?{from:feed.from,to:feed.to,days:feed.days,wb:feed.wb?.ready===true,seller:feed.seller?.ready===true,wb_error:feed.wb?.error||null,seller_error:feed.seller?.error||null}:null,
   totals:{quantity:tracked.some(p=>p.quantity==null)?null:tracked.reduce((s,p)=>s+p.quantity,0),products:new Set(tracked.map(p=>p.nm_id)).size,warehouses:inventory.warehouses.filter((w:any)=>w.tracked).length,
    attention:tracked.filter(p=>p.status==='low'||p.status==='out').length,out:tracked.filter(p=>p.status==='out').length,in_work:locations.filter(p=>p.work).length,unknown:tracked.filter(p=>p.status==='unknown').length}};
 }

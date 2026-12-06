@@ -204,7 +204,7 @@ export async function processStocks(admin:any,state:any,fetcher=stockFetch,deman
       await save({pending,stage:'orders_wb',page_offset:0,failure_count:0,error_message:null,next_run_at:new Date(Date.now()+63000).toISOString()});
     };
     if(['orders_wb','orders_fbs','orders_status'].includes(state.stage)){
-      const next=async(stage:string)=>save({pending,stage,page_offset:0,failure_count:0,error_message:null,next_run_at:new Date(Date.now()+63000).toISOString()});
+      const next=async(stage:string)=>save({pending,stage,page_offset:0,failure_count:0,error_message:null,next_run_at:new Date(Date.now()+(stage==='orders_wb'?63000:1000)).toISOString()});
       try{
         if(state.stage==='orders_wb'){
           const raw=await demandFetcher(token,'https://statistics-api.wildberries.ru/api/v1/supplier/orders?dateFrom='+encodeURIComponent(pending.order_cursor||pending.demand.from)+'&flag=0');
@@ -213,7 +213,18 @@ export async function processStocks(admin:any,state:any,fetcher=stockFetch,deman
           const from=Math.floor(Date.parse(pending.demand.from+'T00:00:00+03:00')/1000),to=Math.floor(Date.parse(pending.demand.to+'T23:59:59+03:00')/1000);
           const raw=await demandFetcher(token,`https://marketplace-api.wildberries.ru/api/v3/orders?limit=1000&next=${pending.seller_cursor||0}&dateFrom=${from}&dateTo=${to}`);
           const hasPage=sellerOrdersPage(raw,pending);
-          if(pending.seller_end){finishSeller(pending);await publish();}else await next(hasPage?'orders_status':'orders_fbs');
+          if(pending.seller_end){finishSeller(pending);await publish();}
+          else {
+            if(hasPage){
+              // Marketplace permits 300 requests/minute (200 ms interval).
+              // Read this page's statuses in the same bounded step instead of
+              // waiting another cron minute for a separate status request.
+              await new Promise(resolve=>setTimeout(resolve,250));
+              const statuses=await demandFetcher(token,'https://marketplace-api.wildberries.ru/api/v3/orders/status',{orders:pending.seller_page.map((p:any)=>p.id)});
+              sellerStatuses(statuses,pending);
+            }
+            await next('orders_fbs');
+          }
         }else{
           const raw=await demandFetcher(token,'https://marketplace-api.wildberries.ru/api/v3/orders/status',{orders:pending.seller_page.map((p:any)=>p.id)});
           sellerStatuses(raw,pending);await next('orders_fbs');
@@ -222,8 +233,8 @@ export async function processStocks(admin:any,state:any,fetcher=stockFetch,deman
         if(e instanceof ApiError&&e.status===429)throw e;
         // A supplementary forecast must never discard a complete quantity snapshot
         // or turn a denied/partial feed into zero demand. Retry the feed tomorrow.
-        if(state.stage==='orders_wb'){pending.location_demand.wb={ready:false,counts:{}};delete pending.wb_order_ids;delete pending.order_cursor;await next('orders_fbs');}
-        else{pending.location_demand.seller={ready:false,counts:{}};delete pending.seller_seen;delete pending.seller_cursor;delete pending.seller_page;delete pending.seller_end;await publish();}
+        if(state.stage==='orders_wb'){pending.location_demand.wb={ready:false,counts:{},error:e instanceof ApiError?e.message:'Не удалось обновить спрос WB'};delete pending.wb_order_ids;delete pending.order_cursor;await next('orders_fbs');}
+        else{pending.location_demand.seller={ready:false,counts:{},error:e instanceof ApiError?e.message:'Не удалось обновить спрос FBS'};delete pending.seller_seen;delete pending.seller_cursor;delete pending.seller_page;delete pending.seller_end;await publish();}
       }
     }else if(state.stage==='wb'||state.stage==='seller') {
       const kind=state.stage,raw=await fetcher(token,`https://seller-analytics-api.wildberries.ru/api/analytics/v1/stocks-report/${kind==='wb'?'wb':'seller'}-warehouses`,{limit:PAGE,offset});

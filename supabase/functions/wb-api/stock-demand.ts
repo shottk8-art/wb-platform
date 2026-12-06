@@ -6,7 +6,7 @@ const LIMIT=250000;
 const ident=(v:any)=>{if(!Number.isSafeInteger(Number(v))||Number(v)<1)throw new ApiError(502,'Неполные данные спроса по складам');return String(v);};
 export async function locationFetch(token:string,url:string,body?:any){
  let r:Response;try{r=await fetch(url,{method:body?'POST':'GET',headers:{Authorization:`Bearer ${token}`,...(body?{'Content-Type':'application/json'}:{})},...(body?{body:JSON.stringify(body)}:{}),signal:AbortSignal.timeout(25000),redirect:'error'});}catch{throw new ApiError(502,'Не удалось обновить спрос по складам');}
- if(!r.ok){const retry=retrySeconds(r.headers,63);await r.body?.cancel();throw new ApiError(r.status===429?429:[401,402,403].includes(r.status)?400:502,r.status===429?'WB ограничил обновление спроса':'Нет данных о спросе по складам',retry);}
+ if(!r.ok){const retry=retrySeconds(r.headers,63);await r.body?.cancel();throw new ApiError(r.status===429?429:[401,402,403].includes(r.status)?400:502,r.status===429?'WB ограничил обновление спроса':[401,402,403].includes(r.status)?`WB не разрешил чтение заказов (${r.status}). Проверьте срок ключа и категории «Статистика» и «Маркетплейс»`:'Не удалось полностью загрузить спрос по складам',retry);}
  try{return await r.json();}catch{throw new ApiError(502,'Не удалось прочитать спрос по складам');}
 }
 function add(counts:any,warehouse:string,nm:string){counts[warehouse]??={};counts[warehouse][nm]=(counts[warehouse][nm]||0)+1;}
@@ -30,7 +30,13 @@ export function wbOrdersPage(raw:any,pending:any){
  }
  if(Object.keys(orders).length>LIMIT)throw new ApiError(502,'Превышен объём спроса');
  pending.wb_order_ids=orders;
- if(raw.length){if(cursor===(pending.order_cursor||from))throw new ApiError(502,'WB повторил страницу заказов');pending.order_cursor=cursor;return false;}
+ // The endpoint has no dateTo and stays live while a busy seller receives
+ // orders. Freeze this collection's upper bound; otherwise pagination can chase
+ // new changes forever. lastChangeDate without an offset is Moscow time (WB).
+ const cursorAt=Date.parse(cursor+(/(?:Z|[+-]\d{2}:\d{2})$/.test(cursor)?'':'+03:00'));
+ const cutoff=Date.parse(feed.checked_at);
+ const reachedCutoff=Number.isFinite(cutoff)&&Number.isFinite(cursorAt)&&cursorAt>=cutoff;
+ if(raw.length&&!reachedCutoff){if(cursor===(pending.order_cursor||from))throw new ApiError(502,'WB повторил страницу заказов');pending.order_cursor=cursor;return false;}
  const counts:any={};for(const row of Object.values(orders) as any[])add(counts,row.w,row.n);
  feed.wb={ready:true,counts};delete pending.wb_order_ids;delete pending.order_cursor;return true;
 }

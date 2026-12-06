@@ -35,3 +35,8 @@ const absent={...snapshot,rows:[],catalogue:[]},empty=Object.assign(inventoryVie
 view=logisticsView(empty,absent,{},[task]);
 assert.equal(view.locations[0].name,'Сохранённый товар');assert.equal(view.locations[0].quantity,null);assert.equal(view.locations[0].missing,true);assert.equal(view.locations[0].work.quantity,55);assert.equal(view.totals.in_work,1,'missing snapshot keeps a manageable queue with unknown stock');
 console.log('Independent stock work: untracked warehouse and missing stock retain identity, quantity and queue membership PASS');
+
+const livePending={rows:snapshot.rows,demand:snapshot.demand,location_demand:{...snapshot.demand,checked_at:'2026-11-15T09:00:00Z',wb:{ready:false,counts:{}}}};
+assert.equal(wbOrdersPage([raw('live-a')],livePending),true,'Moscow last-change reaches the frozen UTC collection bound, even if a busy endpoint never returns an empty page');
+assert.equal(livePending.location_demand.wb.counts['wb:1']['1'],1);assert.equal(livePending.location_demand.wb.ready,true);assert.ok(!livePending.wb_order_ids,'raw pagination identities are removed at the cutoff');
+console.log('Live order collection PASS: frozen upper bound prevents endless catch-up on active shops');
