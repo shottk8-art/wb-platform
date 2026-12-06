@@ -7,12 +7,13 @@
 <meta name="theme-color" content="#f5f4ef">
 <title>Пульт целей · Панель продавца</title>
 <link rel="icon" href="/assets/icons/icon.svg">
-<link rel="stylesheet" href="/assets/goals.css?v=20261206-goals1">
+<link rel="stylesheet" href="/assets/goals.css?v=20261206-goals2">
 <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 <script defer src="/assets/config.js"></script>
 <script defer src="/assets/supabaseClient.js"></script>
 <script defer src="/assets/auth.js?v=20261022-rename1"></script>
-<script defer src="/assets/goals.js?v=20261206-goals1"></script>
+<script defer src="/assets/goals-workflow.js?v=20261206-goals2"></script>
+<script defer src="/assets/goals.js?v=20261206-goals2"></script>
 </head>
 <body class="goals-page">
 <header class="goals-header"><div class="goals-shell goals-header-inner">
@@ -23,7 +24,7 @@
  <div class="goals-hero">
   <p class="goals-kicker">ТОВАРЫ WB · GREEN FLOW И O2</p>
   <h1>Пульт целей</h1>
-  <p>Поставь цель по товару. Здесь останутся её статус, решения и дневные сводки.</p>
+  <p>Поставь цель по товару, посмотри анализ и реши, какой эксперимент стоит поставить в очередь.</p>
  </div>
  <section class="goals-access" id="goalsAccess" aria-live="polite">
   <h2 id="goalsAccessTitle">Проверяю доступ</h2>
@@ -93,6 +94,16 @@
   <div class="goals-dialog-actions">
    <button class="goals-button goals-button--quiet" value="cancel" autofocus>Отмена</button>
    <button class="goals-button goals-button--primary" value="archive">В архив</button>
+  </div>
+ </form>
+</dialog>
+<dialog id="goalsDecisionDialog" class="goals-dialog goals-decision-dialog" aria-labelledby="goalsDecisionHeading">
+ <form method="dialog">
+  <h2 id="goalsDecisionHeading">Решение по эксперименту</h2>
+  <div id="goalsDecisionDetails" class="goals-decision-details" tabindex="0" aria-label="Условия эксперимента"></div>
+  <div class="goals-dialog-actions">
+   <button class="goals-button goals-button--quiet" value="cancel" autofocus>Отмена</button>
+   <button id="goalsDecisionOK" class="goals-button goals-button--primary" value="confirm">ОК, поставить в очередь</button>
   </div>
  </form>
 </dialog>

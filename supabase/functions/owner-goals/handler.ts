@@ -47,6 +47,10 @@ async function readJson(req:Request) {
 }
 
 function fromDb(error:RpcOutcome['error']):never {
+  if(error?.code==='42501'&&error.message==='owner_goal_read_only')
+    throw new InputError(403,'Этот план только для просмотра. Запуск доступен только для согласуемого теста GREEN FLOW.');
+  if(error?.code==='P0001'&&error.message==='owner_goal_proposal_stale')
+    throw new InputError(409,'План изменился, отклонён или истёк. Обнови список и проверь актуальную версию.');
   if(error?.code==='42501')throw new InputError(403,'Пульт целей доступен только подтверждённому владельцу магазина.');
   if(error?.code==='P0002')throw new InputError(404,'Цель не найдена.');
   if(error?.code==='22023')throw new InputError(400,'Проверь поля цели.');
@@ -95,6 +99,15 @@ export function ownerGoalsHandler(deps:Dependencies) {
       if(payload.action==='archive'){
         if(typeof payload.goal_id!=='string'||!uuid.test(payload.goal_id))throw new InputError(400,'Проверь номер цели.');
         await invoke('owner_goals_archive',{p_goal:payload.goal_id});
+        return send(await list());
+      }
+      if(payload.action==='approve'||payload.action==='reject'){
+        if(typeof payload.proposal_id!=='string'||!uuid.test(payload.proposal_id)||
+           typeof payload.version!=='number'||!Number.isSafeInteger(payload.version)||payload.version<1||payload.version>2147483647)
+          throw new InputError(400,'Не найдена точная версия плана. Обнови список.');
+        await invoke('owner_goals_decide_proposal',{
+          p_proposal:payload.proposal_id,p_version:payload.version,p_decision:payload.action,
+        });
         return send(await list());
       }
       throw new InputError(400,'Неизвестное действие.');

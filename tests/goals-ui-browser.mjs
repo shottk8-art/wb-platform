@@ -5,7 +5,7 @@ const require=createRequire(import.meta.url);
 const {chromium}=require(process.env.GOALS_PLAYWRIGHT||'playwright-core');
 const opts={headless:true,args:['--no-sandbox']};
 if(process.env.GOALS_CHROMIUM)opts.executablePath=process.env.GOALS_CHROMIUM;
-const [doc,css,script]=await Promise.all(['goals.html','assets/goals.css','assets/goals.js'].map(p=>fs.readFile(new URL('../'+p,import.meta.url),'utf8')));
+const [doc,css,script,workflow]=await Promise.all(['goals.html','assets/goals.css','assets/goals.js','assets/goals-workflow.js'].map(p=>fs.readFile(new URL('../'+p,import.meta.url),'utf8')));
 const html=doc.replace(/<script[^>]*>[\s\S]*?<\/script>/g,'')
  .replace(/<link rel="stylesheet"[^>]+>/,'<style>'+css+'<\/style>');
 const browser=await chromium.launch(opts);
@@ -21,7 +21,14 @@ try{
    ];
    const events=[{goal_id:'a',kind:'decision',text:'Проверить пять регионов.',created_at:'2026-12-06T14:10:00Z'}];
    const reports=[{report_date:'2026-12-06',body:'Отчёт по двум магазинам.',created_at:'2026-12-06T15:05:00Z'}];
-   window.goalsMock={reqs,goals,mode};
+   const fields={version:2,status:'proposed',can_approve:true,start_not_before:'2026-12-07T09:00:00Z',end_at:'2026-12-10T15:00:00Z',daily_spend_cap_kopecks:250000,total_spend_cap_kopecks:750000,title:'Тест ставки WB',summary:'Проверить выкупы хлорофилла',period:'7–10 декабря (МСК)',change:'Изменить ставку 15 → 16 ₽',guardrails:'Не превышать 2 500 ₽ в сутки.',metrics:'Выкупы и прибыль после рекламы.',stop_rules:'Остановить при достижении лимита.',rollback:'Вернуть ставку 15 ₽.',gap:'Когорта созревает с задержкой.',evidence:'Срез 6 декабря.',
+    actions:[{kind:'bid',title:'Только кампания 40000123',details:'15 → 16 ₽, без изменения бюджета',scope:{campaign_id:'40000123',shop:'GREEN FLOW'}}],created_at:'2026-12-06T14:10:00Z'};
+   const proposals=[{...fields,id:'proposal-a',goal_id:'a'},{...fields,id:'proposal-b',goal_id:'b',title:'O2 только читать'},
+     {...fields,id:'proposal-gap',goal_id:'a',title:'Неполный план',period:null},
+     {...fields,id:'proposal-blocked',goal_id:'a',title:'Сервер не дал доступ',can_approve:false}];
+   const analyses=[{goal_id:'a',branch:'ads',status:'ready',text:'Подтверждён CPC.'},{goal_id:'a',branch:'competitors',status:'blocked',text:'Нет доказуемого среза.'}];
+   const jobs=[];
+   window.goalsMock={reqs,goals,mode,proposals,jobs};
    window.WB_CONFIG={SUPABASE_URL:'https://fixture.invalid',SUPABASE_ANON_KEY:'fixture'};
    window.WBAuth={getSession:async()=>window.goalsMock.mode==='signed-out'?null:{access_token:'test-session',user:{id:'fixture'}}};
    window.fetch=async(url,params)=>{
@@ -32,9 +39,16 @@ try{
     if(window.goalsMock.mode==='offline')throw Error('No network');
     if(data.action==='create')goals.unshift({...data,id:'c',status:'active',created_at:'2026-12-06T16:05:00Z'});
     if(data.action==='archive')goals.find(g=>g.id===data.goal_id).status='archived';
-    return {ok:true,status:200,json:async()=>({goals,events,reports})};
+    if(data.action==='approve'||data.action==='reject'){
+     const p=proposals.find(p=>p.id===data.proposal_id);
+     if(!p||p.version!==data.version)return {ok:false,status:409};
+     p.status=data.action==='approve'?'approved':'rejected';
+     if(data.action==='approve')jobs.push({id:'job',proposal_id:p.id,goal_id:p.goal_id,status:'queued',created_at:'2026-12-06T16:00:00Z'});
+    }
+    return {ok:true,status:200,json:async()=>({goals,events,reports,analyses,proposals,jobs})};
    };
   },mode);
+  await page.addScriptTag({content:workflow});
   await page.addScriptTag({content:script});
  };
  await inject(page,'active');
@@ -46,6 +60,31 @@ try{
  assert.match(await page.locator('#goalsReports').innerText(),/Отчёт по двум магазинам/);
  await page.getByText('История и решения · 1').click();
  assert.match(await page.locator('#goalsList').innerText(),/Проверить пять регионов/);
+ const green=page.locator('article').filter({has:page.getByRole('heading',{name:'Хлорофилл: выкупы'})});
+ await green.getByText('Анализ: реклама, карточки, экономика').click();
+ assert.match(await green.innerText(),/Подтверждён CPC|Нет доказуемого среза/);
+ assert.match(await green.innerText(),/Экономика\s*Нет данных/);
+ const o2=page.locator('article').filter({has:page.getByRole('heading',{name:'Новая цель O2'})});
+ assert.equal(await o2.getByRole('button',{name:'Открыть для подтверждения'}).count(),0);
+ assert.match(await o2.innerText(),/O2 остаётся на чтении/);
+ assert.equal(await green.getByRole('button',{name:'Открыть для подтверждения'}).count(),1);
+ assert.match(await green.innerText(),/Согласование недоступно/);
+ await green.getByRole('button',{name:'Открыть для подтверждения'}).click();
+ const approval=page.getByRole('dialog');
+ assert.match(await approval.innerText(),/Версия 2/);
+ assert.match(await approval.innerText(),/7–10 декабря|15 → 16/);
+ assert.match(await approval.innerText(),/Потолок на весь тест\s*7\s500\s*₽/);
+ assert.match(await approval.innerText(),/Не раньше\s*07\.12\.2026, 12:00 МСК/);
+ assert.match(await approval.innerText(),/Когда остановить/);
+ assert.match(await approval.innerText(),/Как откатить/);
+ assert.equal((await page.evaluate(()=>window.goalsMock.reqs)).filter(r=>r.action==='approve').length,0);
+ await approval.getByRole('button',{name:'Отмена',exact:true}).click();
+ await green.getByRole('button',{name:'Открыть для подтверждения'}).click();
+ await approval.getByRole('button',{name:'ОК, поставить в очередь',exact:true}).click();
+ await page.getByText('Эксперимент в очереди. Ничего не применено в WB.').waitFor();
+ assert.deepEqual((await page.evaluate(()=>window.goalsMock.reqs)).find(r=>r.action==='approve'),{action:'approve',proposal_id:'proposal-a',version:2});
+ assert.equal(await green.getByText('В очереди',{exact:true}).count(),1);
+ assert.doesNotMatch(await green.innerText(),/Выполнено|Применён в WB/);
  if(process.env.GOALS_SCREENSHOT)await page.screenshot({path:process.env.GOALS_SCREENSHOT,fullPage:true});
  await page.locator('#goalsShopFilter').selectOption('O2');
  assert.match(await page.locator('#goalsCount').innerText(),/1 из 2/);
@@ -78,5 +117,5 @@ try{
  await inject(guest,'denied');
  await guest.getByRole('heading',{name:'Нет доступа'}).waitFor();
  assert.equal(await guest.locator('#goalsWorkspace').isVisible(),false);
- console.log('Goals Chromium: 320px, navigation, create + manual article, history, daily reports, archive, access and error isolation PASS.');
+ console.log('Goals Chromium: 320px, navigation, create, exact-version GREEN FLOW queue approval, O2 read-only, history, reports, archive and auth isolation PASS.');
 }finally{await browser.close();}

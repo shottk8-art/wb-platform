@@ -20,9 +20,10 @@
   if(!stamp)return;
   add(root,'time','goals-meta',(isDay?dayFmt:dateFmt).format(stamp)).dateTime=value;
  };
- const form=$('Form'),article=$('Article'),objective=$('Objective'),dialog=$('ArchiveDialog');
+ const flow=window.GoalsWorkflow;
+ const form=$('Form'),article=$('Article'),objective=$('Objective'),dialog=$('ArchiveDialog'),decision=$('DecisionDialog');
  if(!form)return;
- let source=null,generation=0,busy=false,toArchive=null,lastUser=null,listFailed=false;
+ let source=null,generation=0,busy=false,toArchive=null,toDecide=null,lastUser=null,listFailed=false;
  function note(node,message='',error=false){set(node,message);node.dataset.error=String(error);}
  function formBusy(value){
   for(const field of form.querySelectorAll('fieldset,input,textarea,button'))field.disabled=value;
@@ -36,7 +37,10 @@
  function state(title,description,{login=false,retry=false}={}){
   $('Workspace').hidden=true;$('Access').hidden=false;source=null;
   $('List').replaceChildren();$('Reports').replaceChildren();$('Articles').replaceChildren();
-  if(dialog.open)dialog.close();toArchive=null;
+  toArchive=null;toDecide=null;
+  if(dialog.open)dialog.close();
+  if(decision?.open)decision.close();
+  $('DecisionDetails')?.replaceChildren();
   set($('AccessTitle'),title);set($('AccessText'),description);
   $('Login').hidden=!login;$('AccessRetry').hidden=!retry;
  }
@@ -66,7 +70,19 @@
    goals:data.goals.filter(g=>g&&typeof g.id==='string'&&shops.has(g.shop)&&knownStatus.has(g.status)),
    events:data.events.filter(e=>e&&typeof e.goal_id==='string'),
    reports:data.reports.filter(r=>r&&typeof r==='object'),
+   ...(flow?.normalize(data)||{}),
   };
+ }
+ function openDecision(action,p,goal){
+  if(!flow||!decision||busy||listFailed||decision.open||dialog.open||goal.shop!=='GREEN FLOW'||goal.status!=='active'||p.status!=='proposed')return;
+  if(action==='approve'&&!flow.approvalReady(p))return;
+  if(action!=='approve'&&action!=='reject')return;
+  if(!Number.isSafeInteger(p.version)||p.version<=0)return;
+  toDecide={action,id:p.id,version:p.version,goal:goal.id};
+  set($('DecisionHeading'),action==='approve'?'Согласовать этот эксперимент?':'Отклонить предложение?');
+  set($('DecisionOK'),action==='approve'?'ОК, поставить в очередь':'Отклонить предложение');
+  flow.modal($('DecisionDetails'),goal,p,action);
+  $('DecisionDetails').scrollTop=0;decision.returnValue='cancel';decision.showModal();
  }
  const selectedShop=()=>form.querySelector('input[name=shop]:checked')?.value||'GREEN FLOW';
  function articleOptions(){
@@ -82,6 +98,8 @@
  function renderGoals(){
   const root=$('List');
   const expanded=new Set([...root.querySelectorAll('details[open]')].map(n=>n.dataset.goalId));
+  const expandedFlow=new Set([...root.querySelectorAll('details[data-goal-flow]')]
+    .map(n=>(n.open?'':'collapsed:')+n.dataset.goalFlow));
   root.replaceChildren();
   if(!source)return;
   const filterShop=$('ShopFilter').value,filterStatus=$('StatusFilter').value;
@@ -101,6 +119,7 @@
    const intent=text(g.objective);
    add(card,'h3','',name||'Цель без названия');
    if(intent&&intent!==name)add(card,'p','',intent);
+   flow?.render(card,g,source,(action,proposal)=>openDecision(action,proposal,g),expandedFlow);
    const hist=source.events.filter(e=>e.goal_id===g.id).sort(newFirst);
    if(hist.length){
     const details=add(card,'details','goals-events');details.dataset.goalId=g.id;details.open=expanded.has(g.id);
@@ -181,18 +200,30 @@
    return;
   }
   const marker=generation;
-  working(true);note(notice,action==='create'?'Сохраняю цель…':'Переношу в архив…');
+  const proposalDecision=action==='approve'||action==='reject';
+  working(true);note(notice,action==='create'?'Сохраняю цель…':proposalDecision?'Записываю решение…':'Переношу в архив…');
   try{
    await request(action,payload);
    if(marker!==generation)return;
    if(action==='create'){article.value='';objective.value='';$('StatusFilter').value='active';$('ShopFilter').value='';}
    const ok=await refresh({submit:true});
-   if(!$('Workspace').hidden)note(notice,action==='create'?(ok?'Цель добавлена.':'Цель сохранена. Список пока не обновился.'):
+   if(!$('Workspace').hidden){
+    if(proposalDecision){
+     const p=source?.proposals?.find(p=>p.id===payload.proposal_id&&p.version===payload.version);
+     const job=p&&flow?.jobState(source,p);
+     const info=action==='approve'?
+      (ok&&p?.status==='approved'&&job==='queued'?'Эксперимент в очереди. Ничего не применено в WB.':
+       ok&&p?.status==='approved'?'Согласование записано; постановка в очередь не подтверждена.':'Не удалось проверить очередь. Обнови список.'):
+      (ok&&p?.status==='rejected'?'Предложение отклонено.':'Не удалось проверить решение. Обнови список.');
+     note(notice,info,!(ok&&((action==='approve'&&p?.status==='approved')||(action==='reject'&&p?.status==='rejected'))));
+    }else note(notice,action==='create'?(ok?'Цель добавлена.':'Цель сохранена. Список пока не обновился.'):
       (ok?'Цель перенесена в архив.':'Цель в архиве. Список пока не обновился.'));
+   }
   }catch(e){
    if(marker!==generation)return;
    if(e.status===401||e.status===403){await refresh();return;}
    if(e.indeterminate){listFailed=true;note(notice,'Не удалось подтвердить результат. Обнови список перед повтором.',true);}
+   else if(proposalDecision&&e.status===409){listFailed=true;note(notice,'Версия предложения изменилась. Обнови список и прочитай новый план.',true);}
    else note(notice,e.message,true);
   }finally{if(marker===generation)working(false);}
  }
@@ -208,6 +239,16 @@
  dialog.addEventListener('close',()=>{
   const id=toArchive;toArchive=null;
   if(dialog.returnValue==='archive'&&id)void mutate('archive',{goal_id:id},$('ListStatus'));
+ });
+ decision?.addEventListener('close',()=>{
+  const selected=toDecide;toDecide=null;
+  $('DecisionDetails').replaceChildren();
+  if(decision.returnValue!=='confirm'||!selected||busy||listFailed)return;
+  const g=source?.goals?.find(g=>g.id===selected.goal);
+  const p=source?.proposals?.find(p=>p.id===selected.id&&p.goal_id===selected.goal&&p.version===selected.version);
+  if(g?.shop!=='GREEN FLOW'||g.status!=='active'||p?.status!=='proposed')return;
+  if(selected.action==='approve'&&!flow.approvalReady(p))return;
+  void mutate(selected.action,{proposal_id:selected.id,version:selected.version},$('ListStatus'));
  });
  $('AccessRetry').onclick=$('Refresh').onclick=()=>void refresh();
  $('ShopFilter').onchange=$('StatusFilter').onchange=renderGoals;
