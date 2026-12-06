@@ -462,3 +462,97 @@ This pass writes only this surface brief and `CONTEXT.md` in the original projec
 root, preserving unrelated content and the existing `DESIGN.md`,
 `.impeccable/design.json`, `.impeccable/config.json` and tokens. It performs no
 further inspection, QA, redesign, commit or deployment.
+
+## Stock dashboard extension (6 December 2026)
+
+**Mode: Operate; presentation-only continuation of the incumbent Corbel light/dark.**
+Sources: [app.html](../../app.html), [stocks.css](../../assets/stocks.css),
+[stocks.js](../../assets/stocks.js) and the new
+[stock-dashboard.js](../../assets/stock-dashboard.js). The builder reports inspecting
+live [Corbel Dashboard](https://demo.codeandchill.store/corbel/#/dashboard) before
+implementation. This adds no visual world, global tokens, fonts or shell changes;
+the preceding operational rules and their historical evidence remain intact.
+
+### Snapshot-derived summary and interactions
+
+`WBStockDashboard.summarize` derives presentation from the exact current
+`inventory.logistics.locations` and warehouse metadata, without recalculating
+demand or forecasts. Monitoring counts use tracked, non-excluded product + warehouse
+positions. Four clickable KPIs show replenishment risk (`out + low`), available
+quantity, confirmed zero-stock positions and work positions, opening the existing
+cached list with `attention`, `all`, `out` and `work` respectively. Work counts include
+all existing assignments, including excluded, untracked or missing-stock positions.
+Any unknown monitored quantity makes its aggregate quantity unknown, shown as «—».
+
+The ring separates `out`, `low`, `ok` and `unknown`; missing quantity/forecast stays
+explicit, with gray unknown segments and «Нет прогноза», never fabricated zero,
+forecast days or green reassurance. Legend pointer/focus highlights the matching
+segment; legend buttons and arcs filter the same list. Warehouse stacks show the
+same status proportions, ordered by zero-stock/low-stock urgency, then known days.
+The first six expand to all warehouses. Pointer/focus opens a viewport-bounded
+tooltip with actual quantities, status counts and known nearest depletion only;
+clicking opens that warehouse's cached positions. Escape/leave/context changes
+dismiss transient state. No interaction adds API reads or provider refreshes.
+
+Four KPI columns become two at a 740px workspace; the chart pair stacks at 820px,
+and the ring/legend stack on the narrowest phones. Existing semantic theme colors,
+focus, native list/detail paths and reduced motion remain. Warehouse bars have one
+bounded reveal on changed data; hidden/inactive contexts cancel motion and tooltips.
+
+### Overview signal, context and cold-load recovery
+
+The compact WB stock signal in Overview uses the same snapshot and fetched/stale
+state, explicitly independent of the selected financial month/range. It is visible
+only with stock permission in an allowed WB-inclusive Overview, hidden for Ozon-only
+scope and other views. It opens deficit, unknown or all positions as appropriate.
+User/shop/source/permission resets clear old dashboard state and reject late reads;
+view/scope changes update visibility without adding requests or financial access.
+Warehouse rules, exclusions, draft revision protection, shared work/exports and
+stock-only grants retain the preceding contract. No backend, DB, API or Supabase
+implementation changes belong to this dashboard extension.
+
+A cold stock-read failure now shows «Не удалось проверить остатки WB» and an explicit
+«Повторить» action instead of remaining at «Проверяем». Retry enters the disabled
+loading state while in flight and uses the existing controller `load()` →
+`WBApi.cabinet('stocks')` read. It does not invoke `stocks_refresh` or change provider
+refresh policy. A failed later read keeps the last snapshot visibly qualified.
+
+### Dashboard evidence and reported checks
+
+Private evidence: [review directory](../../../private-stock-dashboard-20261206/review/)
+at `/Users/karlshott/Documents/wbplatform/private-stock-dashboard-20261206/review/`.
+The 12 original viewport captures cover widths 320, 390, 768, 1265, 1440 and 2560px
+and light/dark examples: `desktop-light.jpg`, `desktop-dark.jpg`, `mobile-light.jpg`,
+`mobile-dark.jpg`, `mobile-charts.jpg`, `overview-mobile.jpg`, `width-320.jpg`,
+`width-768.jpg`, `user-1265.jpg`, `width-2560.jpg`, `tooltip.jpg` and `unknown.jpg`.
+After the fix, `overview-mobile.jpg` was updated and `cold-error-mobile.jpg` (390px)
+and `cold-error-desktop.jpg` (1440px) were added. These use a synthetic fixture;
+they are viewport evidence, not live finance, full-page, physical-device or real
+multi-user proof. The documenter listed the files but did not reopen images or run QA.
+
+Reported passes: `tests/stock-dashboard.cjs` (pure counts and actual module
+visibility), `tests/stocks-ui.mjs` (both actual controllers' cold failure/retry
+recovery plus existing draft/work/race cases), `tests/private-shop-context.mjs`,
+`tests/client-entry.cjs`, `tests/section-access.cjs`, `tests/section-access-server.mjs`,
+`tests/reference-shell.cjs`, `tests/corbel-components.mjs`, `tests/corbel-motion.mjs`,
+`tests/corbel-select-lifecycle.mjs`, `tests/analysis-overview.mjs` and
+`tests/stock-logistics.mjs`, plus syntax, diffcheck and HTML unique-ID checks.
+The final handoff reconfirms both real-controller tests, syntax and diffcheck after
+the fix; none were rerun here. These reports do not widen the evidence limits above.
+
+The single [dashboard detector result](../../../private-stock-dashboard-20261206/detector.json)
+retains incumbent global-shell and 11px-font advisories; it is not a clean global
+verdict. No detector rerun or token/config correction was performed here.
+
+### Final review and publication status
+
+Hilbert's full review initially returned **FIX** for one P2: cold-load checking
+remained stuck. The builder fixed it. The final reviewer outcome supplied in the builder handoff
+is **RESOLVED** for that sole P2, **CLEAR within this one-fix scope**, disposition
+**SHIP**. This is not a global no-issues, whole-app, live-account or multi-user claim.
+Publication and verification are performed by the build thread after this documentation
+pass; delivery proof is recorded separately. The handed-off main baseline was `ae9fa27`, with
+concurrent operator/goals already preserved; no branch integration is performed here.
+This documentation pass writes only this brief and `CONTEXT.md`, preserving all
+prior content, DESIGN, sidecar, config, tokens and code; no memory writes, tests,
+detector runs, commit or deployment.

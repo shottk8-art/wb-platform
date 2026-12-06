@@ -29,7 +29,7 @@
 <script src="/assets/reference.js?v=20261118-access1" defer></script>
 <link rel="stylesheet" href="/assets/unit-economics.css?v=20261119-period2">
 <link rel="stylesheet" href="/assets/unit-calculator.css?v=20261204-calculator1">
-<link rel="stylesheet" href="/assets/stocks.css?v=20261206-logistics1">
+<link rel="stylesheet" href="/assets/stocks.css?v=20261206-stock-dash1">
 <link rel="stylesheet" href="/assets/date-range.css?v=20261119-period2">
 <link rel="stylesheet" href="/assets/ozon-ads.css?v=20261204-ozon-ads1">
 </head>
@@ -442,6 +442,8 @@
       </div></div>
     </section>
 
+    <section class="section app-view stock-overview-section" id="secStockOverview" data-view="overview" hidden><button type="button" class="stock-overview-notice" id="stockOverviewNotice" aria-controls="secStocks"><span class="stock-overview-mark"><svg class="icon" aria-hidden="true"><use href="#icon-store"/></svg></span><span class="stock-overview-copy"><strong id="stockOverviewTitle">Проверяем остатки WB</strong><span id="stockOverviewText">Показатели появятся после загрузки</span></span><span class="stock-overview-action"><span id="stockOverviewActionLabel">Остатки</span> <svg class="icon icon-sm" aria-hidden="true"><use href="#icon-chevron"/></svg></span></button></section>
+
     <section class="section app-view" id="secKpis" data-view="overview">
       <div class="kpi-row" id="kpiRow"></div>
       <div class="profit-notice" id="profitNotice" role="status" aria-live="polite" aria-atomic="true" hidden>
@@ -664,9 +666,18 @@
       <p class="stock-warning" id="stockWarning" hidden></p>
       <p class="stock-action-status" id="stockActionStatus" role="status" aria-live="polite"></p>
       <div id="stockResults" hidden>
-        <dl class="stock-summary"><div class="stock-stat stock-stat--primary"><dt>Доступно к заказу</dt><dd id="stockTotal">—</dd><dd class="stock-stat-caption">На отслеживаемых складах, шт.</dd></div><div class="stock-stat"><dt>Пора пополнить</dt><dd id="stockLow">—</dd><dd class="stock-stat-caption">Низкий запас и отсутствие</dd></div><div class="stock-stat"><dt>Нет в наличии</dt><dd id="stockOut">—</dd><dd class="stock-stat-caption">Позиций «товар + склад»</dd></div><div class="stock-stat"><dt>Склады</dt><dd id="stockWarehouses">—</dd><dd class="stock-stat-caption">Выбрано для отслеживания</dd></div></dl>
+        <div class="stock-dashboard-kpis" aria-label="Главные показатели остатков">
+          <button class="stock-metric stock-metric--risk" type="button" id="stockRiskCard" data-stock-kpi="attention" aria-controls="stockRows"><span class="stock-metric-label">Нужно пополнить <span class="stock-signal" id="stockRiskState">Проверяем</span></span><strong class="stock-metric-value" id="stockLow">—</strong><span class="stock-metric-caption" id="stockRiskCaption">По отслеживаемым складам</span><span class="stock-metric-action">Показать дефицит <svg class="icon icon-sm" aria-hidden="true"><use href="#icon-chevron"/></svg></span></button>
+          <button class="stock-metric" type="button" data-stock-kpi="all" aria-controls="stockRows"><span class="stock-metric-label">Доступно к заказу</span><strong class="stock-metric-value"><span id="stockTotal">—</span><small>шт.</small></strong><span class="stock-metric-caption">На отслеживаемых складах</span><span class="stock-metric-action">Все товары <svg class="icon icon-sm" aria-hidden="true"><use href="#icon-chevron"/></svg></span></button>
+          <button class="stock-metric" type="button" data-stock-kpi="out" aria-controls="stockRows"><span class="stock-metric-label">Нет в наличии</span><strong class="stock-metric-value" id="stockOut">—</strong><span class="stock-metric-caption" id="stockZeroCaption">Позиции с нулевым остатком</span><span class="stock-metric-action">Проверить товары <svg class="icon icon-sm" aria-hidden="true"><use href="#icon-chevron"/></svg></span></button>
+          <button class="stock-metric" type="button" data-stock-kpi="work" aria-controls="stockRows"><span class="stock-metric-label">Поставки в работе</span><strong class="stock-metric-value" id="stockInWork">—</strong><span class="stock-metric-caption">Позиции, которые уже готовят</span><span class="stock-metric-action">Открыть список <svg class="icon icon-sm" aria-hidden="true"><use href="#icon-chevron"/></svg></span></button>
+        </div>
+        <div class="stock-visual-grid" id="stockVisuals">
+          <div class="card stock-health-card"><div class="stock-graph-head"><div><h2>Состояние запасов</h2><p id="stockHealthCaption">На отслеживаемых складах</p></div><button type="button" class="shell-icon-button" id="stockChartHelp" aria-label="Как считаются показатели остатков"><svg class="icon" aria-hidden="true"><use href="#icon-help"/></svg></button></div><div class="stock-health-body"><div class="stock-ring" id="stockHealthRing"><svg viewBox="0 0 180 180" aria-hidden="true"><circle class="stock-ring-track" cx="90" cy="90" r="70"/><g id="stockRingSegments"></g></svg><div class="stock-ring-center"><strong id="stockRingValue">—</strong><span id="stockRingLabel">позиций</span></div></div><div class="stock-health-legend" id="stockHealthLegend" role="group" aria-label="Фильтр по состоянию запасов"></div></div><p class="stock-graph-note" id="stockForecastNotice"></p></div>
+          <div class="card stock-warehouse-card"><div class="stock-graph-head"><div><h2>Запасы по складам <span id="stockWarehouses">—</span></h2><p>Где товары заканчиваются и уже закончились</p></div></div><div class="stock-warehouse-chart" id="stockWarehouseChart" role="group" aria-label="Состояние товаров на каждом складе"></div><div class="stock-graph-foot"><span id="stockWarehouseChartCaption"></span><button type="button" class="stock-text-action" id="stockChartExpand" aria-expanded="false" hidden>Все склады</button></div></div>
+        </div>
         <div class="stock-workspace">
-          <div class="card stock-table-card"><div class="stock-table-tools"><h2>Товары и склады <span id="stockShowing"></span></h2><button class="ghost small" id="stockExport" type="button">Список поставки</button><div class="stock-filters"><label class="stock-search"><svg class="icon icon-sm" aria-hidden="true"><use href="#icon-search"/></svg><input id="stockSearch" type="search" placeholder="Название или артикул" aria-label="Поиск по остаткам"></label><select id="stockWarehouse" aria-label="Склад остатков"><option value="all">Отслеживаемые склады</option></select><select id="stockSort" aria-label="Сортировка остатков"><option value="priority">Пополнение</option><option value="quantity">По остатку</option><option value="name">По названию</option></select></div></div>
+          <div class="card stock-table-card"><div class="stock-table-tools"><h2 id="stockListHeading" tabindex="-1">Товары и склады <span id="stockShowing"></span></h2><button class="ghost small" id="stockExport" type="button">Список поставки</button><div class="stock-filters"><label class="stock-search"><svg class="icon icon-sm" aria-hidden="true"><use href="#icon-search"/></svg><input id="stockSearch" type="search" placeholder="Название или артикул" aria-label="Поиск по остаткам"></label><select id="stockWarehouse" aria-label="Склад остатков"><option value="all">Отслеживаемые склады</option></select><select id="stockSort" aria-label="Сортировка остатков"><option value="priority">Пополнение</option><option value="quantity">По остатку</option><option value="name">По названию</option></select></div></div>
             <div class="stock-segments" id="stockSegments" role="group" aria-label="Статус запаса"><button type="button" data-stock-segment="all" aria-pressed="true">Все <span id="stockCountAll"></span></button><button type="button" data-stock-segment="attention" aria-pressed="false">Пора пополнить <span id="stockCountAttention"></span></button><button type="button" data-stock-segment="work" aria-pressed="false">В работе <span id="stockCountWork"></span></button><button type="button" data-stock-segment="excluded" aria-pressed="false">Исключённые <span id="stockCountExcluded"></span></button><button type="button" data-stock-segment="out" aria-pressed="false">Нет в наличии <span id="stockCountOut"></span></button><button type="button" data-stock-segment="unknown" aria-pressed="false">Нет прогноза <span id="stockCountUnknown"></span></button></div>
             <div class="stock-table-scroll"><table class="stock-table"><caption class="sr-only">Выберите товар и склад, чтобы подготовить поставку</caption><thead><tr><th scope="col">Товар</th><th scope="col">Доступно, шт.</th><th scope="col">Заказов в день</th><th scope="col">Запас, дней</th><th scope="col">Статус</th></tr></thead><tbody id="stockRows"></tbody></table></div><p class="stock-count" id="stockCount"></p>
           </div>
@@ -675,7 +686,7 @@
       </div>
       <details class="stock-settings card" id="stockSettings"><summary>Склады и сроки подготовки поставки</summary><div><p>Выберите склады, на которые поставляете товары. Срок предупреждения задаёт менеджер: столько дней нужно на сборку и доставку.</p><div class="stock-rules-tools"><input type="search" id="stockWarehouseSearch" placeholder="Найти склад" aria-label="Поиск склада для отслеживания"><button type="button" class="ghost small" id="stockSelectAll">Выбрать все</button><button type="button" class="ghost small" id="stockSelectNone">Снять выбор</button></div><form id="stockSettingsForm"><label>Общий срок, дней<input type="number" id="stockAlertDays" min="1" max="180" step="1" required value="14"></label><label>Целевой запас, дней<input type="number" id="stockTargetDays" min="1" max="365" step="1" required value="30"></label><p class="stock-caption stock-rule-hint">Для каждого склада ниже можно установить свой срок. Новые склады появятся здесь после обновления данных.</p><div id="stockWarehouseRules" class="stock-warehouse-rules"></div><button type="submit" class="primary small" id="stockSaveSettings" disabled>Сохранить настройки</button><button type="button" class="ghost small" id="stockResetSettings" hidden>Отменить изменения</button><p class="stock-status" id="stockSettingsStatus" role="status" aria-live="polite"></p></form></div></details>
       <details class="stock-settings card" id="stockViewerSettings" hidden><summary>Доступ для логистов</summary><div><p>Сотрудник увидит остатки этого магазина, сможет выбирать склады, менять сроки и готовить поставки. Финансы по этому доступу не открываются.</p><form id="stockViewerForm" class="stock-viewer-form"><label>Ник в Telegram<input id="stockViewerUsername" placeholder="@username" autocomplete="off" required minlength="5" maxlength="33"></label><button class="primary small" id="stockAddViewer" type="submit">Добавить логиста</button></form><p id="stockViewerStatus" class="stock-caption" role="status"></p><ul id="stockViewers" class="stock-viewers"></ul></div></details>
-      <details class="stock-settings card"><summary>Как рассчитывается запас и работают уведомления</summary><div><p class="stock-caption" id="stockDemandPeriod"></p><p>Остаток и срок рассчитываются отдельно для каждого склада. Средний спрос — неотменённые заказы товара с этого склада за 28 полных дней / 28. Запас в днях — доступный остаток / средний спрос. К поставке рекомендуем количество до заданного целевого запаса.</p><p>Спрос WB связывается со складом по однозначному названию, FBS — по ID склада. Если ключ не позволяет получить заказы или источник неполный, срок и рекомендация остаются неизвестными. Общий спрос магазина не подставляется вместо спроса склада. Заказы — оперативные данные WB; прогноз не учитывает сезонность и может занижать спрос при прошлых обнулениях.</p><p>Позиции с нулевым остатком и низким запасом подсвечиваются в списке и в колокольчике у сотрудников с доступом. «В работе» сохраняет ответственного и количество, но не скрывает дефицит. Поставка не создаётся в WB автоматически. Товары в пути к покупателям и обратно не увеличивают доступный запас.</p><p>Данные обновляются раз в сутки. Новые склады сначала проверьте в настройках. Товары, которые больше не продаёте, можно исключить в карточке. Настройки и список работы общие для сотрудников этого магазина.</p></div></details>
+      <details class="stock-settings card" id="stockCalculationHelp"><summary>Как рассчитывается запас и работают уведомления</summary><div><p class="stock-caption" id="stockDemandPeriod"></p><p>Остаток и срок рассчитываются отдельно для каждого склада. Средний спрос — неотменённые заказы товара с этого склада за 28 полных дней / 28. Запас в днях — доступный остаток / средний спрос. К поставке рекомендуем количество до заданного целевого запаса.</p><p>Спрос WB связывается со складом по однозначному названию, FBS — по ID склада. Если ключ не позволяет получить заказы или источник неполный, срок и рекомендация остаются неизвестными. Общий спрос магазина не подставляется вместо спроса склада. Заказы — оперативные данные WB; прогноз не учитывает сезонность и может занижать спрос при прошлых обнулениях.</p><p>Позиции с нулевым остатком и низким запасом подсвечиваются в списке и в колокольчике у сотрудников с доступом. «В работе» сохраняет ответственного и количество, но не скрывает дефицит. Поставка не создаётся в WB автоматически. Товары в пути к покупателям и обратно не увеличивают доступный запас.</p><p>Данные обновляются раз в сутки. Новые склады сначала проверьте в настройках. Товары, которые больше не продаёте, можно исключить в карточке. Настройки и список работы общие для сотрудников этого магазина.</p></div></details>
     </section>
 
     <section class="section app-view" id="secCosts" data-view="costs">
@@ -736,7 +747,8 @@
 <script src="/assets/wb-api.js?v=20261206-logistics1"></script>
 <script src="/assets/wb-operator.js?v=20261206-guard-ui1"></script>
 <script src="/assets/wb-api-cabinet.js?v=20261113-media2"></script>
-<script src="/assets/stocks.js?v=20261206-logistics2"></script>
+<script src="/assets/stock-dashboard.js?v=20261206-stock-dash1"></script>
+<script src="/assets/stocks.js?v=20261206-stock-dash1"></script>
 <script src="/assets/promo-navigation.js?v=20261118-access1"></script>
 <script>
 (function () {
@@ -827,7 +839,7 @@
     activeView = view;
     window.WBOzonAds?.setContext({shopId:shop?.id,shopName:shop?.name,active:view==='reports'&&reportMarketplace==='ozon'&&sectionAllowed('reports')});
     window.WBDaily?.setContext({userId:session?.user?.id,shopId:shop?.id,active:view==='daily'});
-    window.WBStock?.setContext({userId:session?.user?.id,shopId:shop?.id,owner:isOwner(),active:view==='stocks'});
+    window.WBStock?.setContext({userId:session?.user?.id,shopId:shop?.id,owner:isOwner(),overview:view==='overview'&&overviewScope!=='ozon'&&sectionAllowed('overview'),active:view==='stocks'});
     document.getElementById('emptyShopNotice').hidden = !!shop || (view === 'account' || view === 'noaccess');
     const meta = VIEW_META[view];
     document.querySelectorAll(".app-view").forEach((section) => {
@@ -954,6 +966,7 @@
   }
 
   function updateScopeButtons() {
+    window.WBStock?.setOverview(activeView==='overview'&&overviewScope!=='ozon'&&sectionAllowed('overview'));
     document.querySelectorAll("#overviewScope [data-scope]").forEach((button) => {
       const active = button.dataset.scope === overviewScope;
       button.classList.toggle("active", active);
@@ -991,7 +1004,7 @@
   function updateShareBox() {
     if (!shop) {
       window.WBDaily?.setContext({userId:session?.user?.id,shopId:shop?.id,active:activeView==='daily'});
-    window.WBStock?.setContext({userId:session?.user?.id,shopId:shop?.id,owner:isOwner(),active:activeView==='stocks'});
+    window.WBStock?.setContext({userId:session?.user?.id,shopId:shop?.id,owner:isOwner(),overview:activeView==='overview'&&overviewScope!=='ozon'&&sectionAllowed('overview'),active:activeView==='stocks'});
 
       document.getElementById('marketplaceBadge').textContent = 'WB · Ozon';
       window.WBShell?.setProfile(session.user, false);
@@ -1037,7 +1050,7 @@
     window.WBShopName?.setContext({shop,userId:session.user.id});
     window.WBShell?.setProfile(session.user, owner);
     window.WBDaily?.setContext({userId:session?.user?.id,shopId:shop?.id,active:activeView==='daily'});
-    window.WBStock?.setContext({userId:session?.user?.id,shopId:shop?.id,owner:isOwner(),active:activeView==='stocks'});
+    window.WBStock?.setContext({userId:session?.user?.id,shopId:shop?.id,owner:isOwner(),overview:activeView==='overview'&&overviewScope!=='ozon'&&sectionAllowed('overview'),active:activeView==='stocks'});
     updateOverviewSource();
     document.getElementById("deleteShopBtn").hidden = !owner;
     document.getElementById("shareToggle").disabled = !owner;

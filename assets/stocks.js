@@ -7,6 +7,8 @@
  const days=p=>p.days_left==null?'—':p.days_left===0?'0 дн.':p.days_left<1?'< 1 дня':number(p.days_left,1)+' дн.';
  const statusNames={ok:'В наличии',low:'Пора пополнить',out:'Нет в наличии',unknown:'Нет прогноза'};
  const allowed=(user,shop)=>(window.WBAccess?window.WBAccess.allowed(user,'stocks'):user==='bbb002c4-cd7a-490d-b9c0-72aed5424261')&&typeof shop==='string'&&/^[0-9a-f-]{36}$/i.test(shop);
+ const dashboard=window.WBStockDashboard?.create({onFilter:openList,onRetry:()=>load(),onHelp:()=>{const panel=el('stockCalculationHelp');panel.open=true;panel.querySelector('summary').focus();panel.scrollIntoView({behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'start'});}});
+ let listFocusPending=false;
  let context=null,active=false,epoch=0,data=null,busy=false,saving=false,selected=null,segment='attention',timer=null,subscribed=false,dirty=false,viewerLoaded=false,animation=null,draftRevision=null;
  const enabled=()=>allowed(context?.userId,context?.shopId);
  const canRead=()=>enabled()&&window.WBApi?.shopId===context.shopId&&window.WBApi.connected;
@@ -30,7 +32,7 @@
   el('stockAddViewer').disabled=disabled;el('stockViewerUsername').disabled=disabled;
  }
  function reset(){
-  clearTimeout(timer);animation?.cancel();data=null;busy=false;saving=false;selected=null;dirty=false;draftRevision=null;viewerLoaded=false;segment='attention';
+  dashboard?.reset();listFocusPending=false;clearTimeout(timer);animation?.cancel();data=null;busy=false;saving=false;selected=null;dirty=false;draftRevision=null;viewerLoaded=false;segment='attention';
   for(const id of ['stockRows','stockLocations','stockWarehouseRules','stockNotificationList','stockViewers'])el(id).replaceChildren();
   for(const id of ['stockActionStatus','stockSettingsStatus','stockViewerStatus','stockDemandPeriod','stockWorkStatus'])el(id).textContent='';
   for(const id of ['stockTotal','stockLow','stockOut','stockWarehouses'])el(id).textContent='—';
@@ -70,7 +72,7 @@
   el('stockShowing').textContent=number(list.length);el('stockCount').textContent=`${number(list.length)} позиций «товар + склад»`;
   const counts={All:rows().filter(tracked).length,Attention:rows().filter(attention).length,Out:rows().filter(p=>tracked(p)&&p.status==='out').length,Unknown:rows().filter(p=>tracked(p)&&p.status==='unknown').length,Excluded:rows().filter(p=>p.excluded).length,Work:rows().filter(p=>p.work).length};
   for(const [k,v] of Object.entries(counts))el('stockCount'+k).textContent=number(v);
-  for(const b of el('stockSegments').querySelectorAll('button'))b.setAttribute('aria-pressed',String(b.dataset.stockSegment===segment));detail();controls();
+  for(const b of el('stockSegments').querySelectorAll('button'))b.setAttribute('aria-pressed',String(b.dataset.stockSegment===segment));detail();dashboard?.setSelection({segment,warehouse:el('stockWarehouse').value});controls();
  }
  function drawRules(){
   el('stockWarehouseRules').innerHTML=(logistics()?.warehouses||[]).map(w=>`<div class="stock-warehouse-rule" data-stock-warehouse="${safe(w.id)}"><label class="stock-rule-check"><input type="checkbox" data-rule="tracked" ${w.tracked?'checked':''}><span><strong>${safe(w.name)}</strong><small>${w.kind==='seller'?'FBS · склад продавца':'FBO · склад WB'}</small></span></label><label>Предупредить за, дн.<input data-rule="alert_days" type="number" min="1" max="180" required value="${w.alert_days}"></label><label>Запас до, дн.<input data-rule="target_days" type="number" min="1" max="365" required value="${w.target_days}"></label></div>`).join('');
@@ -86,13 +88,13 @@
    table();
   }else status(result.status==='not_connected'?'Для остатков нужно подключение API WB. Обратитесь к владельцу магазина.':'Собираем остатки и спрос по складам. Можно закрыть страницу — загрузка продолжится на сервере.');
   el('stockWarning').hidden=!(result.error||result.stale&&l);el('stockWarning').textContent=result.error||'Снимок остатков устарел. До завершения обновления показаны ранее полученные данные.';
-  drawNotifications();controls();
+  drawNotifications();dashboard?.render(result);controls();
  }
  function schedule(){clearTimeout(timer);if(canRead()&&!document.hidden)timer=setTimeout(()=>load(),data?.status==='loading'?30000:300000);}
  async function load(refresh=false,resetRules=false){
-  if(!canRead()||busy||saving)return;const ticket=epoch;busy=true;controls();if(!inv())status('Загружаем остатки…');
+  if(!canRead()||busy||saving)return;const ticket=epoch;busy=true;controls();if(!inv()){status('Загружаем остатки…');dashboard?.loading();}
   try{const result=await window.WBApi.cabinet(refresh?'stocks_refresh':'stocks');if(ticket!==epoch)return;if(resetRules)dirty=false;render(result);}
-  catch(e){if(ticket===epoch){status(e.message||'Не удалось загрузить остатки. Попробуйте ещё раз.',true);if(inv()){el('stockWarning').hidden=false;el('stockWarning').textContent='Показан последний полученный снимок: '+date(data.fetched_at);}drawNotifications();}}
+  catch(e){if(ticket===epoch){status(e.message||'Не удалось загрузить остатки. Попробуйте ещё раз.',true);if(inv()){el('stockWarning').hidden=false;el('stockWarning').textContent='Показан последний полученный снимок: '+date(data.fetched_at);dashboard?.render({...data,readFailed:true});}else dashboard?.render({status:'error'});drawNotifications();}}
   finally{if(ticket===epoch){busy=false;controls();schedule();}}
  }
  async function mutate(action,payload,message){
@@ -101,13 +103,15 @@
   catch(e){if(ticket===epoch)el('stockActionStatus').textContent=e.message||'Не удалось сохранить. Повторите попытку.';return false;}
   finally{if(ticket===epoch){saving=false;controls();schedule();}}
  }
+ function focusList(){if(active&&listFocusPending){listFocusPending=false;el('stockListHeading').focus({preventScroll:true});el('stockListHeading').scrollIntoView({behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'start'});}}
+ function openList(next){if(!enabled()||!logistics())return;segment=next.segment||'all';el('stockSearch').value='';el('stockWarehouse').value=next.warehouse||'all';listFocusPending=true;closeNotifications();document.dispatchEvent(new CustomEvent('wb-open-stocks'));table();requestAnimationFrame(focusList);}
  function focusDetail(){if(active&&selected&&el('secStocks').getBoundingClientRect().width<1080){el('stockDetail').focus({preventScroll:true});el('stockDetail').scrollIntoView({behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'start'});}}
  function sourceChanged(){if(!enabled())return;epoch++;reset();if(canRead())load();else{status('Подключение WB недоступно. Обратитесь к владельцу магазина.');controls();}}
  function setContext(next){
   if(!subscribed){window.WBApi?.subscribe(sourceChanged);subscribed=true;}
   const permissionAllowed=allowed(next.userId,next.shopId),changed=context?.shopId!==next.shopId||context?.userId!==next.userId||context?.permissionAllowed!==permissionAllowed;
   context={...next,permissionAllowed};active=next.active===true&&enabled();if(changed){epoch++;reset();}
-  el('stocksLink').hidden=el('stockBell').hidden=el('secStocks').hidden=!enabled();el('stockViewerSettings').hidden=!enabled()||next.owner!==true;
+  el('stocksLink').hidden=el('stockBell').hidden=el('secStocks').hidden=!enabled();el('stockViewerSettings').hidden=!enabled()||next.owner!==true;dashboard?.setContext({enabled:enabled(),active,overview:next.overview===true});if(active&&listFocusPending)requestAnimationFrame(focusList);
   if(!enabled()){clearTimeout(timer);return;}if(changed){if(canRead())load();else status('Проверяем подключение WB…');}controls();
  }
  el('stockConfigure').addEventListener('click',()=>{el('stockSettings').open=true;el('stockSettings').querySelector('summary').focus();el('stockSettings').scrollIntoView({behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'start'});});
@@ -152,5 +156,5 @@
  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!el('stockNotifications').hidden){e.preventDefault();closeNotifications(true);}});
  document.addEventListener('pointerdown',e=>{if(!el('stockNotifications').hidden&&!el('stockNotifications').contains(e.target)&&!el('stockBell').contains(e.target))closeNotifications();});
  document.addEventListener('visibilitychange',()=>{clearTimeout(timer);animation?.cancel();if(!document.hidden&&canRead())load();else closeNotifications();});
- window.addEventListener('resize',()=>closeNotifications());window.WBStock={allowed,setContext};
+ window.addEventListener('resize',()=>closeNotifications());window.WBStock={allowed,setContext,setOverview:on=>{if(context){context.overview=on===true;dashboard?.setContext({enabled:enabled(),active,overview:context.overview});}}};
 })();
