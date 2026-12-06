@@ -65,11 +65,13 @@ try{
  assert.match(await green.innerText(),/Подтверждён CPC|Нет доказуемого среза/);
  assert.match(await green.innerText(),/Экономика\s*Нет данных/);
  const o2=page.locator('article').filter({has:page.getByRole('heading',{name:'Новая цель O2'})});
- assert.equal(await o2.getByRole('button',{name:'Открыть для подтверждения'}).count(),0);
+ assert.equal(await o2.getByRole('button',{name:'ОК, согласовать тест'}).count(),0);
  assert.match(await o2.innerText(),/O2 остаётся на чтении/);
- assert.equal(await green.getByRole('button',{name:'Открыть для подтверждения'}).count(),1);
+ assert.equal(await green.getByRole('button',{name:'ОК, согласовать тест'}).count(),1);
  assert.match(await green.innerText(),/Согласование недоступно/);
- await green.getByRole('button',{name:'Открыть для подтверждения'}).click();
+ assert.match(await green.innerText(),/Черновик — запуск недоступен/);
+ assert.match(await green.innerText(),/Готов к согласованию/);
+ await green.getByRole('button',{name:'ОК, согласовать тест'}).click();
  const approval=page.getByRole('dialog');
  assert.match(await approval.innerText(),/Версия 2/);
  assert.match(await approval.innerText(),/7–10 декабря|15 → 16/);
@@ -79,11 +81,30 @@ try{
  assert.match(await approval.innerText(),/Как откатить/);
  assert.equal((await page.evaluate(()=>window.goalsMock.reqs)).filter(r=>r.action==='approve').length,0);
  await approval.getByRole('button',{name:'Отмена',exact:true}).click();
- await green.getByRole('button',{name:'Открыть для подтверждения'}).click();
+ await green.getByRole('button',{name:'ОК, согласовать тест'}).click();
  await approval.getByRole('button',{name:'ОК, поставить в очередь',exact:true}).click();
  await page.getByText('Эксперимент в очереди. Ничего не применено в WB.').waitFor();
  assert.deepEqual((await page.evaluate(()=>window.goalsMock.reqs)).find(r=>r.action==='approve'),{action:'approve',proposal_id:'proposal-a',version:2});
- assert.equal(await green.getByText('В очереди',{exact:true}).count(),1);
+ assert.equal(await green.getByText('В очереди на запуск',{exact:true}).count(),1);
+ assert.match(await green.innerText(),/Запуск проверяется автоматически в согласованном окне/);
+ const draftStates=[
+  ['running',{},'Проверяется запуск'],
+  ['applied',{},'Нужна сверка с WB'],
+  ['applied',{initial:{status:'verified',checked_at:'2026-12-07T09:02:00Z',verified_after_kopecks:1600}},'В WB применено'],
+  ['rolling_back',{},'Откат проверяется'],
+  ['completed',{},'Нужна сверка с WB'],
+  ['completed',{rollback:{status:'verified',checked_at:'2026-12-10T15:01:00Z',verified_after_kopecks:1500}},'Тест завершён'],
+  ['blocked',{},'Заблокировано'],
+  ['uncertain',{},'Нужна сверка с WB']
+ ];
+ for(const [status,execution,label] of draftStates){
+  await page.evaluate(([status,execution])=>Object.assign(window.goalsMock.jobs[0],{status,execution}),[status,execution]);
+  await page.getByRole('button',{name:'Обновить',exact:true}).click();
+  await green.getByText(label,{exact:true}).waitFor();
+  assert.equal(await green.getByText('В WB применено',{exact:true}).count(),label==='В WB применено'?1:0);
+  assert.equal(await green.getByText('Тест завершён',{exact:true}).count(),label==='Тест завершён'?1:0);
+ }
+
  assert.doesNotMatch(await green.innerText(),/Выполнено|Применён в WB/);
  if(process.env.GOALS_SCREENSHOT)await page.screenshot({path:process.env.GOALS_SCREENSHOT,fullPage:true});
  await page.locator('#goalsShopFilter').selectOption('O2');

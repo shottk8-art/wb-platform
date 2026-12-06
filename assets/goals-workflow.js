@@ -2,7 +2,17 @@
  'use strict';
  const statuses={ready:'Данные есть',blocked:'Не хватает данных',pending:'Ожидает данных'};
  const branches={ads:'Реклама',competitors:'Карточки конкурентов',economics:'Экономика'};
- const labels={proposed:'Предложение',approved:'Согласовано',rejected:'Отклонено',superseded:'Заменено'};
+ const labels={draft:'Черновик — запуск недоступен',proposed:'Готов к согласованию',approved:'Согласовано',rejected:'Отклонено',superseded:'Заменено'};
+ const jobLabels={
+  queued:['В очереди на запуск','Запуск проверяется автоматически в согласованном окне. Применение в WB пока не подтверждено.','warn'],
+  running:['Проверяется запуск','Исполнитель обрабатывает запуск. Подтверждения применения в WB пока нет.','warn'],
+  applied:['В WB применено','Чтение настроек WB подтвердило изменение. Это не итог эксперимента.','good'],
+  rolling_back:['Откат проверяется','Исполнитель проверяет возврат настроек. Откат в WB пока не подтверждён.','warn'],
+  completed:['Тест завершён','Возврат настроек подтверждён чтением WB. Результаты теста смотри в анализе и сводках.','good'],
+  blocked:['Заблокировано','Проверки не позволили продолжить. Этот статус не подтверждает применение в WB.','warn'],
+  uncertain:['Нужна сверка с WB','Последний результат не подтверждён. Повторять изменение до сверки нельзя.','warn'],
+  cancelled:['Очередь отменена','Постановка в очередь отменена.','']
+ };
  const fields=[
   ['period','Период'],['change','Что изменится'],['guardrails','Ограничения'],
   ['metrics','Метрики'],['stop_rules','Когда остановить'],
@@ -97,12 +107,22 @@
   return {
    analyses:array(data?.analyses).filter(a=>asId(a?.goal_id)&&Object.hasOwn(branches,a?.branch)),
    proposals:array(data?.proposals).filter(p=>asId(p?.id)&&asId(p?.goal_id)&&Object.hasOwn(labels,p?.status)),
-   jobs:array(data?.jobs).filter(j=>asId(j?.proposal_id)&&asId(j?.goal_id)&&(j.status==='queued'||j.status==='cancelled')),
+   jobs:array(data?.jobs).filter(j=>asId(j?.proposal_id)&&asId(j?.goal_id)&&Object.hasOwn(jobLabels,j?.status)),
   };
  }
- function jobState(source,p) {
-  const jobs=array(source.jobs).filter(j=>j.proposal_id===p.id&&j.goal_id===p.goal_id);
-  return jobs.sort((a,b)=>String(b.created_at||'').localeCompare(String(a.created_at||'')))[0]?.status||null;
+ function currentJob(source,p) {
+  const jobs=array(source.jobs).filter(j=>j.proposal_id===p.id&&j.goal_id===p.goal_id&&Object.hasOwn(jobLabels,j.status));
+  return jobs.sort((a,b)=>String(b.updated_at||b.created_at||'').localeCompare(String(a.updated_at||a.created_at||'')))[0]||null;
+ }
+ function jobState(source,p) {return currentJob(source,p)?.status||null;}
+ function displayedJob(job){
+  if(job.status==='applied'&&job.execution?.initial?.status!=='verified'||job.status==='completed'&&job.execution?.rollback?.status!=='verified')return jobLabels.uncertain;
+  return jobLabels[job.status];
+ }
+ function verification(root,execution,label){
+  if(execution?.status!=='verified')return;
+  const line=[hardBoundary('checked_at',execution.checked_at),hardBoundary('verified_kopecks',execution.verified_after_kopecks)].filter(Boolean);
+  if(line.length)add(root,'p','goals-flow-note',label+': '+line.join(' · '));
  }
  function byTime(a,b){return String(b.created_at||'').localeCompare(String(a.created_at||''));}
  function render(root,goal,source,onDecision,expanded=new Set()) {
@@ -125,30 +145,35 @@
   }
   for(const p of proposals){
    const card=add(root,'details','goals-proposal');
-   const pending=p.status==='proposed';
+   const pending=p.status==='proposed', draft=p.status==='draft';
    card.dataset.goalFlow='proposal:'+p.id;
-   card.open=expanded.has(card.dataset.goalFlow)||(pending&&!expanded.has('collapsed:'+card.dataset.goalFlow));
+   card.open=expanded.has(card.dataset.goalFlow)||((pending||draft)&&!expanded.has('collapsed:'+card.dataset.goalFlow));
    const header=add(card,'summary','goals-proposal-header');
    const title=add(header,'span','goals-proposal-name');
    add(title,'span','goals-proposal-kicker','Эксперимент');
    add(title,'strong','',value(p.title)||'Предложение без названия');
-   const job=jobState(source,p);
-   const state=job==='queued'?'В очереди':job==='cancelled'?'Очередь отменена':
-      pending?(goal.shop==='O2'?'Только анализ':approvalReady(p)?'Нужно решение':'Пока не готово'):labels[p.status];
-   badge(header,state,pending?'warn':job==='queued'?'good':'');
+   const job=goal.shop==='GREEN FLOW'&&p.status==='approved'?currentJob(source,p):null;
+   const state=job?displayedJob(job):
+    [pending||draft?(goal.shop==='O2'?'Только анализ':goal.status==='active'&&approvalReady(p)?labels.proposed:labels.draft):
+       p.status==='approved'?'Согласовано · очередь не подтверждена':labels[p.status],null,pending||draft?'warn':''];
+   badge(header,state[0],state[2]);
    const inner=add(card,'div','goals-proposal-body');
    if(value(p.summary))add(inner,'p','',value(p.summary));
    facts(inner,p);
-   if(job==='queued')add(inner,'p','goals-flow-note','Согласованный план в очереди. Он не применён в WB.');
-   if(job==='cancelled')add(inner,'p','goals-flow-note','Постановка в очередь отменена.');
-   if(p.status==='approved'&&!job)add(inner,'p','goals-flow-note','Решение записано, постановка в очередь не подтверждена.');
+   if(job){
+    add(inner,'p','goals-flow-note',state[1]);
+    verification(inner,job.execution?.initial,'Сверка запуска WB');
+    verification(inner,job.execution?.rollback,'Сверка отката WB');
+   }
+   if(p.status==='approved'&&!job)add(inner,'p','goals-flow-note','Согласование записано. Запуск не подтверждён.');
+   if(draft&&goal.shop==='GREEN FLOW')add(inner,'p','goals-flow-note','Подтверждение появится, когда будут проверены условия и доступ к запуску.');
    if(!pending||goal.status!=='active')continue;
    if(goal.shop!=='GREEN FLOW'){
     add(inner,'p','goals-flow-note','O2 остаётся на чтении: из этой цели нельзя поставить изменения в очередь.');
     continue;
    }
    const controls=add(inner,'div','goals-proposal-buttons');
-   if(approvalReady(p))control(controls,'Открыть для подтверждения',true,()=>onDecision('approve',p));
+   if(approvalReady(p))control(controls,'ОК, согласовать тест',true,()=>onDecision('approve',p));
    else add(controls,'p','goals-flow-note',p.can_approve===true?
     'Согласование недоступно: не хватает условий, точного срока, лимита или области действий.':
     'Согласование недоступно: сервер пока не разрешил поставить этот план в очередь.');
@@ -163,7 +188,7 @@
   if(value(p.summary))add(root,'p','',value(p.summary));
   if(action==='approve')facts(root,p);
   add(root,'p','goals-flow-note',action==='approve'?
-   'ОК относится только к этой версии и её действиям. Он ставит план в очередь, но не означает применение в WB.':
+   'ОК относится только к этой версии и её действиям. План попадёт в очередь на автоматический запуск в указанном окне при выполнении проверок. Статус «В WB применено» появится только после сверки настроек с WB.':
    'Решение относится только к этой версии предложения.');
  }
  window.GoalsWorkflow={normalize,render,modal,approvalReady,jobState};
