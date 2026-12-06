@@ -37,6 +37,14 @@ export function campaignDebits(response:any,from:string,to:string) {
   return {version:1,status:'loading',date_from:from,date_to:to,undated,
     daily:{version:1,date_from:from,date_to:to},campaigns:[...campaigns.values()].sort((a,b)=>a.id-b.id),offset:0};
 }
+// Compact, campaign-level attribution only. Placement/SKU totals can overlap.
+function operatorMetrics(row:any) {
+  const {views,clicks,orders,sum_price}=row;
+  if(![views,clicks,orders].every(x=>Number.isSafeInteger(x)&&x>=0)
+     ||typeof sum_price!=='number'||!Number.isFinite(sum_price)||sum_price<0
+     ||sum_price>1e12||clicks>views)return null;
+  return {views,clicks,orders,order_value:rub(cents(sum_price))};
+}
 export function campaignStats(response:any,ids:number[],from:string,to:string) {
   if(!Array.isArray(response))throw new ApiError(502,'WB не вернул статистику продвижения');
   const seen=new Set<number>();const result:any[]=[];
@@ -61,7 +69,7 @@ export function campaignStats(response:any,ids:number[],from:string,to:string) {
         }
       }
       days.push({date,stats_total:day.sum==null?rub([...dailyNms.values()].reduce((n,p)=>n+cents(p.amount),0n)):rub(cents(day.sum)),
-        rounding_kopecks:count,nms:[...dailyNms.values()]});
+        rounding_kopecks:count,nms:[...dailyNms.values()],operator:operatorMetrics(day)});
     }
     result.push({id:c.advertId,stats_total:rub(cents(c.sum)),rounding_kopecks:leaves.size,nms:[...nms.values()],
       daily_stats:{version:1,date_from:from,date_to:to,days}});

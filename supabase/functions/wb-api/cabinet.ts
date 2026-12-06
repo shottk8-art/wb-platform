@@ -148,7 +148,14 @@ async function processCabinetSourceStrict(admin: any, job: any, wbFetch: any) {
       }
     }
     const source=summary.api_sources.article_ads;
-    if(source.offset===source.campaigns.length){source.status='downloaded';source.fetched_at=new Date().toISOString();pilot.stage='done';}
+    if(source.offset===source.campaigns.length){
+      source.status='downloaded';source.fetched_at=new Date().toISOString();
+      // Distinguish older snapshots from a v1 attempt (which may have null
+      // metrics for a legitimate omission). The daily evaluator still gates per day.
+      if(source.campaigns.every((c:any)=>c.daily_stats?.days.every((d:any)=>Object.hasOwn(d,'operator')) ?? !c.stats_total))
+        source.operator_version=1;
+      pilot.stage='done';
+    }
     await commit(admin,job,summary,pilot.stage==='done'?'complete':'loading',privateShop);
   } else if (pilot.stage === 'orders') {
     // Inventory demand uses this endpoint too. Coordinate its burst=1 slot

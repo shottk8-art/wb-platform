@@ -249,6 +249,22 @@
           </div>
           <p id="wbApiConnectionStatus" class="wb-api-status">API ещё не подключён к этому магазину</p>
           <p class="wb-api-message" id="wbApiMessage" role="status" aria-live="polite"></p>
+          <details id="wbOperator" hidden>
+            <summary><strong>Теневой режим рекламы WB</strong></summary>
+            <p>Только чтение и рекомендации. Этот режим не меняет кампании и не пополняет бюджет.</p>
+            <label><input type="checkbox" id="wbOperatorEnabled" style="width:auto;"> Автоматическая проверка магазина</label>
+            <label for="wbOperatorMargin">Целевая маржа, %</label>
+            <input id="wbOperatorMargin" type="number" min="0" max="50" step="0.1" value="10">
+            <label for="wbOperatorCampaigns">Кампании и исходная экономика (JSON)</label>
+            <textarea id="wbOperatorCampaigns" rows="8" spellcheck="false" style="width:100%;font-family:monospace;"></textarea>
+            <div class="wb-api-actions">
+              <button class="ghost" type="button" id="wbOperatorTemplate">Пример полей</button>
+              <button class="primary" type="button" id="wbOperatorSave">Сохранить</button>
+              <button class="ghost" type="button" id="wbOperatorRun">Проверить срез</button>
+            </div>
+            <p role="status" aria-live="polite" id="wbOperatorStatus"></p>
+            <div id="wbOperatorResults"></div>
+          </details>
         </div>
       </div></div>
     </section>
@@ -713,7 +729,8 @@
 <script src="/assets/dashboard.js?v=20261204-payout1"></script>
 <script src="/assets/period-range.js?v=20261204-payout1"></script>
 <script src="/assets/analysis.js?v=20261012-api-ai1"></script>
-<script src="/assets/wb-api.js?v=20261022-rename1"></script>
+<script src="/assets/wb-api.js?v=20261206-operator"></script>
+<script src="/assets/wb-operator.js?v=20261206-operator"></script>
 <script src="/assets/wb-api-cabinet.js?v=20261113-media2"></script>
 <script src="/assets/stocks.js?v=20261118-access1"></script>
 <script src="/assets/promo-navigation.js?v=20261118-access1"></script>

@@ -2,6 +2,7 @@ import {readOzonDaily,readOzonUnit,readOzonMonths} from './ozon.ts';
 import { createClient } from "jsr:@supabase/supabase-js@2";
 import { ApiError, upstreamError, validateKey, validatePeriod, validateShopId } from "./core.ts";
 import { authorizeShop } from './access.ts';
+import { operatorAction } from './operator.ts';
 import {requireSections,actionSections} from './sections.ts';
 import { processPage } from './process.ts';
 import { cabinetPeriod, processCabinetSource, readCabinet, readCabinetTrend, readCabinetStatus, monthSettings } from './cabinet.ts';
@@ -127,7 +128,11 @@ Deno.serve(async (req) => {
     const shopId = validateShopId(body.shop_id);
     const admin = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, { auth: { persistSession: false } });
     if(typeof body.action==='string'&&body.action.startsWith('promocodes_'))return json(await promoAction(admin,auth.user.id,shopId,body));
-    await authorizeShop(admin,shopId,auth.user.id,body.action);
+    const shop = await authorizeShop(admin,shopId,auth.user.id,body.action);
+    if(['operator_status','operator_config','operator_run','operator_review','operator_history'].includes(body.action)){
+      await requireSections(admin,auth.user.id,['settings']);
+      return json(await operatorAction(admin,shop,auth.user.id,body));
+    }
     if(['stocks','stocks_refresh','stocks_settings','stocks_tracking'].includes(body.action))return json(await stocksAction(admin,auth.user.id,shopId,body));
     await requireSections(admin,auth.user.id,actionSections(body.action));
     if(['daily','daily_start','unit','ozon_months'].includes(body.action)) {
