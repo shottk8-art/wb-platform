@@ -6,8 +6,8 @@
  function state(p){return p.quantity==null?'unknown':p.quantity===0?'out':STATES.includes(p.status)?p.status:'unknown';}
  function summarize(logistics){
   if(!logistics||!Array.isArray(logistics.locations))return null;
-  const all=logistics.locations,tracked=all.filter(p=>p.tracked&&!p.excluded),counts={out:0,low:0,ok:0,unknown:0},groups=new Map();
-  for(const w of logistics.warehouses||[])if(w.tracked)groups.set(w.id,{id:w.id,name:w.name,kind:w.kind,counts:{out:0,low:0,ok:0,unknown:0},total:0,quantity:0,days:null});
+  const all=logistics.locations,tracked=all.filter(p=>p.tracked&&!p.excluded&&!p.missing),counts={out:0,low:0,ok:0,unknown:0},groups=new Map();
+  for(const w of logistics.warehouses||[])if(w.tracked&&!w.missing)groups.set(w.id,{id:w.id,name:w.name,kind:w.kind,counts:{out:0,low:0,ok:0,unknown:0},total:0,quantity:0,days:null});
   for(const p of tracked){const s=state(p);counts[s]++;
    if(!groups.has(p.id))groups.set(p.id,{id:p.id,name:p.warehouse||p.id,kind:p.kind,counts:{out:0,low:0,ok:0,unknown:0},total:0,quantity:0,days:null});
    const w=groups.get(p.id);w.counts[s]++;w.total++;w.quantity=w.quantity==null||p.quantity==null?null:w.quantity+p.quantity;
@@ -16,7 +16,7 @@
   const warehouses=[...groups.values()].map(w=>({...w,attention:w.counts.out+w.counts.low})).sort((a,b)=>b.counts.out-a.counts.out||b.counts.low-a.counts.low||(a.days??Infinity)-(b.days??Infinity)||a.name.localeCompare(b.name,'ru'));
   return {counts,total:tracked.length,products:new Set(tracked.map(p=>p.nm_id)).size,attention:counts.out+counts.low,
    riskWarehouses:warehouses.filter(w=>w.attention).length,zeroWarehouses:warehouses.filter(w=>w.counts.out).length,
-   quantity:tracked.some(p=>p.quantity==null)?null:tracked.reduce((n,p)=>n+p.quantity,0),work:all.filter(p=>p.work).length,warehouses,
+   quantity:tracked.some(p=>p.quantity==null)?null:tracked.reduce((n,p)=>n+p.quantity,0),warehouses,
    tone:counts.out?'out':counts.low?'low':counts.unknown?'unknown':tracked.length?'ok':'empty'};
  }
  if(typeof module==='object'&&module.exports)module.exports={summarize,state,STATES};
@@ -76,7 +76,7 @@
      el('stockRiskState').textContent=model.tone==='out'?'Есть обнуления':model.tone==='low'?'Пора пополнить':model.tone==='unknown'?'Нужна проверка':model.tone==='ok'?'Без дефицита':'Нет данных';
      el('stockRiskCaption').textContent=model.attention?`${num(model.counts.out)} закончились · ${num(model.counts.low)} заканчиваются`:(model.counts.unknown?'Есть позиции без прогноза':'На отслеживаемых складах');
      el('stockZeroCaption').textContent=`На ${num(model.zeroWarehouses)} складах · позиции с нулевым остатком`;
-     for(const [id,value] of [['stockLow',model.attention],['stockTotal',model.quantity],['stockOut',model.counts.out],['stockInWork',model.work],['stockWarehouses',model.warehouses.length]])el(id).textContent=num(value);
+     for(const [id,value] of [['stockLow',model.attention],['stockTotal',model.quantity],['stockOut',model.counts.out],['stockUnknown',model.counts.unknown],['stockWarehouses',model.warehouses.length]])el(id).textContent=num(value);
      drawRing();drawWarehouses();
     }
     setSelection(selection);animate();
@@ -84,7 +84,7 @@
    overview();
   }
   function setSelection(next){selection=next;for(const button of doc.querySelectorAll('[data-stock-kpi]'))button.setAttribute('aria-pressed',String(button.dataset.stockKpi===next.segment&&next.warehouse==='all'));for(const b of el('stockHealthLegend').children)b.setAttribute('aria-pressed',String(b.dataset.stockState===next.segment));for(const b of el('stockWarehouseChart').querySelectorAll('[data-stock-warehouse-chart]'))b.setAttribute('aria-pressed',String(b.dataset.stockWarehouseChart===next.warehouse));}
-  function reset(){stop();hideTip();result=null;model=null;expanded=false;fingerprint='';animated='';el('secStockOverview').hidden=true;el('stockRingSegments').replaceChildren();el('stockHealthLegend').replaceChildren();el('stockWarehouseChart').replaceChildren();for(const id of ['stockInWork','stockRingValue'])el(id).textContent='—';el('stockRiskCard').dataset.stockTone='loading';el('stockRiskState').textContent='Проверяем';}
+  function reset(){stop();hideTip();result=null;model=null;expanded=false;fingerprint='';animated='';el('secStockOverview').hidden=true;el('stockRingSegments').replaceChildren();el('stockHealthLegend').replaceChildren();el('stockWarehouseChart').replaceChildren();for(const id of ['stockUnknown','stockRingValue'])el(id).textContent='—';el('stockRiskCard').dataset.stockTone='loading';el('stockRiskState').textContent='Проверяем';}
   function setContext(next){context=next;if(!next.enabled){reset();return;}overview();if(next.active)root.requestAnimationFrame(()=>animate());else{stop();hideTip();}}
   function loading(){if(!model){result={status:'loading'};overview();}}
   for(const b of doc.querySelectorAll('[data-stock-kpi]'))b.addEventListener('click',()=>{if(model&&context.enabled)onFilter({segment:b.dataset.stockKpi,warehouse:'all'});});

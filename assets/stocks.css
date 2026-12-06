@@ -113,16 +113,14 @@
 .stock-rule-check span{display:flex;flex-direction:column;gap:3px;min-width:0;overflow-wrap:anywhere}
 .stock-rule-check strong{font-weight:600}.stock-rule-check small{color:var(--ink-mute);font-size:11px}
 #stockSettingsForm .stock-warehouse-rule input[type="number"]{width:100%}
-.stock-work-form{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:end;gap:12px;padding-block:16px;border-block:1px solid var(--line)}
-.stock-work-form label,.stock-viewer-form label{display:flex;flex-direction:column;gap:6px;color:var(--ink-soft);font-size:12px}
-.stock-work-form input{width:100%;min-width:0}.stock-work-form p{grid-column:1/-1}
-.stock-work-form .stock-text-action{justify-self:start}.stock-work-badge{display:block;margin-top:6px;color:var(--accent);font-size:11px;white-space:normal}
+/* Shared warehouse monitoring access; shipment task controls are retired. */
+.stock-viewer-form label{display:flex;flex-direction:column;gap:6px;color:var(--ink-soft);font-size:12px}
 .stock-viewer-form{display:flex;align-items:end;gap:12px;flex-wrap:wrap}.stock-viewers{padding:0;margin:12px 0 0;list-style:none;max-width:640px}
 .stock-viewers li{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:10px 0;border-top:1px solid var(--line)}
 .stock-viewers span{overflow-wrap:anywhere;min-width:0}.stock-viewers small{display:block;color:var(--ink-mute);font-size:11px}.stock-viewers button{flex:none}
 .stock-settings:focus-within{border-color:var(--line-strong)}
 @container stock-workspace (max-width:740px){.stock-warehouse-rule{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.stock-rule-check{grid-column:1/-1}}
-@media(max-width:600px){#stockSettingsForm .stock-warehouse-rules{grid-column:1/-1}.stock-work-form{grid-template-columns:minmax(0,1fr)}.stock-work-form input,.stock-viewer-form input{min-height:44px;font-size:16px}.stock-work-form button,.stock-viewer-form button{min-height:44px}.stock-viewer-form{align-items:stretch;flex-direction:column}.stock-rule-check{min-height:44px}.stock-table-tools #stockExport{min-height:44px}.stock-heading{align-items:flex-start}.stock-rule-hint{grid-column:1/-1}}
+@media(max-width:600px){#stockSettingsForm .stock-warehouse-rules{grid-column:1/-1}.stock-viewer-form input{min-height:44px;font-size:16px}.stock-viewer-form button{min-height:44px}.stock-viewer-form{align-items:stretch;flex-direction:column}.stock-rule-check{min-height:44px}.stock-heading{align-items:flex-start}.stock-rule-hint{grid-column:1/-1}}
 
 .stock-heading-actions,.stock-rules-tools{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.stock-rules-tools{margin-block:16px}.stock-rules-tools input{width:240px;max-width:100%}.stock-warehouse-rule[hidden]{display:none}
 @media(max-width:600px){.stock-heading{flex-wrap:wrap}.stock-heading-actions{width:100%}.stock-heading-actions button{min-height:44px}.stock-rules-tools input{width:100%;min-height:44px;font-size:16px}.stock-rules-tools button{min-height:44px}.stock-settings{scroll-margin-top:76px}}

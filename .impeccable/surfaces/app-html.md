@@ -556,3 +556,28 @@ concurrent operator/goals already preserved; no branch integration is performed 
 This documentation pass writes only this brief and `CONTEXT.md`, preserving all
 prior content, DESIGN, sidecar, config, tokens and code; no memory writes, tests,
 detector runs, commit or deployment.
+
+## Stock monitoring simplification (6 December 2026, latest owner decision)
+
+This supersedes earlier work-queue UI contracts. The owner explicitly removed
+manual shipment quantities, claiming/releasing tasks and subsequent completion.
+The current stock surface presents observations and recommendations only:
+shortage / available quantity / zero stock / unknown forecast KPI buttons,
+warehouse and status charts, filters, product detail, warehouse rules and access.
+The work tab/counter, shipment form, ownership badges and queue CSV action are
+removed from markup, controller and styles. No frontend `stocks_work` call remains.
+Shortage changes automatically with the next actual stock snapshot. Recommended
+quantity is read-only information, with no task or shipment created by the UI.
+
+Legacy backend work records/routes are retained for compatibility, with no data
+purge or new schema. Frontend ignores task-only `missing` locations/warehouses;
+real stock carrying a legacy task remains visible without workflow ownership.
+Regression tests cover these cases, automatic replenishment status, draft rules,
+late responses, scope/permission resets and first-load retry. The synthetic visual
+fixture no longer supports work mutations. Live Corbel Customers and its segment
+filter were consulted before edits; incumbent light/dark tokens and motion remain.
+
+Evidence is private: `../private-stock-simple-20261206/review/`, with synthetic
+stock examples on desktop/mobile. This is not physical-device or live multi-user
+proof. The visual logistics instruction and daily sheet in `../output/pdf/` are
+replaced to remove the retired steps. No new external notifications are introduced.
