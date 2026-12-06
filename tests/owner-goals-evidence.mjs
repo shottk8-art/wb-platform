@@ -1,0 +1,34 @@
+import assert from 'node:assert/strict';
+import {readFile,readdir} from 'node:fs/promises';
+const {PGlite}=await import(process.env.PGLITE_MODULE||'@electric-sql/pglite');
+const db=await PGlite.create();
+await db.exec(`create role anon;create role authenticated;create role service_role;
+create table public.shops(id uuid primary key,owner_id uuid,name text);
+create table public.wb_operator_access(shop_id uuid primary key,user_id uuid);
+create table public.wb_stock_snapshots(shop_id uuid primary key,fetched_at timestamptz,snapshot jsonb);
+create schema cron;
+create function cron.schedule(text,text,text) returns integer language sql as $$select 1$$;
+`);
+const directory=new URL('../supabase/migrations/',import.meta.url);
+const names=await readdir(directory);
+for(const suffix of ['_owner_goals.sql','_owner_goals_evidence.sql']){
+ const filename=names.find(n=>n.endsWith(suffix));assert(filename);
+ await db.exec(await readFile(new URL(filename,directory),'utf8'));
+}
+const owner='aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', shop='bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
+await db.query("insert into public.shops values ($1,$2,'GREEN FLOW')",[shop,owner]);
+await db.query("insert into public.wb_operator_access values ($1,$2)",[shop,owner]);
+await db.query("select public.owner_goals_create($1,'GREEN FLOW','Test','Safe fixture','100004')",[owner]);
+const one=async(s,args=[]) => (await db.query(s,args)).rows[0].out;
+assert.equal(await one('select public.owner_goals_collect_evidence() out'),1);
+assert.equal(await one('select public.owner_goals_collect_evidence() out'),0);
+const snapshot={version:1,catalogue:[{nm_id:'100004',article:'fixture'}],rows:[{nm_id:'100004',kind:'seller',quantity:10}]};
+await db.query('insert into public.wb_stock_snapshots values($1,now(),$2)',[shop,JSON.stringify(snapshot)]);
+assert.equal(await one('select public.owner_goals_collect_evidence() out'),1);
+assert.equal(await one('select public.owner_goals_collect_evidence() out'),0);
+const r=await one("select public.owner_goals_list($1) out",[owner]);
+assert(r.events.some(x=>x.kind==='source_data'&&/ФБО: нет строки; ФБС: 10/.test(x.text)));
+await db.query('delete from public.wb_operator_access where shop_id=$1',[shop]);
+assert.equal(await one('select public.owner_goals_collect_evidence() out'),0);
+console.log('Stock agent: scheduled function, scopes, stale data, unknown stock and dedup PASS.');
+await db.close();

@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#f5f4ef">
+<title>Пульт целей · Панель продавца</title>
+<link rel="icon" href="/assets/icons/icon.svg">
+<link rel="stylesheet" href="/assets/goals.css?v=20261206-goals1">
+<script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+<script defer src="/assets/config.js"></script>
+<script defer src="/assets/supabaseClient.js"></script>
+<script defer src="/assets/auth.js?v=20261022-rename1"></script>
+<script defer src="/assets/goals.js?v=20261206-goals1"></script>
+</head>
+<body class="goals-page">
+<header class="goals-header"><div class="goals-shell goals-header-inner">
+ <a href="/app.html" class="goals-back"><span aria-hidden="true">←</span> Панель продавца</a>
+ <span class="goals-private"><span aria-hidden="true"></span> Кабинет владельца</span>
+</div></header>
+<main class="goals-shell" id="goalsMain">
+ <div class="goals-hero">
+  <p class="goals-kicker">ТОВАРЫ WB · GREEN FLOW И O2</p>
+  <h1>Пульт целей</h1>
+  <p>Поставь цель по товару. Здесь останутся её статус, решения и дневные сводки.</p>
+ </div>
+ <section class="goals-access" id="goalsAccess" aria-live="polite">
+  <h2 id="goalsAccessTitle">Проверяю доступ</h2>
+  <p id="goalsAccessText">Загружаю цели и историю.</p>
+  <button id="goalsAccessRetry" class="goals-button goals-button--quiet" type="button" hidden>Повторить</button>
+  <a id="goalsLogin" class="goals-button goals-button--primary" href="/index.html" hidden>Войти в панель</a>
+ </section>
+
+ <div id="goalsWorkspace" hidden>
+ <section class="goals-create" aria-labelledby="goalsCreateTitle">
+  <div class="goals-section-heading">
+   <span class="goals-index" aria-hidden="true">01</span>
+   <div><h2 id="goalsCreateTitle">Новая цель</h2><p>Опиши результат своими словами.</p></div>
+  </div>
+  <form id="goalsForm">
+   <div class="goals-form-grid">
+    <fieldset class="goals-shops">
+     <legend>Магазин</legend>
+     <div class="goals-segment">
+      <label><input type="radio" name="shop" value="GREEN FLOW" checked><span>GREEN FLOW</span></label>
+      <label><input type="radio" name="shop" value="O2"><span>O2</span></label>
+     </div>
+    </fieldset>
+    <div class="goals-field">
+     <label for="goalsArticle">Артикул товара WB</label>
+     <input id="goalsArticle" name="article" required maxlength="64" type="text" list="goalsArticles" autocomplete="off" spellcheck="false" placeholder="Артикул WB">
+     <datalist id="goalsArticles"></datalist>
+    </div>
+   </div>
+   <div class="goals-field">
+    <label for="goalsObjective">Чего хочешь добиться?</label>
+    <textarea id="goalsObjective" name="objective" required maxlength="1200" rows="3" placeholder="Например: повысить выкупы, сохранив прибыль после рекламы."></textarea>
+   </div>
+   <div class="goals-form-end">
+    <button type="submit" id="goalsSave" class="goals-button goals-button--primary"><span aria-hidden="true">＋</span> Создать цель</button>
+    <p id="goalsFormStatus" class="goals-message" role="status"></p>
+   </div>
+  </form>
+ </section>
+ <div class="goals-columns">
+  <section aria-labelledby="goalsListHeading" class="goals-panel goals-panel--list">
+   <div class="goals-section-heading goals-section-heading--table">
+    <span class="goals-index" aria-hidden="true">02</span>
+    <div><h2 id="goalsListHeading">Цели и решения</h2><p id="goalsCount">Цели по обоим магазинам</p></div>
+    <button id="goalsRefresh" class="goals-button goals-button--quiet" type="button">Обновить</button>
+   </div>
+   <div class="goals-filters">
+    <label for="goalsShopFilter"><span class="goals-sr">Магазин в списке целей</span><select id="goalsShopFilter"><option value="">Все магазины</option><option>GREEN FLOW</option><option>O2</option></select></label>
+    <label for="goalsStatusFilter"><span class="goals-sr">Статус цели</span><select id="goalsStatusFilter"><option value="active">Действующие</option><option value="archived">В архиве</option><option value="">Все статусы</option></select></label>
+   </div>
+   <p id="goalsListStatus" class="goals-message" role="status"></p>
+   <div id="goalsList" class="goals-list" aria-busy="true"></div>
+  </section>
+  <section aria-labelledby="goalsReportsHeading" class="goals-panel">
+   <div class="goals-section-heading">
+    <span class="goals-index" aria-hidden="true">03</span>
+    <div><h2 id="goalsReportsHeading">Дневные сводки</h2><p>Отчёты, которые уже сохранены.</p></div>
+   </div>
+   <div id="goalsReports" class="goals-reports" aria-busy="true"></div>
+  </section>
+ </div></div>
+</main>
+<dialog id="goalsArchiveDialog" class="goals-dialog" aria-labelledby="goalsArchiveHeading">
+ <form method="dialog">
+  <h2 id="goalsArchiveHeading">Перенести цель в архив?</h2>
+  <p id="goalsArchiveText">Цель останется в истории.</p>
+  <div class="goals-dialog-actions">
+   <button class="goals-button goals-button--quiet" value="cancel" autofocus>Отмена</button>
+   <button class="goals-button goals-button--primary" value="archive">В архив</button>
+  </div>
+ </form>
+</dialog>
+</body>
+</html>

@@ -74,6 +74,7 @@ Deno.serve(async(req)=>{
   }
   const p=await admin.from('gf_promo_management').select('expires_at,connected_at,daily_ceiling_kopecks').eq('shop_id',shopId).eq('owner_id',uid).maybeSingle();
   if(p.error)throw new ApiError(500,'Не удалось проверить подключение.');
-  return send({connected:!!p.data&&Date.parse(p.data.expires_at)>Date.now(),expires_at:p.data?.expires_at||null,daily_ceiling:5000,automated_changes:false});
+  const guard=await admin.rpc('gf_promo_guard_card',{p_shop_id:shopId,p_owner_id:uid});
+  return send({connected:!!p.data&&Date.parse(p.data.expires_at)>Date.now(),expires_at:p.data?.expires_at||null,daily_ceiling:5000,automated_changes:false,guard:guard.error?null:guard.data});
  }catch(e){return send({error:e instanceof ApiError?e.message:'Не удалось завершить проверку подключения.'},e instanceof ApiError?e.code:500);}
 });

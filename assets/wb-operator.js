@@ -85,7 +85,7 @@
  el('').addEventListener('toggle',()=>{if(el('').open&&shop)run('operator_status',{},true);});
  el('Template').onclick=()=>{
    if(el('Campaigns').value.trim()&&!['[]','[ ]'].includes(el('Campaigns').value.trim())){set('Пример не перезаписывает настройки. Формат: [{"id":"ID кампании","nm_id":"ID товара","composition_verified":false}].');return;}
-   el('Campaigns').value=JSON.stringify([{id:'26160005',nm_id:'',composition_verified:false,economics_date:null,revenue:null,before_ads:null,cohort_orders:null,cohort_buyouts:null}],null,2);
+   el('Campaigns').value=JSON.stringify([{id:'12345678',nm_id:'',composition_verified:false,economics_date:null,revenue:null,before_ads:null,cohort_orders:null,cohort_buyouts:null}],null,2);
    set('Заполни ID товара. Экономику можно оставить пустой: в этом случае будет только статистика.');
  };
  el('Save').onclick=()=>{
@@ -94,46 +94,168 @@
  };
  el('Run').onclick=()=>run('operator_run',{});
 
- // Separate credential: never replace the analytics key. Hide unless the
- // dedicated endpoint confirms the same logged-in GREEN FLOW owner.
- const enroll=document.createElement('section');
- enroll.className='card wb-api-card';enroll.hidden=true;el('').append(enroll);
- node('h3','Управление рекламой GREEN FLOW',enroll);
- node('p','Лимит по магазину: 5 000 ₽ в сутки. Подключение ключа само по себе ничего не запускает.',enroll);
- const keyLabel=node('label','Персональный ключ WB: только «Продвижение», чтение и запись',enroll);
- const apiKey=document.createElement('input');
- apiKey.id='gfPromotionKey';apiKey.type='password';apiKey.autocomplete='off';apiKey.spellcheck=false;
- apiKey.maxLength=10000;keyLabel.htmlFor=apiKey.id;enroll.append(apiKey);
- const saveKey=node('button','Подключить ключ управления',enroll);saveKey.type='button';saveKey.className='primary';
- const removeKey=node('button','Отключить ключ управления',enroll);removeKey.type='button';removeKey.className='ghost';removeKey.hidden=true;
- const keyStatus=node('p','',enroll);keyStatus.setAttribute('role','status');keyStatus.setAttribute('aria-live','polite');
+ // Dedicated, owner-only connection. Nothing in this card changes campaigns.
+ const section=tag('section','gf-promo');section.hidden=true;
+ section.setAttribute('aria-labelledby','gfPromoTitle');
+ el('').insertBefore(section,el('').querySelector('summary')?.nextSibling||null);
+ const top=tag('div','gf-promo__header',section);
+ const title=tag('div','',top);
+ tag('p','gf-promo__eyebrow',title,'GREEN FLOW · WILDBERRIES');
+ const heading=tag('h3','',title,'Управление рекламой');heading.id='gfPromoTitle';
+ const refresh=button('Обновить срез','ghost',top);
+ const metrics=tag('dl','gf-promo__metrics',section);
+ const summary=tag('p','gf-promo__summary',section);
+ const refreshStatus=tag('p','gf-promo__refresh-status',section);refreshStatus.setAttribute('role','status');
+ const list=tag('ul','gf-promo__campaigns',section);list.setAttribute('aria-label','Кампании в срезе');
+ const controls=tag('details','gf-promo__controls',section);
+ const controlTitle=tag('summary','',controls,'Ключ управления');
+ const connectionStatus=tag('p','gf-promo__notice',controls);
+ connectionStatus.setAttribute('role','status');
+ tag('p','gf-promo__help',controls,'Отдельный персональный ключ WB: только «Продвижение», чтение и запись. Ключ аналитики не меняется.');
+ const label=tag('label','',controls,'Персональный ключ WB');label.htmlFor='gfPromotionKey';
+ const input=tag('input','',controls);input.id=label.htmlFor;input.type='password';input.autocomplete='off';
+ input.spellcheck=false;input.maxLength=10000;input.autocapitalize='none';
+ const buttons=tag('div','gf-promo__buttons',controls);
+ const saveKey=button('Подключить ключ','primary',buttons);
+ const removeKey=button('Отключить ключ','ghost',buttons);removeKey.hidden=true;
  let keySeq=0;
+ const asAmount=v=>typeof v==='number'&&Number.isFinite(v)&&v>=0?v:null;
+ const minor=v=>asAmount(v)===null?null:v/100;
+ const asId=v=>typeof v==='number'&&Number.isSafeInteger(v)&&v>0||typeof v==='string'&&/^[1-9]\d*$/.test(v)?String(v):null;
+ const rub=v=>fmt(v,' ₽');
+ const checkTime=new Intl.DateTimeFormat('ru-RU',{dateStyle:'short',timeStyle:'short',timeZone:'Europe/Moscow'});
+ const checkDate=new Intl.DateTimeFormat('ru-RU',{dateStyle:'short',timeZone:'Europe/Moscow'});
+ const parseDate=value=>typeof value==='string'&&Number.isFinite(Date.parse(value))?new Date(value):null;
+ const textDate=value=>/^\d{4}-\d{2}-\d{2}$/.test(value||'')&&parseDate(value+'T12:00:00Z')?
+  checkDate.format(parseDate(value+'T12:00:00Z')):null;
+ const reasons={
+  wb_429:'WB временно ограничил запросы.',
+  minimum_above_safe_cap:'Минимум WB превышает рассчитанный лимит.',
+  limit_write_not_confirmed:'WB пока не подтвердил запись лимита.',
+  focus_cap_not_verified:'WB не подтвердил действующий лимит.',
+  focus_stats_partial:'У WB ещё не все данные о расходах.',
+  active_set_changed_after_write:'Состав активных кампаний изменился.',
+ };
+ function tag(name,cls,parent,content){
+  const n=document.createElement(name);
+  if(cls)n.className=cls;
+  if(content)n.textContent=content;
+  parent?.append(n);
+  return n;
+ }
+ function button(value,cls,parent){
+  const b=tag('button',cls,parent,value);b.type='button';return b;
+ }
+ function metric(label,value){
+  const cell=tag('div','gf-promo__metric',metrics);
+  tag('dt','',cell,label);
+  tag('dd','',cell,rub(value));
+ }
+ function drawCampaigns(guard){
+  list.replaceChildren();
+  const cards=new Map();
+  for(const c of Array.isArray(guard.campaigns)?guard.campaigns:[]){
+   const id=asId(c?.id);
+   if(id)cards.set(id,{campaign:c});
+  }
+  for(const l of Array.isArray(guard.limits)?guard.limits:[]){
+   const id=asId(l?.advertId);
+   if(id)cards.set(id,{...cards.get(id),limit:l});
+  }
+  for(const a of Array.isArray(guard.actions)?guard.actions:[]){
+   if(a?.action==='pause'&&a.state==='verified'){
+    const id=asId(a.id);if(id)cards.set(id,{...cards.get(id),paused:true});
+   }
+  }
+  list.hidden=!cards.size;
+  for(const [id,{campaign,limit,paused}] of cards){
+   const row=tag('li','gf-promo__campaign',list);
+   const info=tag('div','',row);
+   tag('strong','',info,'Кампания '+id);
+   const type=campaign?.type==='cpc'?'За клики':campaign?.type==='cpm'?'За показы':'';
+   const nms=(Array.isArray(campaign?.nms)?campaign.nms:[]).map(asId).filter(Boolean);
+   if(type||nms.length)tag('p','gf-promo__help',info,[type,nms.length?'WB '+nms.join(', '):null].filter(Boolean).join(' · '));
+   const confirmed=limit?.currency==='RUB'&&limit.enabled===true&&limit.valid===true&&limit.carryOverEnabled===false&&minor(limit.dailyLimit)!==null;
+   const badge=tag('span','gf-promo__badge',row,paused?'Пауза подтверждена':
+    Number(campaign?.status)===9?'Активна на момент проверки':confirmed?'Лимит подтверждён':'Статус не подтверждён');
+   if(paused)badge.dataset.tone='neutral';
+   else if(confirmed)badge.dataset.tone='good';
+   if(paused)continue;
+   if(confirmed||limit){
+    const item=tag('p','gf-promo__campaign-budget',row,confirmed?'Подтверждённый лимит: '+rub(minor(limit.dailyLimit))+' / сутки':'Действующий лимит не подтверждён');
+    const spent=limit?.currency==='RUB'?minor(limit.spentToday):null;
+    if(spent!==null)item.append(document.createTextNode(' · Расход по кампании: '+rub(spent)));
+   }else if(Number(campaign?.status)===9)tag('p','gf-promo__campaign-budget',row,'Подтверждённого лимита нет в срезе.');
+  }
+ }
+ function renderGuard(p){
+  const guard=p.guard&&typeof p.guard==='object'?p.guard:null;
+  metrics.replaceChildren();
+  metric('Потолок по магазину / сутки',asAmount(guard?.ceiling_rub)??asAmount(p.daily_ceiling));
+  metric('Лимиты подтверждены в WB',asAmount(guard?.campaign_limit_rub));
+  if(!guard){
+   summary.textContent='Подтверждённого среза расходов ещё нет.';
+   list.replaceChildren();list.hidden=true;return;
+  }
+  metric('Расход на момент среза',asAmount(guard.spent_rub));
+  if(asAmount(guard.headroom_rub)!==null)metric('До потолка по расходу',guard.headroom_rub);
+  const when=parseDate(guard.checked_at),date=textDate(guard.day);
+  const headline=guard.state==='verified'?'Лимиты проверены в WB.':guard.state==='ready'?'Проверка доступна, план не применялся.':
+   guard.state==='blocked'?(reasons[guard.reason]||'Проверка не завершена.'):'Данные требуют сверки.';
+  summary.textContent=[headline,when?'Проверено '+checkTime.format(when)+' МСК.':null,
+   date?'Расход за '+date+' (МСК).':null].filter(Boolean).join(' ');
+  drawCampaigns(guard);
+ }
+ const setKeyBusy=busy=>{
+  for(const el of [refresh,saveKey,removeKey,input])el.disabled=busy;
+  section.setAttribute('aria-busy',String(busy));
+ };
  async function keyAction(action,key){
-   const id=api.shopId,stamp=++keySeq;
-   if(!api.canManage||!id)return;
-   saveKey.disabled=true;removeKey.disabled=true;
-   if(action!=='status')keyStatus.textContent='Проверяю…';
-   try{
-    const session=await window.WBAuth.getSession();
-    if(!session)throw new Error('Войди в платформу.');
-    const res=await fetch(window.WB_CONFIG.SUPABASE_URL+'/functions/v1/gf-promo-connection',{
-     method:'POST',cache:'no-store',signal:AbortSignal.timeout(24000),
-     headers:{Authorization:'Bearer '+session.access_token,apikey:window.WB_CONFIG.SUPABASE_ANON_KEY,'Content-Type':'application/json'},
-     body:JSON.stringify({shop_id:id,action,...(key?{api_key:key}:{})}),
-    });
-    const p=await res.json();
-    if(stamp!==keySeq||id!==api.shopId)return;
-    if(!res.ok)throw new Error(p.error||'Не удалось проверить ключ.');
-    enroll.hidden=false;removeKey.hidden=!p.connected;
-    keyStatus.textContent=p.connected?'Ключ сохранён, действует до '+new Date(p.expires_at).toLocaleDateString('ru-RU')+'. Изменения в WB пока не выполняются.':'Ключ управления не подключён.';
-   }catch(e){if(stamp===keySeq&&id===api.shopId&&action!=='status')keyStatus.textContent=e.message;}
-   finally{if(stamp===keySeq){saveKey.disabled=false;removeKey.disabled=false;}}
+  const id=api.shopId,stamp=++keySeq;
+  if(!api.canManage||!id)return;
+  setKeyBusy(true);
+  if(action==='status'&&!section.hidden)refreshStatus.textContent='Запрашиваю последний сохранённый срез…';
+  if(action!=='status')connectionStatus.textContent='Проверяю…';
+  try{
+   const session=await window.WBAuth.getSession();
+   if(!session)throw new Error('Войди в платформу.');
+   if(stamp!==keySeq||id!==api.shopId||!api.canManage)return;
+   const res=await fetch(window.WB_CONFIG.SUPABASE_URL+'/functions/v1/gf-promo-connection',{
+    method:'POST',cache:'no-store',signal:AbortSignal.timeout(24000),
+    headers:{Authorization:'Bearer '+session.access_token,apikey:window.WB_CONFIG.SUPABASE_ANON_KEY,'Content-Type':'application/json'},
+    body:JSON.stringify({shop_id:id,action,...(key?{api_key:key}:{})}),
+   });
+   const p=await res.json();
+   if(stamp!==keySeq||id!==api.shopId||!api.canManage)return;
+   if(res.status===401||res.status===403){section.hidden=true;return;}
+   if(!res.ok)throw new Error(p.error||'Не удалось проверить подключение.');
+   const date=parseDate(p.expires_at);
+   controlTitle.textContent=p.connected?'Ключ управления подключён':'Подключить ключ управления';
+   connectionStatus.textContent=p.connected?'Ключ подключён'+(date?' до '+checkDate.format(date):'')+'.':
+    date?'Ключ управления недействителен. Обнови его.':'Ключ управления не подключён.';
+   saveKey.textContent=p.connected?'Заменить ключ':'Подключить ключ';
+   removeKey.hidden=!p.connected&&!date;
+   if(p.connected&&action==='connect')controls.open=false;
+   renderGuard(p);refreshStatus.textContent='';section.hidden=false;
+  }catch(e){
+   if(stamp!==keySeq||id!==api.shopId)return;
+   if(action==='status'){
+    if(!section.hidden)refreshStatus.textContent='Не удалось обновить срез. Показаны последние полученные данные.';
+   }else connectionStatus.textContent=e.message;
+  }finally{if(stamp===keySeq)setKeyBusy(false);}
  }
  const syncKey=()=>{
-  ++keySeq;apiKey.value='';enroll.hidden=true;keyStatus.textContent='';removeKey.hidden=true;
+  ++keySeq;input.value='';section.hidden=true;controls.open=false;
+  metrics.replaceChildren();list.replaceChildren();summary.textContent='';refreshStatus.textContent='';connectionStatus.textContent='';removeKey.hidden=true;
+  setKeyBusy(false);
   if(api.canManage&&api.shopId)keyAction('status');
  };
- saveKey.onclick=()=>{const value=apiKey.value.trim();apiKey.value='';if(value)keyAction('connect',value);};
- removeKey.onclick=()=>{if(confirm('Отключить ключ управления рекламой? Ключ аналитики останется.'))keyAction('disconnect');};
+ refresh.onclick=()=>keyAction('status');
+ saveKey.onclick=()=>{
+  const value=input.value.trim();input.value='';
+  if(value)keyAction('connect',value);
+  else{connectionStatus.textContent='Вставь ключ управления WB.';input.focus();}
+ };
+ removeKey.onclick=()=>{if(confirm('Отключить ключ управления? Ключ аналитики останется. Кампании в WB от этого не остановятся.'))keyAction('disconnect');};
  api.subscribeContext(syncKey);syncKey();
 })();

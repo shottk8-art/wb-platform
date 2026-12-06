@@ -1,0 +1,81 @@
+.gf-promo {
+  min-width: 0;
+  margin: 12px 0 20px;
+  padding: clamp(12px,3vw,20px);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  color: var(--ink);
+  background: var(--surface-2);
+}
+.gf-promo[hidden], .gf-promo [hidden] { display: none !important; }
+.gf-promo__header, .gf-promo__buttons {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 8px 12px;
+}
+.gf-promo__header h3 { margin: 0; font-size: 18px; }
+.gf-promo__eyebrow {
+  margin: 0 0 2px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: .06em;
+  color: var(--ink-soft);
+}
+.gf-promo__metrics {
+  display: grid;
+  grid-template-columns: repeat(auto-fit,minmax(min(100%,146px),1fr));
+  gap: 8px;
+  margin: 14px 0 8px;
+}
+.gf-promo__metric {
+  min-width: 0;
+  padding: 10px 12px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+.gf-promo__metric dt { font-size: 12px; color: var(--ink-soft); margin: 0 0 4px; }
+.gf-promo__metric dd { margin: 0; font-size: 18px; font-weight: 650; font-variant-numeric: tabular-nums; }
+.gf-promo__summary, .gf-promo__help, .gf-promo__notice, .gf-promo__refresh-status {
+  margin: 4px 0;
+  color: var(--ink-soft);
+  font-size: 13px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+.gf-promo__refresh-status:empty { display: none; }
+.gf-promo__campaigns { display: grid; list-style: none; gap: 6px; margin: 12px 0; padding: 0; }
+.gf-promo__campaign {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  flex-wrap: wrap;
+  gap: 6px 10px;
+  padding: 9px 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface);
+}
+.gf-promo__badge {
+  display: inline-block;
+  padding: 3px 8px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--ink-soft);
+}
+.gf-promo__badge[data-tone="good"] { color: var(--good); }
+.gf-promo__campaign-budget {
+  flex: 1 0 100%;
+  margin: 0;
+  color: var(--ink-soft);
+  font-size: 13px;
+}
+.gf-promo__controls { margin-top: 12px; border-top: 1px solid var(--line); padding-top: 4px; }
+.gf-promo__controls summary { min-height: 44px; padding: 10px 2px; cursor: pointer; font-weight: 600; }
+.gf-promo__controls label { display: block; margin-top: 8px; }
+.gf-promo__controls input { width: 100%; margin: 3px 0 8px; box-sizing: border-box; }
+.gf-promo__buttons { justify-content: flex-start; }

@@ -59,7 +59,9 @@ Deno.serve(async req=>{
   const index=await read('/adv/v1/promotion/count');
   if(!Array.isArray(index?.adverts))throw new Incomplete('invalid_campaign_list');
   const scheduled=new Set<number>(),active=new Set<number>();
-  const targets=new Set<number>([38823704,40357629,40357568]);
+  const settings=await admin.from('wb_operator_settings').select('campaigns').eq('shop_id',shop_id).maybeSingle();
+  if(settings.error)throw new Incomplete('campaign_settings_unavailable');
+  const targets=new Set<number>((settings.data?.campaigns||[]).map((x:any)=>Number(x.id)).filter((id:number)=>okNumber(id)&&id>0));
   for(const g of index.adverts){
     if(!Array.isArray(g.advert_list)||!Number.isSafeInteger(g.status))throw new Incomplete('partial_campaign_list');
     for(const a of g.advert_list){
