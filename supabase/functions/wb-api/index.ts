@@ -8,7 +8,7 @@ import { processPage } from './process.ts';
 import { cabinetPeriod, processCabinetSource, readCabinet, readCabinetTrend, readCabinetStatus, monthSettings } from './cabinet.ts';
 import { readDaily } from './daily.ts';
 import { readUnit } from './unit.ts';
-import { stocksAction, processStocks } from './stocks.ts';
+import { stocksAction, processStocks, queueForecastRecovery } from './stocks.ts';
 import { readMediaHistoryResponse } from './media.ts';
 import {deferRequest,retrySeconds} from './rate-limit.ts';
 import {processPromoPage,promoAction} from './promocodes.ts';
@@ -233,6 +233,7 @@ Deno.serve(async (req) => {
       if (error) throw new ApiError(error.code === "23505" ? 409 : 500, error.code === "23505" ? "Этот продавец WB уже подключён к другому магазину платформы" : "Не удалось сохранить ключ");
       const {error: queueError} = await admin.rpc('wb_api_queue_shop_history',{p_shop_id:shopId});
       if (queueError) throw new ApiError(500,'Ключ сохранён. Не удалось запустить историю; очередь повторит запуск автоматически');
+      await queueForecastRecovery(admin,shopId);
       return json({ connection: await readConnection() });
     }
     if (!connection) throw new ApiError(400, "Сначала подключите API магазина");

@@ -81,7 +81,8 @@
   el('stockDetailQuantity').textContent=number(p.quantity)+' шт.';
   el('stockDetailWb').textContent=p.kind==='wb'?number(p.quantity)+' шт.':'—';el('stockDetailSeller').textContent=p.kind==='seller'?number(p.quantity)+' шт.':'—';
   el('stockDetailToClient').textContent=number(p.to_client)+' шт.';el('stockDetailFromClient').textContent=number(p.from_client)+' шт.';
-  el('stockRecommendation').textContent=p.excluded?'Товар исключён из отслеживания во всём магазине.':p.daily_orders>0?`Средний спрос этого склада: ${number(p.daily_orders,2)} шт./день. Запас примерно на ${days(p).replace(/\.$/,'')}. Предупреждение за ${p.alert_days} дн.${p.recommended>0?' До '+p.target_days+' дней запаса: поставить ≈ '+number(p.recommended)+' шт.':''}`:'Нет подтверждённого спроса этого склада. Срок окончания и рекомендация по пополнению недоступны.';
+  const feed=logistics()?.demand,kind=p.kind==='seller'?'seller':'wb',reason=feed?.[kind+'_error'];
+  el('stockRecommendation').textContent=p.excluded?'Товар исключён из отслеживания во всём магазине.':p.daily_orders>0?`Средний спрос этого склада: ${number(p.daily_orders,2)} шт./день. Запас примерно на ${days(p).replace(/\.$/,'')}. Предупреждение за ${p.alert_days} дн.${p.recommended>0?' До '+p.target_days+' дней запаса: поставить ≈ '+number(p.recommended)+' шт.':''}`:reason?`Срок окончания запаса пока не рассчитан. ${reason}`:p.daily_orders===0&&feed?.[kind]===true?`За ${feed.days} полных дней по этому товару на этом складе не было неотменённых заказов. Остаток известен, но данных для расчёта срока окончания нет.`:'История заказов этого склада ещё не получена. Срок окончания и рекомендация появятся после её загрузки.';
   el('stockLocations').innerHTML=`<div class="stock-location"><div><span>${safe(p.warehouse)}</span><strong>${number(p.quantity)} шт.</strong></div><small>${p.kind==='seller'?'Склад продавца · FBS':'Склад WB · FBO'}${p.region?' · '+safe(p.region):''}</small>${p.sizes?.length>1?'<details><summary>Размеры: '+p.sizes.length+'</summary><dl>'+p.sizes.map(x=>'<div><dt>ID '+safe(x.id)+'</dt><dd>'+number(x.quantity)+' шт.</dd></div>').join('')+'</dl></details>':''}</div>`;
   el('stockTrackToggle').textContent=p.excluded?'Вернуть в отслеживание':'Не отслеживать товар';el('stockTrackingNote').textContent='Исключение действует на всех складах магазина. Используйте для товаров, которые больше не продаёте.';
   controls();
@@ -108,7 +109,9 @@
    el('stockDemandPeriod').textContent=l.demand?`Спрос: ${l.demand.from} — ${l.demand.to}. ${[l.demand.wb_error?'Склады WB: '+l.demand.wb_error:'',l.demand.seller_error?'FBS: '+l.demand.seller_error:''].filter(Boolean).join(' ')||(!l.demand.wb||!l.demand.seller?'По части складов прогноз недоступен — проверьте права ключа «Статистика» и «Маркетплейс».':'')}`:'Спрос по отдельным складам ещё не собран. Он появится после обновления, если ключ позволяет читать заказы.';
    table();
   }else status(result.status==='not_connected'?'Для остатков нужно подключение API WB. Обратитесь к владельцу магазина.':'Собираем остатки и спрос по складам. Можно закрыть страницу — загрузка продолжится на сервере.');
-  el('stockWarning').hidden=!(result.error||result.stale&&l);el('stockWarning').textContent=result.error||'Снимок остатков устарел. До завершения обновления показаны ранее полученные данные.';
+  const warnings=[result.error||result.stale&&l&&'Снимок остатков устарел. До завершения обновления показаны ранее полученные данные.'];
+  for(const kind of ['seller','wb'])if(rows().some(p=>p.kind===kind&&tracked(p))&&l?.demand?.[kind+'_error'])warnings.push(l.demand[kind+'_error']);
+  el('stockWarning').hidden=!warnings.some(Boolean);el('stockWarning').textContent=warnings.filter(Boolean).join(' ');
   drawNotifications();dashboard?.render(result);controls();
  }
  function schedule(){clearTimeout(timer);if(canRead()&&!document.hidden)timer=setTimeout(()=>load(),data?.status==='loading'?30000:300000);}

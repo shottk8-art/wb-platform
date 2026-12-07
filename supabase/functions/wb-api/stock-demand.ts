@@ -4,9 +4,25 @@ import {ApiError} from './core.ts';
 import {retrySeconds} from './rate-limit.ts';
 const LIMIT=250000;
 const ident=(v:any)=>{if(!Number.isSafeInteger(Number(v))||Number(v)<1)throw new ApiError(502,'Неполные данные спроса по складам');return String(v);};
+// Token claims only explain an upstream denial; WB still authenticates every
+// request. Never publish the token, seller identity or raw upstream body.
+export function demandPermissions(token:string){
+ try{const part=token.split('.')[1],payload=JSON.parse(atob(part.replace(/-/g,'+').replace(/_/g,'/').padEnd(Math.ceil(part.length/4)*4,'=')));
+  const s=payload.s;if(!(typeof s==='string'&&/^\d+$/.test(s)||Number.isSafeInteger(s)&&s>=0))return null;
+  const mask=BigInt(s);return {marketplace:!!(mask&(1n<<4n)),statistics:!!(mask&(1n<<5n)),read_only:!!(mask&(1n<<30n))};
+ }catch{return null;}
+}
+function deniedMessage(token:string,url:string,status:number){
+ const seller=new URL(url).hostname==='marketplace-api.wildberries.ru',source=seller?'FBS-заказов':'заказов WB';
+ if(status===402)return `WB требует оплату доступа к истории ${source}.`;
+ if(status===401)return `WB не принял ключ для чтения ${source} (401). Проверьте срок ключа в настройках магазина.`;
+ const permissions=demandPermissions(token),category=seller?'Маркетплейс':'Статистика',has=seller?permissions?.marketplace:permissions?.statistics;
+ return has===false?`Для прогноза ${seller?'по FBS-складам':'складов WB'} в ключе отсутствует категория «${category}». Замените ключ в настройках магазина, добавив эту категорию с правом чтения.`:
+  `WB не разрешил чтение ${source} (403). ${has===true?`Категория «${category}» в ключе включена; проверьте доступ к этому методу в кабинете WB.`:`Проверьте категорию «${category}» и право чтения в ключе магазина.`}`;
+}
 export async function locationFetch(token:string,url:string,body?:any){
- let r:Response;try{r=await fetch(url,{method:body?'POST':'GET',headers:{Authorization:`Bearer ${token}`,...(body?{'Content-Type':'application/json'}:{})},...(body?{body:JSON.stringify(body)}:{}),signal:AbortSignal.timeout(25000),redirect:'error'});}catch{throw new ApiError(502,'Не удалось обновить спрос по складам');}
- if(!r.ok){const retry=retrySeconds(r.headers,63);await r.body?.cancel();throw new ApiError(r.status===429?429:[401,402,403].includes(r.status)?400:502,r.status===429?'WB ограничил обновление спроса':[401,402,403].includes(r.status)?`WB не разрешил чтение заказов (${r.status}). Проверьте срок ключа и категории «Статистика» и «Маркетплейс»`:'Не удалось полностью загрузить спрос по складам',retry);}
+ let r:Response;try{r=await fetch(url,{method:body?'POST':'GET',headers:{Authorization:token,...(body?{'Content-Type':'application/json'}:{})},...(body?{body:JSON.stringify(body)}:{}),signal:AbortSignal.timeout(25000),redirect:'error'});}catch{throw new ApiError(502,'Не удалось обновить спрос по складам');}
+ if(!r.ok){const retry=retrySeconds(r.headers,63);await r.body?.cancel();throw new ApiError(r.status===429?429:[401,402,403].includes(r.status)?400:502,r.status===429?'WB ограничил обновление спроса':[401,402,403].includes(r.status)?deniedMessage(token,url,r.status):'Не удалось полностью загрузить спрос по складам',retry);}
  try{return await r.json();}catch{throw new ApiError(502,'Не удалось прочитать спрос по складам');}
 }
 function add(counts:any,warehouse:string,nm:string){counts[warehouse]??={};counts[warehouse][nm]=(counts[warehouse][nm]||0)+1;}

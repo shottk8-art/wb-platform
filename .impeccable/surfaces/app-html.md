@@ -605,3 +605,27 @@ and mobile, 320/390/1440px; exclusion and restoration verified against both list
 and dashboard counts. Controller, stock summary, context/access, entry, shell and
 appearance checks passed. The four-page logistics PDF now explains product
 selection. No physical-phone, live-account or live multi-user proof is claimed.
+
+## FBS warehouse forecast recovery (7 December 2026)
+
+Operate-mode correction on the existing stock surface, after inspecting the live
+Corbel Customers reference. Reuse the incumbent warning, selected-position detail,
+KPI/filter and both themes; no new dashboard layout or shipment-work flow.
+The monitored source's denial is visible near the summary and in its detail.
+An inaccessible feed remains unknown; completed zero-order history explicitly
+explains why coverage cannot be estimated. Recovered data removes the warning.
+
+Forecast demand remains scoped to the product and seller warehouse: non-cancelled
+FBS assembly orders / 28 complete Moscow days. No shop-wide velocity substitution.
+API-key requests and safe category-aware error messages are covered by the actual
+fetch/parser/model contract replay. Key replacement queues missing history using
+the existing fresh quantity snapshot, without another Analytics download or
+overwriting an active lease/newer revision. Daily inventory cadence is unchanged.
+
+Live diagnosis: seven owner shops lack the Marketplace category (WB 403); another
+shop's FBS read returned 401. The owner will replace keys later. Backend ACTIVE v74 is deployed;
+working live FBS forecasts are not claimed until the updated keys and complete
+per-warehouse history are verified. Synthetic light/dark desktop/mobile evidence
+is in `../private-fbs-forecast-20261207/review/` (390/1440px), with no page overflow.
+Calculation, cancellation/pagination, safe errors, key-save recovery, private
+section/shop isolation and existing controller/dashboard regressions passed.

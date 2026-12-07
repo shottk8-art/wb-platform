@@ -1,6 +1,6 @@
 import {locationFetch,wbOrdersPage,sellerOrdersPage,sellerStatuses,finishSeller} from './stock-demand.ts';
 import {authorizeShop} from './access.ts';
-import { ApiError, validateKey } from './core.ts';
+import { ApiError, validateKey, validateShopId } from './core.ts';
 import { privateShopAllowed } from './daily-access.ts';
 import {stockAccess,warehouseRules,logisticsView} from './stock-logistics.ts';
 import {deferRequest,retrySeconds} from './rate-limit.ts';
@@ -49,6 +49,24 @@ export function mergeStockRows(old: any[], page: any[]) {
 export function demandPeriod(now = new Date()) {
   const today = new Date(new Date(now.getTime()+3*3600000).toISOString().slice(0,10)+'T00:00:00Z');
   return { from: new Date(+today-28*86400000).toISOString().slice(0,10), to: new Date(+today-86400000).toISOString().slice(0,10), days: 28 };
+}
+// A corrected key should recover a denied warehouse forecast immediately,
+// reusing the quantity snapshot instead of reloading all Analytics stock pages.
+export async function queueForecastRecovery(admin:any,shopId:string,now=Date.now()){
+ validateShopId(shopId);if(!await privateShopAllowed(admin,shopId,'stocks'))return false;
+ const {data:state,error}=await admin.from('wb_stock_snapshots').select('snapshot,stage,fetched_at,updated_at,lease_token').eq('shop_id',shopId).maybeSingle();
+ const failure=()=>new ApiError(500,'Ключ сохранён. Не удалось запустить прогноз остатков. Повторите обновление в разделе «Остатки».');
+ if(error)throw failure();if(state&&(state.stage!=='idle'||state.lease_token))return false;
+ const s=state?.snapshot,age=now-Date.parse(state?.fetched_at);
+ if(s?.version===1&&Array.isArray(s.rows)&&Array.isArray(s.catalogue)&&s.demand?.days===28&&/^\d{4}-\d{2}-\d{2}$/.test(s.demand.from)&&/^\d{4}-\d{2}-\d{2}$/.test(s.demand.to)&&Number.isFinite(age)&&age>=0&&age<STOCK_INTERVAL){
+  const old=s.location_demand,matching=old?.from===s.demand.from&&old?.to===s.demand.to&&old?.days===28;
+  if(matching&&old.wb?.ready===true&&old.seller?.ready===true)return false;
+  const wb=matching&&old.wb?.ready===true?old.wb:{ready:false,counts:{}};
+  const pending={rows:s.rows,catalogue:s.catalogue,demand:s.demand,wb_checked_at:s.wb_checked_at,seller_checked_at:s.seller_checked_at,location_demand:{...s.demand,checked_at:new Date(now).toISOString(),wb,seller:{ready:false,counts:{}}}};
+  const {data:changed,error:saveError}=await admin.from('wb_stock_snapshots').update({pending,stage:wb.ready?'orders_fbs':'orders_wb',page_offset:0,failure_count:0,error_message:null,next_run_at:new Date(now).toISOString(),updated_at:new Date(now).toISOString()}).eq('shop_id',shopId).eq('stage','idle').eq('updated_at',state.updated_at).is('lease_token',null).select('shop_id');
+  if(saveError)throw failure();return !!changed?.length;
+ }
+ const {error:queueError}=await admin.rpc('wb_stock_enqueue',{p_shop_id:shopId});if(queueError)throw failure();return true;
 }
 function reusableDemand(snapshot:any,now=Date.now()) {
   const period=demandPeriod(new Date(now)),demand=snapshot?.demand;
