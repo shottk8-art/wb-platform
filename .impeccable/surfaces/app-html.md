@@ -581,3 +581,27 @@ Evidence is private: `../private-stock-simple-20261206/review/`, with synthetic
 stock examples on desktop/mobile. This is not physical-device or live multi-user
 proof. The visual logistics instruction and daily sheet in `../output/pdf/` are
 replaced to remove the retired steps. No new external notifications are introduced.
+
+## Monitored product selection (7 December 2026)
+
+Operate-mode extension of the incumbent stock surface, after live Corbel Customers
+list/filter inspection. The new «Товары» button opens an inline disclosure above
+stock KPIs: a unique product catalogue, search by name/article/WB ID, monitored /
+excluded filters and immediately saved checkboxes. Product exclusion remains shared
+by this shop across every warehouse. Missing-stock excluded products remain
+recoverable; zero stock never automatically disables tracking. The catalogue uses
+the existing inventory response and `stocks_tracking`, with no provider calls,
+backend/schema changes or reintroduction of shipment work actions.
+
+Rendering is bounded to 100 matching products with progressive expansion; search
+covers the full catalogue. Failed writes restore confirmed selection, in-flight
+writes cannot overlap, shop/user changes reject stale results, warehouse drafts
+remain intact. Exclusions immediately update the existing dashboards, lists and
+bell through their unchanged model. Native checkbox focus, shared theme tokens,
+reduced motion and responsive one/two-column composition are preserved.
+
+Synthetic evidence: `../private-stock-products-20261207/review/`, light/dark desktop
+and mobile, 320/390/1440px; exclusion and restoration verified against both list
+and dashboard counts. Controller, stock summary, context/access, entry, shell and
+appearance checks passed. The four-page logistics PDF now explains product
+selection. No physical-phone, live-account or live multi-user proof is claimed.
