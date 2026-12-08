@@ -8,6 +8,27 @@
 .table th .sort-button{display:inline-flex;align-items:center;gap:.35em;font:inherit;color:inherit}
 .table th .sort-button:hover,.table th[aria-sort] .sort-button{color:var(--blue)}
 .table th .sort-button:focus-visible{outline:2px solid var(--blue);outline-offset:3px}
+#assessmentSummary{margin-bottom:18px}
+.assess-head,.assess-foot,.assess-value{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.assess-head{flex-wrap:wrap;margin-bottom:16px}
+.assess-head select{max-width:100%}
+.assess-cards{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.assess-card{--accent:#13755c;--tint:#f0f8f5;display:grid;align-content:space-between;gap:10px;min-width:0;padding:14px;text-align:left;background:var(--tint);border:1px solid transparent;border-radius:10px;color:var(--ink)}
+.assess-card[data-verdict="warning"]{--accent:#98600c;--tint:#fff7e9}
+.assess-card[data-verdict="review"]{--accent:#ad4634;--tint:#fff2ee}
+.assess-card[data-verdict="missing"]{--accent:#617087;--tint:#f2f4f8}
+.assess-card:hover,.assess-card[aria-expanded="true"]{border-color:var(--accent)}
+.assess-card:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+.assess-label{font-size:14px;font-weight:600;overflow-wrap:anywhere}
+.assess-value{align-items:baseline;flex-wrap:wrap;gap:2px 8px}
+.assess-value strong{font-size:30px;line-height:1;color:var(--accent)}
+.assess-value small,.assess-foot{color:var(--mute);font-size:13px}
+.assess-track{display:block;height:4px;background:white;border-radius:4px;overflow:hidden}
+.assess-track i{display:block;height:100%;background:var(--accent)}
+.assess-foot{margin-top:14px;flex-wrap:wrap}
+.assess-list{margin-top:16px}
+@media(max-width:780px){.assess-cards{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:420px){.assess-card{padding:11px}}
 </style></head><body>
 <aside><a class="brand" href="#agents"><span class="logomark"><svg viewBox="0 0 44 44"><path d="m7 16 6 15 6-13 5 13 9-22M31 16h9m-4.5-4.5v9" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linejoin="round"/></svg></span><b>Wear Plus</b></a><div class="workspace"><i>WB</i><div>Wildberries<small>Кабинет продавца</small></div></div><nav id="nav"></nav><div class="sidebottom"><span class="pulse"></span><div>Автопилот WB<small>Ежечасная проверка</small></div></div></aside>
 <main><header><div><span class="crumb">Рабочее пространство</span><span class="slash">/</span><b id="crumb">Обзор</b></div><button id="refresh" class="iconbtn" title="Обновить данные" aria-label="Обновить данные"></button></header><div id="offline" role="status"></div><div id="page" aria-live="polite"><h1>Работа агентов</h1><p>Загружаем данные WEAR PLUS…</p></div></main>
@@ -73,27 +94,53 @@ function campaignVerdict(r) {
 function observedVerdict(r) {
   return pill(...verdicts[campaignVerdict(r)]);
 }
+const assessmentLabels = {effective:'Эффективны',warning:'С предупреждением',review:'На разбор',missing:'Мало данных'};
+let assessmentGroup='all', assessmentVerdict='';
+
 function assessmentSummary(){
   const target=$('assessmentSummary');
   if(!target)return;
   if(!data.registry){target.innerHTML='<p class="empty">'+esc(data.registryError||'Загружаем реестр WB…')+'</p>';return}
-  const rows=data.registry.rows, end=data.registry.asOfDay, keys=Object.keys(verdicts);
-  const groups=new Map();
-  for(const r of rows){
-    const group=registryGroup(r);
-    if(!groups.has(group))groups.set(group,[]);
-    groups.get(group).push(r);
+  const eligible=data.registry.rows.filter(r=>![7,-1].includes(Number(r.status)));
+  const groups=new Set(['all','CPC','CPM','unified',...eligible.map(registryGroup)]);
+  if(!groups.has(assessmentGroup))assessmentGroup='all';
+  const rows=eligible.filter(r=>assessmentGroup==='all'||registryGroup(r)===assessmentGroup);
+  const buckets={effective:[],warning:[],review:[],missing:[]};
+  for(const row of rows)buckets[campaignVerdict(row)].push(row);
+
+  const end=data.registry.asOfDay;
+  const options=[...groups].map(group=>'<option value="'+esc(group)+'" '+(group===assessmentGroup?'selected':'')+'>'+esc(group==='all'?'Все типы рекламы':groupNames[group]||group)+'</option>').join('');
+  const cards=Object.entries(assessmentLabels).map(([key,label])=>{
+    const count=buckets[key].length, share=rows.length?100*count/rows.length:0;
+    return '<button type="button" class="assess-card" data-verdict="'+key+'" aria-controls="assessmentList" aria-expanded="'+(assessmentVerdict===key)+'">'+
+      '<span class="assess-label">'+label+'</span><span class="assess-value"><strong>'+num(count)+'</strong><small>'+ (rows.length?pct(share):'—')+'</small></span>'+
+      '<span class="assess-track" aria-hidden="true"><i style="width:'+share+'%"></i></span></button>';
+  }).join('');
+  let details='';
+  if(assessmentVerdict){
+    const selected=buckets[assessmentVerdict];
+    details=selected.length?table(['Кампания','Статус WB','Расход','Заказы','ДРР'],selected.map(r=>{
+      const s=r.stats28||{}, ratio=s.revenue>0&&s.spend!=null?100*s.spend/s.revenue:null;
+      return '<tr><td class="wrap">'+esc(r.name||'Кампания '+r.id)+'<small>'+esc(r.id)+'</small></td><td>'+esc(registryStatus[r.status]||r.status)+'</td><td>'+rub(s.spend)+'</td><td>'+num(s.orders)+'</td><td>'+pct(ratio)+'</td></tr>';
+    })):'<p class="empty">Кампаний с такой оценкой нет.</p>';
   }
-  function summaryRow(label,items){
-    const counts={effective:0,warning:0,review:0,missing:0};
-    for(const item of items)counts[campaignVerdict(item)]++;
-    return '<tr><th scope="row">'+esc(label)+'</th><td>'+num(items.length)+'</td>'+keys.map(k=>'<td>'+num(counts[k])+'</td>').join('')+'</tr>';
-  }
-  const types=['CPC','CPM','unified',...[...groups.keys()].filter(k=>!groupNames[k])];
-  target.innerHTML=section('Эффективность кампаний за 28 дней',date(minus(end,27))+' — '+date(end)+' · все статусы WB','<a class="subtle" href="#campaigns">Открыть кампании</a>')+
-    table(['Тип рекламы','Всего','Эффективны','С предупреждением','На разбор','Мало данных'],[
-      summaryRow('Все кампании',rows),...types.map(k=>summaryRow(groupNames[k]||k,groups.get(k)||[]))
-    ]);
+  target.innerHTML='<div class="assess-head"><div><h2>Эффективность кампаний за 28 дней</h2><div class="sub">'+date(minus(end,27))+' — '+date(end)+'</div></div>'+
+    '<select aria-label="Тип рекламы для оценки эффективности">'+options+'</select></div>'+
+    '<div class="assess-cards">'+cards+'</div><div class="assess-foot"><span>Кампаний в оценке: <b>'+num(rows.length)+'</b></span><a class="subtle" href="#campaigns">Открыть кампании</a></div>'+
+    '<div id="assessmentList" class="assess-list" '+(assessmentVerdict?'':'hidden')+'>'+details+'</div>';
+  target.querySelector('select').onchange=e=>{
+    assessmentGroup=e.target.value;
+    assessmentSummary();
+    target.querySelector('select').focus({preventScroll:true});
+  };
+  target.onclick=e=>{
+    const button=e.target.closest('[data-verdict]');
+    if(!button)return;
+    const key=button.dataset.verdict;
+    assessmentVerdict=assessmentVerdict===key?'':key;
+    assessmentSummary();
+    target.querySelector('[data-verdict="'+key+'"]').focus({preventScroll:true});
+  };
 }
 function registryPage(){
   const box=typeTabs(campaignType,true);
