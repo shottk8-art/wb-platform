@@ -5,7 +5,7 @@
  const number=(v,d=0)=>v==null?'—':Number(v).toLocaleString('ru-RU',{maximumFractionDigits:d});
  const date=v=>v?new Date(v).toLocaleString('ru-RU',{day:'numeric',month:'long',hour:'2-digit',minute:'2-digit'}):'—';
  const days=p=>p.days_left==null?'—':p.days_left===0?'0 дн.':p.days_left<1?'< 1 дня':number(p.days_left,1)+' дн.';
- const statusNames={ok:'В наличии',low:'Пора пополнить',out:'Нет в наличии',unknown:'Нет прогноза'};
+ const statusNames={ok:'В наличии',low:'Пора пополнить',out:'Нет в наличии',unknown:'Нет данных'};
  const allowed=(user,shop)=>(window.WBAccess?window.WBAccess.allowed(user,'stocks'):user==='bbb002c4-cd7a-490d-b9c0-72aed5424261')&&typeof shop==='string'&&/^[0-9a-f-]{36}$/i.test(shop);
  const dashboard=window.WBStockDashboard?.create({onFilter:openList,onRetry:()=>load(),onHelp:()=>{const panel=el('stockCalculationHelp');panel.open=true;panel.querySelector('summary').focus();panel.scrollIntoView({behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'start'});}});
  let listFocusPending=false,productCatalogue=[],productFilter='all',productLimit=100;
@@ -19,6 +19,13 @@
  const tracked=p=>p.tracked&&!p.excluded;
  const attention=p=>tracked(p)&&(p.status==='low'||p.status==='out');
  const selectedRow=()=>rows().find(p=>p.key===selected);
+ const noRecentOrders=p=>p.status==='unknown'&&p.quantity!=null&&p.daily_orders===0&&logistics()?.demand?.[p.kind==='seller'?'seller':'wb']===true;
+ function forecastReason(p){
+  if(p.status!=='unknown')return '';
+  const feed=logistics()?.demand;
+  if(noRecentOrders(p))return `Нет неотменённых заказов за ${feed.days} полных дней на этом складе. Для расчёта срока запаса нужны заказы товара с этого склада.`;
+  return p.quantity==null?'Не получен подтверждённый остаток товара на этом складе.':feed?.[(p.kind==='seller'?'seller':'wb')+'_error']||'История заказов этого склада ещё не получена.';
+ }
  const priority=(a,b)=>(a.status==='out'?0:a.status==='low'?1:2)-(b.status==='out'?0:b.status==='low'?1:2)||(a.days_left??Infinity)-(b.days_left??Infinity)||a.name.localeCompare(b.name,'ru');
  function status(text,error=false){el('stockStatus').textContent=text;el('stockStatus').dataset.error=String(error);}
  function closeNotifications(focus=false){el('stockNotifications').hidden=true;el('stockBell').setAttribute('aria-expanded','false');if(focus)el('stockBell').focus();}
@@ -37,6 +44,7 @@
   for(const id of ['stockActionStatus','stockSettingsStatus','stockViewerStatus','stockDemandPeriod'])el(id).textContent='';
   for(const id of ['stockTotal','stockLow','stockOut','stockUnknown','stockWarehouses'])el(id).textContent='—';
   el('stockResults').hidden=true;el('stockDetail').hidden=true;el('stockWarning').hidden=true;el('stockBellCount').hidden=true;
+  el('stockForecastReason').hidden=true;el('stockForecastReason').textContent='';
   el('stockSearch').value='';el('stockWarehouseSearch').value='';el('stockViewerUsername').value='';el('stockSort').value='priority';el('stockWarehouse').innerHTML='<option value="all">Отслеживаемые склады</option>';
   el('stockAlertDays').value='14';el('stockTargetDays').value='30';el('stockSettings').open=false;el('stockViewerSettings').open=false;closeNotifications();
   el('stockProductSearch').value='';el('stockProductSettings').open=false;drawProducts();
@@ -89,7 +97,10 @@
  }
  function table(){
   if(!logistics())return;const list=filtered();if(!list.some(p=>p.key===selected))selected=list[0]?.key||null;
-  el('stockRows').innerHTML=list.length?list.map(p=>`<tr data-stock-row="${safe(p.key)}"><th scope="row"><button type="button" data-stock-product="${safe(p.key)}" aria-pressed="${p.key===selected}" aria-controls="stockDetail"><span class="stock-product-mark" aria-hidden="true">${safe(p.name.split(/\s+/).slice(0,2).map(s=>s[0]).join('').toUpperCase())}</span><span class="stock-product-copy"><strong>${safe(p.name)}</strong><span>${safe(p.article)}</span><span>${safe(p.warehouse)} · ${p.kind==='seller'?'FBS':'WB'}</span></span></button></th><td data-label="Доступно, шт."><strong>${number(p.quantity)}</strong></td><td data-label="Заказов в день">${number(p.daily_orders,2)}</td><td data-label="Запас, дней">${safe(days(p))}</td><td data-label="Состояние"><span class="stock-badge" data-stock-state="${p.excluded?'excluded':safe(p.status)}">${p.excluded?'Не отслеживается':safe(statusNames[p.status])}</span></td></tr>`).join(''):'<tr><td colspan="5" class="stock-empty">'+(segment==='attention'?'Сейчас нет дефицита по выбранным складам. Проверьте «Все» и «Нет прогноза».':'Нет позиций по этому фильтру. Измените поиск или выбор склада.')+'</td></tr>';
+  el('stockRows').innerHTML=list.length?list.map(p=>`<tr data-stock-row="${safe(p.key)}"><th scope="row"><button type="button" data-stock-product="${safe(p.key)}" aria-pressed="${p.key===selected}" aria-controls="stockDetail"><span class="stock-product-mark" aria-hidden="true">${safe(p.name.split(/\s+/).slice(0,2).map(s=>s[0]).join('').toUpperCase())}</span><span class="stock-product-copy"><strong>${safe(p.name)}</strong><span>${safe(p.article)}</span><span>${safe(p.warehouse)} · ${p.kind==='seller'?'FBS':'WB'}</span></span></button></th><td data-label="Доступно, шт."><strong>${number(p.quantity)}</strong></td><td data-label="Заказов в день">${number(p.daily_orders,2)}</td><td data-label="Запас, дней"${p.status==='unknown'?' title="'+safe(forecastReason(p))+'"':''}>${safe(days(p))}</td><td data-label="Состояние"><span class="stock-badge" data-stock-state="${p.excluded?'excluded':safe(p.status)}"${!p.excluded&&p.status==='unknown'?' title="'+safe(forecastReason(p))+'"':''}>${p.excluded?'Не отслеживается':noRecentOrders(p)?'Нет заказов':safe(statusNames[p.status])}</span></td></tr>`).join(''):'<tr><td colspan="5" class="stock-empty">'+(segment==='attention'?'Сейчас нет дефицита по выбранным складам. Проверьте «Все» и «Нет прогноза».':'Нет позиций по этому фильтру. Измените поиск или выбор склада.')+'</td></tr>';
+  const unknown=list.filter(p=>!p.excluded&&p.status==='unknown'),zero=unknown.filter(noRecentOrders).length,unavailable=unknown.length-zero,feed=logistics().demand;
+  const period=feed?.from&&feed?.to?` Период: ${feed.from.split('-').reverse().join('.')} — ${feed.to.split('-').reverse().join('.')}.`:'';
+  el('stockForecastReason').hidden=!unknown.length;el('stockForecastReason').textContent=[zero?`Нет неотменённых заказов за ${feed.days} полных дней: ${number(zero)}.`:'',unavailable?`Недостаточно данных: ${number(unavailable)}.`:'',zero?'Для расчёта срока запаса нужны заказы товара именно с его склада.':''].filter(Boolean).join(' ')+(unknown.length?period:'');
   el('stockShowing').textContent=number(list.length);el('stockCount').textContent=`${number(list.length)} позиций «товар + склад»`;
   const counts={All:rows().filter(tracked).length,Attention:rows().filter(attention).length,Out:rows().filter(p=>tracked(p)&&p.status==='out').length,Unknown:rows().filter(p=>tracked(p)&&p.status==='unknown').length,Excluded:rows().filter(p=>p.excluded).length};
   for(const [k,v] of Object.entries(counts))el('stockCount'+k).textContent=number(v);

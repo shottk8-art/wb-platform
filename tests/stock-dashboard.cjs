@@ -10,6 +10,8 @@ assert.equal(summarize({locations:[row('wb:1','1','unknown',8)],warehouses:[]}).
 assert.equal(summarize({locations:[row('wb:1','1','ok',8)],warehouses:[]}).tone,'ok');
 assert.equal(summarize({locations:[],warehouses:[]}).tone,'empty');assert.equal(state({quantity:null,status:'out'}),'unknown');
 const before=JSON.stringify(locations);summarize({locations,warehouses:[]});assert.equal(JSON.stringify(locations),before,'presentation never changes inventory classifications');
+const explained=summarize({locations:[row('seller:1','1','unknown',8,{kind:'seller',daily_orders:0}),row('wb:1','2','unknown',8,{daily_orders:null}),row('seller:1','3','unknown',null,{kind:'seller',daily_orders:0})],warehouses:[],demand:{days:28,seller:true,wb:false}});
+assert.equal(explained.noOrders,1,'only known stock plus a complete zero-order warehouse feed is zero demand');assert.equal(explained.unavailable,2,'denied history and missing quantities remain missing data');assert.equal(explained.counts.unknown,3,'reason labels do not change coverage or risk totals');
 const fs=require('node:fs');const source=fs.readFileSync('assets/stock-dashboard.js','utf8');assert.doesNotMatch(source,/fetch\(|\.cabinet\(|supabase|XMLHttpRequest/,'charts never trigger provider or database requests');
 console.log('Stock dashboard PASS: exact warehouse/position counts, shared-product distinction, unknown/null safety, legacy task independence, warehouse priority, no model mutation or extra API calls');
 

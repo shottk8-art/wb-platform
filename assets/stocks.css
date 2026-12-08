@@ -28,6 +28,7 @@
 .stock-segments button:hover{background:var(--surface-2);transform:none}
 .stock-segments button[aria-pressed="true"]{background:var(--brand);color:var(--on-brand)}
 .stock-segments button>span{font-size:11px;font-weight:600;font-variant-numeric:tabular-nums;opacity:.8}
+.stock-forecast-reason{margin:0;padding:0 20px 16px;font-size:12px;line-height:1.65;color:var(--ink-soft);overflow-wrap:anywhere}
 .stock-table-scroll{overflow:auto;max-height:650px;scrollbar-width:thin;scrollbar-color:var(--line-strong) transparent}
 .stock-table{width:100%;min-width:730px;border-collapse:collapse;font-size:12px;font-variant-numeric:tabular-nums}
 .stock-table th,.stock-table td{text-align:right;padding:13px 14px;border-bottom:1px solid var(--line);white-space:nowrap}

@@ -645,3 +645,19 @@ longer contains temporary shape-only diagnostics. A live updated-key shop comple
 its FBS history with no feed error; calculations on its saved stock/settings were
 verified through the platform's actual models. No new browser/device proof or
 successful credential access for other shops is claimed.
+
+## Visible reasons for absent coverage (8 December 2026)
+
+After live Corbel Customers inspection, refine the incumbent labels and add one
+compact inline explanation above the existing table. Unknown coverage with known
+stock and a complete zero-order warehouse feed is «Нет заказов»; unavailable stock
+or history is «Нет данных». Keep the «Нет прогноза» filter and unchanged model/risk
+classifications. The visible-row explanation gives reason counts and period dates;
+hover text and the existing selected-item detail explain each row. The KPI caption
+and ring note separate zero demand from missing data. Do not invent coverage or
+substitute another warehouse's sales. No backend/permission/provider change.
+
+Actual affected rows were checked against the live page and saved model data.
+Controller/dashboard regressions cover zero vs unavailable, mixed states, search,
+filters and synchronous scope reset. Synthetic 320/390/1440px checks in both themes
+are saved outside the repo in `private-fbs-forecast-20261208/reason-review/`.
