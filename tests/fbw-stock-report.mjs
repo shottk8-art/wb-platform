@@ -35,6 +35,9 @@ assert.match(l.locations.find(p=>p.scope==='region').forecast_reason,/не ра�
 assert.equal(l.locations.find(p=>p.warehouse==='Коледино').orders,1);
 assert.equal(l.locations.find(p=>p.warehouse==='СК Ереван'&&p.nm_id==='12').daily_orders,0,'known exact warehouse with only cancellations has genuine zero demand');
 assert.equal(l.locations.find(p=>p.warehouse==='СК Ереван'&&p.nm_id==='13').status,'out');
+const denied=logisticsView({...view,alert_days:14,target_days:30},{...snapshot,location_demand:{...period,wb:{ready:false,counts:{},error:'Нет категории Статистика'}}});
+assert.equal(denied.locations[0].forecast_reason,null,'missing permission must retain its actual error instead of claiming WB hides warehouse attribution');
+assert.equal(denied.demand.wb_error,'Нет категории Статистика');
 for(const mutation of [
  p=>{p.warehouses[0].quantity=21;},p=>{p.warehouses.push(bucket('Коледино',5));},p=>{p.warehouses[3].quantity=-1;},p=>{p.warehouses[3].quantity=1.2;},p=>{p.barcode='';},p=>{p.nmId=9007199254740992;},
 ]){const p=structuredClone(product);mutation(p);assert.throws(()=>reportInventory([p]));}
