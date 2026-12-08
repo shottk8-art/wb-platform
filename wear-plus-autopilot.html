@@ -4,7 +4,11 @@
 .pilot-schedule .ico{width:21px;height:21px;flex:none}.pilot-schedule strong{font-size:15px}.pilot-schedule time{font-weight:750;font-size:20px}.pilot-schedule small{color:#465475;font-size:13px}
 .agent-pair,.agent-board{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}.agent-card{background:#18263c;color:white;border-radius:14px;padding:20px 24px}.agent-card:nth-child(2){background:#203d48}.agent-top,.agent-time{display:flex;align-items:center;gap:10px}.agent-top h2{margin:0;font-size:20px}.agent-symbol{display:grid;place-items:center;width:34px;height:34px;border-radius:9px;color:#cbd6ff;background:#ffffff16}.agent-card small{color:#d0dbe6;font-size:13px}.agent-time{justify-content:space-between;color:#e6edf5;margin:14px 0 5px}.agent-time time{font-size:24px;font-weight:650;font-variant-numeric:tabular-nums}.agent-results{margin:16px 0}.agent-kpis{display:grid;grid-template-columns:repeat(3,1fr);margin-top:16px}.agent-kpis>div{display:grid;gap:4px;padding:0 18px;border-left:1px solid var(--line)}.agent-kpis>div:first-child{padding-left:0;border:0}.agent-kpis b,.agent-count{font-weight:700;font-size:30px;letter-spacing:-.04em}.agent-kpis small,.agent-count small,.agent-caption,.agent-empty,.agent-rows small{color:var(--mute);font-size:14px}.agent-caption{margin:16px 0 0;border-top:1px solid var(--line);padding-top:12px}.agent-board{align-items:start}.agent-panel{min-width:0}.agent-tabs{margin:12px 0;max-width:100%;flex-wrap:wrap;width:fit-content}.agent-count small{letter-spacing:normal;font-weight:400}.agent-rows{padding:0;margin:8px 0;list-style:none}.agent-rows li{padding:12px 0;border-top:1px solid var(--line)}.agent-rows li,.agent-feed summary{display:flex;align-items:center;justify-content:space-between;gap:8px}.agent-rows strong,.agent-rows small{display:block;overflow-wrap:anywhere}.agent-rows strong{font-size:15px}.agent-rows small{margin-top:4px;font-size:13px}.agent-qty{white-space:nowrap;font-size:14px}.agent-feed details{width:100%}.agent-feed summary{cursor:pointer}.agent-feed summary::-webkit-details-marker{display:none}.agent-detail{background:var(--bg);border-radius:8px;padding:12px;margin-top:9px;font-size:14px;overflow-wrap:anywhere}.agent-detail b{display:block}.agent-detail p{margin:5px 0}.agent-feed .pill{flex:none}.agent-board .sectionhead{flex-wrap:wrap}
 @media(max-width:980px){.agent-board{grid-template-columns:1fr}}@media(max-width:580px){.agent-pair{grid-template-columns:1fr;gap:8px}.agent-card{padding:14px 16px}.agent-kpis>div{padding:0 7px}.agent-kpis small{font-size:12px}.agent-kpis b{font-size:24px}.agent-feed summary{align-items:flex-start}.agent-feed .pill{font-size:11px}}
-.agent-coverage{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:18px;padding:10px 14px;border-radius:8px;background:#edf5f1;color:#24594a;font-size:14px}.agent-coverage small{margin-left:auto}.agent-coverage strong{font-weight:650}</style></head><body>
+.agent-coverage{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:18px;padding:10px 14px;border-radius:8px;background:#edf5f1;color:#24594a;font-size:14px}.agent-coverage small{margin-left:auto}.agent-coverage strong{font-weight:650}
+.table th .sort-button{display:inline-flex;align-items:center;gap:.35em;font:inherit;color:inherit}
+.table th .sort-button:hover,.table th[aria-sort] .sort-button{color:var(--blue)}
+.table th .sort-button:focus-visible{outline:2px solid var(--blue);outline-offset:3px}
+</style></head><body>
 <aside><a class="brand" href="#agents"><span class="logomark"><svg viewBox="0 0 44 44"><path d="m7 16 6 15 6-13 5 13 9-22M31 16h9m-4.5-4.5v9" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linejoin="round"/></svg></span><b>Wear Plus</b></a><div class="workspace"><i>WB</i><div>Wildberries<small>Кабинет продавца</small></div></div><nav id="nav"></nav><div class="sidebottom"><span class="pulse"></span><div>Автопилот WB<small>Ежечасная проверка</small></div></div></aside>
 <main><header><div><span class="crumb">Рабочее пространство</span><span class="slash">/</span><b id="crumb">Обзор</b></div><button id="refresh" class="iconbtn" title="Обновить данные" aria-label="Обновить данные"></button></header><div id="offline" role="status"></div><div id="page" aria-live="polite"><h1>Работа агентов</h1><p>Загружаем данные WEAR PLUS…</p></div></main>
 <dialog id="modal"><div id="dialogcontent"></div></dialog><div id="toast" role="status"></div><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script><script src="/assets/config.js"></script><script src="/assets/supabaseClient.js"></script><script>const $=id=>document.getElementById(id), pages={agents:"Агенты",overview:"Обзор",campaigns:"Кампании",stock:"Артикулы",journal:"Журнал",rules:"Управление"};
@@ -38,7 +42,7 @@ function overview(){const a=aggregate(rowsFor()),cov=coverage(overviewType),item
  '<div class="grid"><section class="box">'+section('Требуют внимания','По расходу за период','<a class="subtle" href="#campaigns">Все кампании</a>')+'<div class="list">'+(items.map(c=>'<div class="listrow"><div><button class="subtle" data-camp="'+c.id+'">'+esc(c.name)+'</button><small>Расход '+rub(c.stats.spend)+'</small></div>'+pill(c.stats.ratio==null?'Без заказов':pct(c.stats.ratio),'bad')+'</div>').join('')||'<div class="empty">Кампаний с превышением в этом срезе нет.</div>')+'</div></section><section class="box">'+section('Последние события','','<a class="subtle" href="#journal">Журнал</a>')+'<div class="list">'+data.journal.slice(0,3).map(e=>'<div class="listrow"><div class="left"><i class="eventicon">'+icon('clock')+'</i><div><b>'+esc(e.action)+'</b><small>'+stamp(e.time)+' · '+esc(status[e.result])+'</small></div></div></div>').join('')+'</div></section></div><div class="note">ДРР = расход / сумма рекламных заказов. Данные за полные дни по доступной статистике кампаний. Статистика загружена '+stamp(data.statsAt)+' · Тбилиси.'+(data.unknownCampaigns?' Есть кампании без полной дневной статистики.':'')+'</div>'}
 function drawChart(){let host=$('chart');if(!host)return;const {end}=interval(),rs=rowsFor(),xs=Array.from({length:period},(_,i)=>minus(end,period-1-i)),vals=xs.map(x=>aggregate(rs.filter(r=>r[0]===x))[chartType]);const format=chartType==='ratio'?pct:chartType==='spend'?rub:num, name={ratio:'Доля рекламных расходов',spend:'Расходы',orders:'Рекламные заказы'}[chartType];host.innerHTML='<div class="legend"><span class="key"><i></i>'+name+'</span>'+(chartType==='ratio'?'<span class="key"><i class="limit"></i>Потолок 10%</span>':'')+'</div><div class="plotwrap"><svg class="plot" role="img" aria-label="'+name+', '+periodLabel()+'"></svg><div class="hint" hidden></div></div>';let svg=host.querySelector('svg'),w=Math.max(265,svg.clientWidth),h=svg.clientHeight||240,l=chartType==='spend'?56:38,r=13,t=12,b=30;let peak=Math.max(chartType==='ratio'?10:1,...vals.filter(v=>v!=null));let rough=peak/3.8,base=10**Math.floor(Math.log10(rough)),step=([1,2,2.5,5,10].find(x=>x>=rough/base)||10)*base;if(chartType==='orders')step=Math.max(1,Math.ceil(step));let max=Math.ceil(peak/step)*step;let X=i=>l+i*(w-l-r)/(period-1),Y=v=>h-b-v/max*(h-t-b);svg.setAttribute('viewBox','0 0 '+w+' '+h);let markup='';for(let v=0;v<=max+.0001;v+=step){markup+='<line x1="'+l+'" x2="'+(w-r)+'" y1="'+Y(v)+'" y2="'+Y(v)+'" stroke="#e5eaf1" stroke-dasharray="3 4"/><text x="'+(l-6)+'" y="'+(Y(v)+4)+'" text-anchor="end">'+(chartType==='ratio'?num(v,v%1?1:0)+'%':num(v))+'</text>'}if(chartType==='ratio')markup+='<line x1="'+l+'" x2="'+(w-r)+'" y1="'+Y(10)+'" y2="'+Y(10)+'" stroke="#af6438" stroke-width="1.6" stroke-dasharray="6 5"/>';let groups=[],g=[];vals.forEach((v,i)=>{if(v===null){if(g.length)groups.push(g);g=[]}else g.push([X(i),Y(v)])});if(g.length)groups.push(g);for(let g of groups){let pts=g.map(p=>p.join(',')).join(' ');markup+='<polygon points="'+g[0][0]+','+(h-b)+' '+pts+' '+g.at(-1)[0]+','+(h-b)+'" fill="#3458e8" opacity=".08"/><polyline points="'+pts+'" fill="none" stroke="#375be1" stroke-width="3" stroke-linejoin="round"/>'}let hint=host.querySelector('.hint');xs.forEach((d,i)=>{if(i===0||i===period-1||(i%(Math.ceil(period/(w<430?4:7)))===0&&i<period-2))markup+='<text x="'+X(i)+'" y="'+(h-7)+'" text-anchor="'+(i===0?'start':i===period-1?'end':'middle')+'">'+date(d)+'</text>';if(vals[i]!=null)markup+='<circle cx="'+X(i)+'" cy="'+Y(vals[i])+'" r="'+(period<=7?3.6:2.2)+'" stroke="white" stroke-width="1.4" fill="#3458e8"/>';let width=(w-l-r)/(period-1);markup+='<rect data-i="'+i+'" x="'+(X(i)-width/2)+'" y="0" width="'+width+'" height="'+(h-b)+'" fill="transparent" tabindex="0" role="img" aria-label="'+date(d)+' '+format(vals[i])+'"/>'});svg.innerHTML=markup;svg.querySelectorAll('[data-i]').forEach(el=>{let i=+el.dataset.i;const show=()=>{hint.hidden=false;hint.textContent=date(xs[i])+' · '+format(vals[i]);hint.style.left=Math.max(60,Math.min(w-60,X(i)))+'px';hint.style.top='0'};el.onpointerenter=el.onfocus=show;el.onpointerleave=el.onblur=()=>hint.hidden=true})}
 function toolbar(options,placeholder){return '<div class="tools controls"><input id="query" class="search" aria-label="Поиск" placeholder="'+placeholder+'" value="'+esc(search)+'"><select id="filter" aria-label="Фильтр строк">'+options.map(([v,t])=>'<option value="'+v+'" '+(filter===v?'selected':'')+'>'+t+'</option>').join('')+'</select><span class="count" id="resultCount"></span></div>'}
-function table(head,rows){return '<div class="tablewrap"><table class="table"><thead><tr>'+head.map(h=>'<th>'+h+'</th>').join('')+'</tr></thead><tbody>'+rows.join('')+'</tbody></table></div>'+(rows.length?'':'<div class="empty">По этим условиям ничего не найдено.</div>')}
+function table(head,rows){return '<div class="tablewrap"><table class="table"><thead><tr>'+head.map(tableHeader).join('')+'</tr></thead><tbody>'+rows.join('')+'</tbody></table></div>'+(rows.length?'':'<div class="empty">По этим условиям ничего не найдено.</div>')}
 const groupNames={all:'Все',CPC:'CPC',CPM:'CPM · ручная ставка',unified:'Единые'};
 const registryStatus={4:'Черновик',7:'Завершена',8:'Отменяется',9:'Активна',11:'На паузе',[-1]:'Удалена'};
 function registryGroup(r){return r.unified||r.ownerWatch?'unified':r.payment.toUpperCase()}
@@ -63,6 +67,39 @@ function registryPage(){
     '<section class="box">'+section(groupNames[campaignType],campaignType==='unified'?'Только наблюдение · оценка ДРР за 28 полных дней':'',settings)+
     toolbar([['all','Все статусы'],['9','Активные'],['11','На паузе'],['4','Черновики'],['7','Завершённые'],['over','ДРР от 10% за выбранный период'],['unpaid','Расход без заказов']],'Название, ID или артикул')+'<div id="results"></div></section>';
 }
+const metricColumns=[
+  {key:'spend',label:'Расход'},
+  {key:'orders',label:'Заказы'},
+  {key:'revenue',label:'Сумма заказов'},
+  {key:'ratio',label:'ДРР'}
+];
+let registrySort={key:'spend',descending:true};
+
+function tableHeader(column){
+  if(typeof column==='string')return '<th scope="col">'+column+'</th>';
+  const active=column.key===registrySort.key;
+  const direction=registrySort.descending?'descending':'ascending';
+  const arrow=active?(registrySort.descending?'↓':'↑'):'↕';
+  return '<th scope="col"'+(active?' aria-sort="'+direction+'"':'')+'><button type="button" class="sort-button" data-registry-sort="'+column.key+'">'+column.label+' <span aria-hidden="true">'+arrow+'</span></button></th>';
+}
+
+function compareRegistryRows(a,b){
+  const left=a.s[registrySort.key],right=b.s[registrySort.key];
+  if(left==null && right!=null)return 1;
+  if(right==null && left!=null)return -1;
+  const delta=registrySort.descending?right-left:left-right;
+  return delta||String(a.r.id).localeCompare(String(b.r.id));
+}
+
+document.addEventListener('click',event=>{
+  const button=event.target.closest('[data-registry-sort]');
+  if(!button)return;
+  const key=button.dataset.registrySort;
+  registrySort={key,descending:key!==registrySort.key||!registrySort.descending};
+  registryTable();
+  $('results').querySelector('[data-registry-sort="'+key+'"]').focus({preventScroll:true});
+});
+
 function registryTable(){
   if(!data.registry){$('resultCount').textContent='';$('results').innerHTML='<p class="empty">'+esc(data.registryError||'Загружаем реестр WB…')+'</p>';return}
   const q=search.trim().toLowerCase(), obs=campaignType==='unified';
@@ -70,9 +107,9 @@ function registryTable(){
     (!obs||data.registry.preferences.include_finished||filter!=='all'||q||![7,-1].includes(r.status))&&
     [r.name,r.id,...(r.skus||[])].join(' ').toLowerCase().includes(q)).map(r=>({r,s:registryStats(r)}))
     .filter(({r,s})=>filter==='all'||String(r.status)===filter||filter==='over'&&s.ratio!=null&&s.ratio>=10||filter==='unpaid'&&s.spend>0&&s.orders===0)
-    .sort((a,b)=>(b.s.spend??-1)-(a.s.spend??-1)||a.r.id.localeCompare(b.r.id));
+    .sort(compareRegistryRows);
   $('resultCount').textContent='Кампаний: '+num(rows.length);
-  $('results').innerHTML=table(['Кампания','Тип / статус','Расход','Заказы','Сумма заказов','ДРР',...(obs?['Оценка за 28 дней']:[])],rows.map(({r,s})=>
+  $('results').innerHTML=table(['Кампания','Тип / статус',...metricColumns,...(obs?['Оценка за 28 дней']:[])],rows.map(({r,s})=>
     '<tr><td class="wrap"><button data-registry="'+esc(r.id)+'">'+esc(r.name||'Кампания '+r.id)+'</button><small>'+esc(r.id)+'</small></td><td>'+pill(groupNames[registryGroup(r)]||r.payment,'blue')+
     '<small>'+esc(registryStatus[r.status]||'Статус WB '+r.status)+'</small></td><td>'+rub(s.spend)+'</td><td>'+num(s.orders)+'</td><td>'+rub(s.revenue)+'</td><td>'+pct(s.ratio)+'</td>'+(obs?'<td>'+observedVerdict(r)+'</td>':'')+'</tr>'));
 }
