@@ -4,7 +4,7 @@ import { ApiError, validateKey, validateShopId } from './core.ts';
 import { privateShopAllowed } from './daily-access.ts';
 import {stockAccess,warehouseRules,logisticsView} from './stock-logistics.ts';
 import {deferRequest,retrySeconds} from './rate-limit.ts';
-import {REPORT_URL,REPORT_QUERY,reportTask,reportInventory} from './stock-report.ts';
+import {REPORT_URL,REPORT_QUERY,reportTask,reportInventory,compactReportLocations} from './stock-report.ts';
 
 export const STOCK_INTERVAL = 24 * 60 * 60 * 1000;
 // WB: /sales-funnel/products is updated once every two hours. Stock quantities
@@ -218,6 +218,7 @@ export async function processStocks(admin:any,state:any,fetcher=stockFetch,deman
     const {token}=validateKey(String(key));
     const pending=structuredClone(state.pending||{}),offset=state.page_offset||0;
     const publish=async()=>{
+      compactReportLocations(pending);
       const catalogue=new Map((pending.report_catalogue||[]).map((p:any)=>[p.nm_id,p]));
       for(const p of pending.catalogue||[])catalogue.set(p.nm_id,p);
       const snapshot={version:1,rows:pending.rows||[],catalogue:[...catalogue.values()],demand:pending.demand,wb_checked_at:pending.wb_checked_at,seller_checked_at:pending.seller_checked_at,

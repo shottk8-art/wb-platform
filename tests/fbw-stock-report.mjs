@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {reportInventory,reportWarehouseId,warehouseScope,reportTask} from '../supabase/functions/wb-api/stock-report.ts';
+import {reportInventory,reportWarehouseId,warehouseScope,reportTask,compactReportLocations} from '../supabase/functions/wb-api/stock-report.ts';
 import {inventoryView} from '../supabase/functions/wb-api/stocks.ts';
 import {logisticsView} from '../supabase/functions/wb-api/stock-logistics.ts';
 import {wbOrdersPage} from '../supabase/functions/wb-api/stock-demand.ts';
@@ -13,6 +13,10 @@ assert.equal(parsed.rows.find(r=>r.warehouse==='СК Ереван').warehouse_id
 assert.equal(parsed.rows.find(r=>r.nm_id==='13').quantity,0,'a known item/location omitted from a complete sparse report is now empty');
 assert.equal(parsed.rows[0].barcode,'001234');assert.equal(parsed.rows[0].size,'M');
 assert.equal(reportWarehouseId('  КОЛЕДИНО '),reportWarehouseId('Коледино'));
+assert.ok(reportWarehouseId('Склад WB РФ ЦФО').length<30,'compact stable keys do not inflate each stock row or warehouse preferences');
+const inFlight={wb_report:{warehouses:[{id:'wb:report:old-name'}]},rows:[{kind:'wb',warehouse:'Коледино',warehouse_id:'wb:report:old-name'}],location_demand:{wb:{counts:{'wb:report:old-name':{'12':3}},coverage:['wb:report:old-name']}}};
+compactReportLocations(inFlight);const compact=reportWarehouseId('Коледино');
+assert.equal(inFlight.rows[0].warehouse_id,compact);assert.equal(inFlight.wb_report.warehouses[0].id,compact);assert.equal(inFlight.location_demand.wb.counts[compact]['12'],3);assert.deepEqual(inFlight.location_demand.wb.coverage,[compact]);
 assert.equal(warehouseScope('Склад WB РФ ЦФО'),'region');assert.equal(warehouseScope('Склад WB РФ'),'country');assert.equal(warehouseScope('Коледино'),'warehouse');
 assert.equal(reportTask({data:{taskId:'a123-45'}}),'a123-45');assert.throws(()=>reportTask({data:{taskId:'../other'}}));
 const catalogue=[{nm_id:'12',article:'A',name:'Товар А',orders:2800}];

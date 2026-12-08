@@ -21,8 +21,23 @@ export function warehouseScope(name:string){
 // when possible; otherwise use a stable namespaced name key (never an invented WB ID).
 export function reportWarehouseId(name:string,oldRows:any[]=[]){
  const key=warehouseName(name),ids=new Set(oldRows.filter(r=>r.kind==='wb'&&warehouseName(r.warehouse)===key).map(r=>r.warehouse_id));
- if(ids.size===1)return [...ids][0] as string;
- return 'wb:report:'+encodeURIComponent(key);
+ if(ids.size===1&&/^wb:(?:-?\d+|report:[a-f0-9]{16})$/.test([...ids][0]))return [...ids][0] as string;
+ let hash=14695981039346656037n;
+ for(const c of key)hash=BigInt.asUintN(64,(hash^BigInt(c.codePointAt(0)!))*1099511628211n);
+ return 'wb:report:'+hash.toString(16).padStart(16,'0');
+}
+// A job can span a code deployment. Compact the first report's older name keys
+// before publication, together with its exact demand associations.
+export function compactReportLocations(pending:any){
+ if(!pending.wb_report)return;
+ const aliases=new Map<string,string>();
+ for(const r of pending.rows||[])if(r.kind==='wb'&&r.warehouse_id.startsWith('wb:report:')){
+  const id=reportWarehouseId(r.warehouse);aliases.set(r.warehouse_id,id);r.warehouse_id=id;
+ }
+ for(const w of pending.wb_report.warehouses||[])w.id=aliases.get(w.id)||w.id;
+ const feed=pending.location_demand?.wb;
+ if(feed?.counts)feed.counts=Object.fromEntries(Object.entries(feed.counts).map(([id,v])=>[aliases.get(id)||id,v]));
+ if(feed?.coverage)feed.coverage=feed.coverage.map((id:string)=>aliases.get(id)||id);
 }
 export function reportTask(raw:any){
  const task=raw?.data?.taskId;
@@ -49,6 +64,7 @@ export function reportInventory(raw:any,oldRows:any[]=[]){
    if(aliases.from.has(key)){from=q;continue;}
    if(!ids.has(key))ids.set(key,reportWarehouseId(name,oldRows));
    const warehouse_id=ids.get(key)!,scope=warehouseScope(name);
+   if(warehouses.has(warehouse_id)&&warehouseName(warehouses.get(warehouse_id).name)!==key)throw new ApiError(502,'Не удалось однозначно сопоставить названия складов WB');
    warehouses.set(warehouse_id,{id:warehouse_id,name,kind:'wb',scope,region:scope==='region'?name.replace(/^Склад WB (?:СГТ )?РФ\s+/i,''):''});
    onHand=add(onHand,q);
    rows.push({nm_id:nm,size_id:'barcode:'+barcode,size,barcode,warehouse_id,warehouse:name,kind:'wb',scope,region:warehouses.get(warehouse_id).region,quantity:q,to_client:0,from_client:0});
