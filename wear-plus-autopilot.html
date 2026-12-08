@@ -88,21 +88,45 @@ function pilotSlot(now) {
   if (now < pilotScheduleStart) return pilotScheduleStart;
   return Math.floor(now / 60000) === Math.floor(previous / 60000) ? previous : previous + hour;
 }
+function writeSlot(id, slot, now) {
+  const el = $(id);
+  if (!el) return;
+  const day = {day:'numeric',month:'numeric',year:'numeric'};
+  const hm = df(slot,{hour:'2-digit',minute:'2-digit'});
+  el.dateTime = new Date(slot).toISOString();
+  el.textContent = df(slot,day) === df(now,day) ? hm : date(slot)+' · '+hm;
+}
 function updatePilotSchedule(now = Date.now()) {
-  const time = $('pilot-slot');
-  if (!time) return;
-  const slot = pilotSlot(now);
-  const sameDate = df(now, {day:'numeric', month:'numeric', year:'numeric'}) === df(slot, {day:'numeric', month:'numeric', year:'numeric'});
-  const timeText = df(slot, {hour:'2-digit', minute:'2-digit'});
-  time.dateTime = new Date(slot).toISOString();
-  time.textContent = sameDate ? timeText : date(slot)+' · '+timeText;
+  writeSlot('pilot-slot', pilotSlot(now), now);
+  writeSlot('monitor-slot', (Math.floor(now/600000)+1)*600000, now);
+}
+function monitorResult(m) {
+  if (!m.hasKey) return 'Проверка недоступна · требуется ключ WB';
+  const notes = [];
+  if (m.checkedAt) {
+    notes.push('Последняя проверка WB '+stamp(m.checkedAt)+' · активных кампаний '+num(m.count));
+    for (const [items, label] of [[m.noBudget,'Исчерпан бюджет'],[m.overlaps,'CPC и CPM на артикуле'],[m.inactive,'Ожидались активными']]) {
+      if (items?.length) notes.push(label+' · '+items.join(', '));
+    }
+  }
+  if (m.state==='blocked') notes.push(m.error || 'WB не подтвердил новую проверку');
+  else if (m.state==='running' || m.state==='queued') notes.push('Идёт проверка');
+  else if (!m.checkedAt) notes.push('Ожидается первый результат WB');
+  if (m.checkedAt && Date.now()-Date.parse(m.checkedAt)>15*60000) notes.push('Свежих данных пока нет');
+  return notes.join(' · ');
 }
 function showPilotSchedule() {
   if (!['overview','campaigns','stock'].includes(page)) return;
   const heading = $('page').querySelector('.title');
   if (!heading) return;
-  const note = data.paused ? 'Тбилиси · на паузе, только наблюдение' : 'Тбилиси · каждый час';
-  heading.insertAdjacentHTML('afterend','<section class="pilot-schedule" aria-label="Расписание автопилота">'+icon('clock')+'<strong>Плановая проверка кампаний</strong><time id="pilot-slot"></time><small>'+note+'</small></section>');
+  const monitor = data.monitor;
+  const hourly = data.paused ? 'Тбилиси · на паузе, только наблюдение' : 'Тбилиси · каждый час';
+  const title = monitor?.enabled ? 'Разбор заказов и ДРР' : 'Плановая проверка кампаний';
+  let rows = '<section class="pilot-schedule" aria-label="Расписание автопилота">'+icon('clock')+'<strong>'+title+'</strong><time id="pilot-slot"></time><small>'+hourly+'</small></section>';
+  if (monitor?.enabled) {
+    rows = '<section class="pilot-schedule" aria-label="Проверка WB">'+icon('clock')+'<strong>Проверка статусов и бюджетов</strong><time id="monitor-slot"></time><small>Тбилиси · каждые 10 минут</small><small style="flex-basis:100%">'+esc(monitorResult(monitor))+'</small></section>'+rows;
+  }
+  heading.insertAdjacentHTML('afterend',rows);
   updatePilotSchedule();
 }
 setInterval(() => { if (!document.hidden) updatePilotSchedule(); }, 10000);
