@@ -1,6 +1,7 @@
 // Daily operational demand. Only compact SKU/warehouse counts survive publication.
 // No money, buyer details, delivery addresses or raw orders enter a stock response.
 import {ApiError} from './core.ts';
+import {warehouseName} from './stock-report.ts';
 import {retrySeconds} from './rate-limit.ts';
 const LIMIT=250000;
 const ident=(v:any)=>{if(!Number.isSafeInteger(Number(v))||Number(v)<1)throw new ApiError(502,'Неполные данные спроса по складам');return String(v);};
@@ -37,7 +38,7 @@ export function wbOrdersPage(raw:any,pending:any){
  if(!Array.isArray(raw)||raw.length>80000)throw new ApiError(502,'Некорректный ответ заказов WB');
  const feed=pending.location_demand,orders=Object.assign(Object.create(null),pending.wb_order_ids||{}),from=feed.from,to=feed.to;
  const warehouses=new Map<string,string[]>();
- for(const w of pending.rows.filter((r:any)=>r.kind==='wb')){const key=w.warehouse.trim().toLowerCase();const ids=warehouses.get(key)||[];if(!ids.includes(w.warehouse_id))ids.push(w.warehouse_id);warehouses.set(key,ids);}
+ for(const w of pending.rows.filter((r:any)=>r.kind==='wb')){const key=warehouseName(w.warehouse);const ids=warehouses.get(key)||[];if(!ids.includes(w.warehouse_id))ids.push(w.warehouse_id);warehouses.set(key,ids);}
  let cursor=pending.order_cursor||from;
  for(const row of raw){
   if(typeof row.lastChangeDate!=='string'||!/^\d{4}-\d{2}-\d{2}T/.test(row.lastChangeDate))throw new ApiError(502,'Нет даты обновления заказа');
@@ -47,8 +48,10 @@ export function wbOrdersPage(raw:any,pending:any){
   delete orders[row.srid];
   if(typeof row.date!=='string'||!/^\d{4}-\d{2}-\d{2}T/.test(row.date)||!Number.isFinite(Date.parse(row.date)))throw new ApiError(502,'Нет даты заказа WB');
   const day=row.date.slice(0,10);
-  if(day<from||day>to||row.isCancel||row.warehouseType!=='Склад WB')continue;
-  const ids=warehouses.get(String(row.warehouseName).trim().toLowerCase());
+  if(day<from||day>to||row.warehouseType!=='Склад WB')continue;
+  const ids=warehouses.get(warehouseName(row.warehouseName));
+  if(ids?.length===1){pending.wb_coverage??={};pending.wb_coverage[ids[0]]=true;}
+  if(row.isCancel)continue;
   if(ids?.length===1)orders[row.srid]={w:ids[0],n:ident(row.nmId)};
  }
  if(Object.keys(orders).length>LIMIT)throw new ApiError(502,'Превышен объём спроса');
@@ -61,7 +64,7 @@ export function wbOrdersPage(raw:any,pending:any){
  const reachedCutoff=Number.isFinite(cutoff)&&Number.isFinite(cursorAt)&&cursorAt>=cutoff;
  if(raw.length&&!reachedCutoff){if(cursor===(pending.order_cursor||from))throw new ApiError(502,'WB повторил страницу заказов');pending.order_cursor=cursor;return false;}
  const counts:any={};for(const row of Object.values(orders) as any[])add(counts,row.w,row.n);
- feed.wb={ready:true,counts};delete pending.wb_order_ids;delete pending.order_cursor;return true;
+ feed.wb={ready:true,counts,coverage:Object.keys(pending.wb_coverage||{})};delete pending.wb_order_ids;delete pending.order_cursor;delete pending.wb_coverage;return true;
 }
 export function sellerOrdersPage(raw:any,pending:any){
  const cursor=typeof raw?.next==='string'?raw.next:Number.isSafeInteger(raw?.next)&&raw.next>=0?String(raw.next):null;

@@ -4,6 +4,7 @@ import { ApiError, validateKey, validateShopId } from './core.ts';
 import { privateShopAllowed } from './daily-access.ts';
 import {stockAccess,warehouseRules,logisticsView} from './stock-logistics.ts';
 import {deferRequest,retrySeconds} from './rate-limit.ts';
+import {REPORT_URL,REPORT_QUERY,reportTask,reportInventory} from './stock-report.ts';
 
 export const STOCK_INTERVAL = 24 * 60 * 60 * 1000;
 // WB: /sales-funnel/products is updated once every two hours. Stock quantities
@@ -62,7 +63,7 @@ export async function queueForecastRecovery(admin:any,shopId:string,now=Date.now
   const old=s.location_demand,matching=old?.from===s.demand.from&&old?.to===s.demand.to&&old?.days===28;
   if(matching&&old.wb?.ready===true&&old.seller?.ready===true)return false;
   const wb=matching&&old.wb?.ready===true?old.wb:{ready:false,counts:{}};
-  const pending={rows:s.rows,catalogue:s.catalogue,demand:s.demand,wb_checked_at:s.wb_checked_at,seller_checked_at:s.seller_checked_at,location_demand:{...s.demand,checked_at:new Date(now).toISOString(),wb,seller:{ready:false,counts:{}}}};
+  const pending={rows:s.rows,catalogue:s.catalogue,demand:s.demand,wb_checked_at:s.wb_checked_at,seller_checked_at:s.seller_checked_at,...(s.wb_report?{wb_report:s.wb_report,wb_transit:s.wb_transit}:{}),location_demand:{...s.demand,checked_at:new Date(now).toISOString(),wb,seller:{ready:false,counts:{}}}};
   const {data:changed,error:saveError}=await admin.from('wb_stock_snapshots').update({pending,stage:wb.ready?'orders_fbs':'orders_wb',page_offset:0,failure_count:0,error_message:null,next_run_at:new Date(now).toISOString(),updated_at:new Date(now).toISOString()}).eq('shop_id',shopId).eq('stage','idle').eq('updated_at',state.updated_at).is('lease_token',null).select('shop_id');
   if(saveError)throw failure();return !!changed?.length;
  }
@@ -106,15 +107,18 @@ export function inventoryView(snapshot: any, settings: any) {
   for (const row of snapshot.rows) {
     if (!products.has(row.nm_id)) products.set(row.nm_id,{nm_id:row.nm_id,article:row.nm_id,name:`Артикул WB ${row.nm_id}`,orders:null,quantity:0,wb:0,seller:0,to_client:0,from_client:0,warehouses:[]});
     const p = products.get(row.nm_id);
-    if (!warehouses.has(row.warehouse_id)) warehouses.set(row.warehouse_id,{id:row.warehouse_id,name:row.warehouse,kind:row.kind,region:row.region,quantity:0});
+    if (!warehouses.has(row.warehouse_id)) warehouses.set(row.warehouse_id,{id:row.warehouse_id,name:row.warehouse,kind:row.kind,scope:row.scope||'warehouse',region:row.region,quantity:0});
     const w = warehouses.get(row.warehouse_id);w.quantity=sum(w.quantity,row.quantity);
     p.quantity=sum(p.quantity,row.quantity);p[row.kind]=sum(p[row.kind],row.quantity);
     p.to_client=sum(p.to_client,row.to_client);p.from_client=sum(p.from_client,row.from_client);
     let location=p.warehouses.find((x:any)=>x.id===row.warehouse_id);
     if (!location) {location={id:row.warehouse_id,quantity:0,to_client:0,from_client:0,sizes:[]};p.warehouses.push(location);}
     location.quantity=sum(location.quantity,row.quantity);location.to_client=sum(location.to_client,row.to_client);location.from_client=sum(location.from_client,row.from_client);
-    location.sizes.push({id:row.size_id,quantity:row.quantity});
+    location.sizes.push({id:row.size_id,label:row.size||null,barcode:row.barcode||null,quantity:row.quantity});
   }
+  // Report transit is per product, not per warehouse. Add it once and never
+  // include either transit direction in the available stock quantity.
+  for(const [nm,t] of Object.entries(snapshot.wb_transit||{}) as [string,any][]){const p=products.get(nm);if(p){p.to_client=sum(p.to_client,t.to_client);p.from_client=sum(p.from_client,t.from_client);}}
   const exclusions=settings.excluded_products||{};
   for(const [nm,meta] of Object.entries(exclusions) as [string,any][])if(!products.has(nm))products.set(nm,{nm_id:nm,article:meta.article||nm,name:meta.name||`Артикул WB ${nm}`,orders:null,quantity:null,wb:null,seller:null,to_client:null,from_client:null,warehouses:[],missing:true});
   const rows=[...products.values()].map(p=>{
@@ -126,8 +130,12 @@ export function inventoryView(snapshot: any, settings: any) {
   const tracked=rows.filter(p=>!p.excluded),trackedWarehouses=new Set(tracked.flatMap(p=>p.warehouses.map((w:any)=>w.id)));
   for(const w of warehouses.values())w.quantity=0;
   for(const p of tracked)for(const location of p.warehouses){const w=warehouses.get(location.id);w.quantity=sum(w.quantity,location.quantity);}
+  if(snapshot.wb_report)for(const p of products.values())for(const location of p.warehouses){if(warehouses.get(location.id)?.kind==='wb'){location.to_client=null;location.from_client=null;}}
   return {products:rows,warehouses:[...warehouses.values()].sort((a,b)=>a.name.localeCompare(b.name,'ru')),demand:snapshot.demand,
-    wb_checked_at:snapshot.wb_checked_at,seller_checked_at:snapshot.seller_checked_at,
+    wb_checked_at:snapshot.wb_checked_at,seller_checked_at:snapshot.seller_checked_at,wb_report:snapshot.wb_report?{source:snapshot.wb_report.source,version:snapshot.wb_report.version,
+      named_quantity:[...warehouses.values()].filter(w=>w.kind==='wb'&&w.scope==='warehouse').reduce((n,w)=>sum(n,w.quantity),0),
+      regional_quantity:[...warehouses.values()].filter(w=>w.kind==='wb'&&w.scope==='region').reduce((n,w)=>sum(n,w.quantity),0),
+      country_quantity:[...warehouses.values()].filter(w=>w.kind==='wb'&&w.scope==='country').reduce((n,w)=>sum(n,w.quantity),0)}:null,
     totals:{quantity:tracked.reduce((n,p)=>sum(n,p.quantity),0),products:tracked.length,all_products:rows.length,excluded:rows.length-tracked.length,warehouses:trackedWarehouses.size,
       low:tracked.filter(p=>p.status==='low').length,out:tracked.filter(p=>p.status==='out').length,unknown:tracked.filter(p=>p.status==='unknown').length}};
 }
@@ -177,9 +185,9 @@ export async function stocksAction(admin:any,userId:string,shopId:string,body:an
   }
   return readStocks(admin,shopId);
 }
-export async function stockFetch(token:string,url:string,body:any) {
+export async function stockFetch(token:string,url:string,body?:any) {
   let r:Response;
-  try {r=await fetch(url,{method:'POST',headers:{Authorization:`Bearer ${token}`,'Content-Type':'application/json'},body:JSON.stringify(body),signal:AbortSignal.timeout(25000),redirect:'error'});}
+  try {r=await fetch(url,{method:body===undefined?'GET':'POST',headers:{Authorization:`Bearer ${token}`,...(body===undefined?{}:{'Content-Type':'application/json'})},...(body===undefined?{}:{body:JSON.stringify(body)}),signal:AbortSignal.timeout(25000),redirect:'error'});}
   catch {throw new ApiError(502,'WB временно не отвечает. Обновление остатков будет повторено');}
   if(!r.ok) {
     const retry=retrySeconds(r.headers,60);await r.body?.cancel();
@@ -210,14 +218,17 @@ export async function processStocks(admin:any,state:any,fetcher=stockFetch,deman
     const {token}=validateKey(String(key));
     const pending=structuredClone(state.pending||{}),offset=state.page_offset||0;
     const publish=async()=>{
-      const snapshot={version:1,rows:pending.rows||[],catalogue:pending.catalogue,demand:pending.demand,wb_checked_at:pending.wb_checked_at,seller_checked_at:pending.seller_checked_at,...(pending.location_demand?{location_demand:pending.location_demand}:{})};
+      const catalogue=new Map((pending.report_catalogue||[]).map((p:any)=>[p.nm_id,p]));
+      for(const p of pending.catalogue||[])catalogue.set(p.nm_id,p);
+      const snapshot={version:1,rows:pending.rows||[],catalogue:[...catalogue.values()],demand:pending.demand,wb_checked_at:pending.wb_checked_at,seller_checked_at:pending.seller_checked_at,
+        ...(pending.wb_report?{wb_report:pending.wb_report,wb_transit:pending.wb_transit}:{}),...(pending.location_demand?{location_demand:pending.location_demand}:{})};
       inventoryView(snapshot,{alert_days:state.alert_days,target_days:state.target_days});
       await save({snapshot,fetched_at:pending.wb_checked_at,stage:'idle',pending:{},page_offset:0,failure_count:0,error_message:null,next_run_at:new Date(Date.parse(pending.wb_checked_at)+STOCK_INTERVAL).toISOString()});
     };
     const startLocations=async()=>{
       // Refresh the complete 28-day operational view once daily, not on navigation.
       const old=state.snapshot?.location_demand,age=Date.now()-Date.parse(old?.checked_at);
-      if(old?.wb?.ready&&old?.seller?.ready&&old.from===pending.demand.from&&old.to===pending.demand.to&&Number.isFinite(age)&&age>=0&&age<STOCK_INTERVAL){pending.location_demand=old;await publish();return;}
+      if(!pending.wb_report&&old?.wb?.ready&&old?.seller?.ready&&old.from===pending.demand.from&&old.to===pending.demand.to&&Number.isFinite(age)&&age>=0&&age<STOCK_INTERVAL){pending.location_demand=old;await publish();return;}
       pending.location_demand={...pending.demand,checked_at:new Date().toISOString(),wb:{ready:false,counts:{}},seller:{ready:false,counts:{}}};
       await save({pending,stage:'orders_wb',page_offset:0,failure_count:0,error_message:null,next_run_at:new Date(Date.now()+63000).toISOString()});
     };
@@ -252,7 +263,28 @@ export async function processStocks(admin:any,state:any,fetcher=stockFetch,deman
         if(state.stage==='orders_wb'){pending.location_demand.wb={ready:false,counts:{},error:e instanceof ApiError?e.message:'Не удалось обновить спрос WB'};delete pending.wb_order_ids;delete pending.order_cursor;await next('orders_fbs');}
         else{pending.location_demand.seller={ready:false,counts:{},error:e instanceof ApiError?e.message:'Не удалось обновить спрос FBS'};delete pending.seller_seen;delete pending.seller_cursor;delete pending.seller_page;delete pending.seller_end;await publish();}
       }
-    }else if(state.stage==='wb'||state.stage==='seller') {
+    }else if(state.stage==='wb') {
+      // Durable asynchronous report: one bounded WB request per worker tick.
+      // Never append the previous aggregated source to this report's components.
+      const task=pending.report_task;
+      const wait=async()=>save({pending,page_offset:0,failure_count:0,error_message:null,next_run_at:new Date(Date.now()+60000).toISOString()});
+      if(!task){
+        const raw=await fetcher(token,REPORT_URL+REPORT_QUERY);
+        pending.report_task={id:reportTask(raw),created_at:new Date().toISOString(),polls:0};await wait();
+      }else if(Date.now()-Date.parse(task.created_at)>90*60000||task.polls>30){
+        throw new ApiError(502,'WB не подготовил отчёт остатков вовремя. Сохранены предыдущие данные');
+      }else if(!task.ready){
+        const raw=await fetcher(token,REPORT_URL+'/tasks/'+encodeURIComponent(task.id)+'/status'),status=raw?.data?.status;
+        if(status==='done')task.ready=true;
+        else if(!['new','pending','processing'].includes(status))throw new ApiError(502,'WB не смог сформировать отчёт остатков. Сохранены предыдущие данные');
+        task.polls++;await wait();
+      }else{
+        const raw=await fetcher(token,REPORT_URL+'/tasks/'+encodeURIComponent(task.id)+'/download');
+        const result=reportInventory(raw,state.snapshot?.rows||[]);
+        pending.rows=result.rows;pending.report_catalogue=result.products;pending.wb_transit=result.transit;pending.wb_report=result.report;pending.wb_checked_at=new Date().toISOString();delete pending.report_task;
+        await save({pending,stage:'seller',page_offset:0,failure_count:0,error_message:null,next_run_at:new Date(Date.now()+60000).toISOString()});
+      }
+    }else if(state.stage==='seller') {
       const kind=state.stage,raw=await fetcher(token,`https://seller-analytics-api.wildberries.ru/api/analytics/v1/stocks-report/${kind==='wb'?'wb':'seller'}-warehouses`,{limit:PAGE,offset});
       const page=stockPage(raw,kind);pending.rows=mergeStockRows(pending.rows||[],page);
       pending[`${kind}_checked_at`] ||= new Date().toISOString();

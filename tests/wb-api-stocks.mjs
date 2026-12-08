@@ -45,13 +45,15 @@ for(const body of [{nm_id:1,excluded:true},{nm_id:'0',excluded:true},{nm_id:'1',
 const token='eyJhbGciOiJIUzI1NiJ9.'+Buffer.from(JSON.stringify({acc:3,exp:Math.floor(Date.now()/1000)+86400})).toString('base64url')+'.'+ 'x'.repeat(64);
 let state={shop_id:DAILY_SHOP_ID,stage:'wb',pending:{},page_offset:0,lease_token:'lease',alert_days:14,target_days:30,snapshot:{old:true}};
 const writes=[];const admin={rpc:async name=>({data:name==='app_shop_section_enabled'?true:name==='wb_api_read_key'?token:0,error:null}),from(table){if(table==='shops'){const q={select(){return q},eq(){return q},maybeSingle:async()=>({data:{owner_id:DAILY_USER_ID},error:null})};return q;}return {update(patch){const filters={};const q={eq(k,v){filters[k]=v;return q;},then(a,b){assert.equal(filters.shop_id,DAILY_SHOP_ID);assert.equal(filters.lease_token,'lease');writes.push(patch);state={...state,...patch};return Promise.resolve({error:null}).then(a,b);}};return q;}};}};
-const endpoints=[];const fetcher=async(t,url,body)=>{endpoints.push(url);assert.equal(t,token);return url.includes('wb-warehouses')?{data:{items:[raw()]}}:url.includes('seller-warehouses')?null:{data:{products:[{...response.data.products[0],statistic:{selected:{period:body.selectedPeriod,orderCount:28}}}]}};};
+const endpoints=[];const fetcher=async(t,url,body)=>{endpoints.push(url);assert.equal(t,token);return url.includes('warehouse_remains')?(url.endsWith('/status')?{data:{status:'done'}}:url.endsWith('/download')?[{nmId:1,vendorCode:'A',barcode:'11',techSize:'M',warehouses:[{warehouseName:'Всего находится на складах',quantity:4},{warehouseName:'Склад',quantity:4}]}]:{data:{taskId:'test-task'}}):url.includes('seller-warehouses')?null:{data:{products:[{...response.data.products[0],statistic:{selected:{period:body.selectedPeriod,orderCount:28}}}]}};};
+await processStocks(admin,state,fetcher);assert.deepEqual(state.snapshot,{old:true});assert.equal(state.stage,'wb');
+await processStocks(admin,state,fetcher);assert.deepEqual(state.snapshot,{old:true});assert.equal(state.stage,'wb');
 await processStocks(admin,state,fetcher);assert.deepEqual(state.snapshot,{old:true});assert.equal(state.stage,'seller');
 await processStocks(admin,state,fetcher);assert.deepEqual(state.snapshot,{old:true});assert.equal(state.stage,'demand');
 await processStocks(admin,state,fetcher);assert.equal(state.stage,'orders_wb');
 await processStocks(admin,state,fetcher,async()=>[]);assert.equal(state.stage,'orders_fbs');
 await processStocks(admin,state,fetcher,async()=>({next:0,orders:[]}));assert.equal(state.stage,'idle');assert.equal(state.snapshot.version,1);assert.equal(state.snapshot.rows.length,1);assert.deepEqual(state.pending,{});
-assert.equal(endpoints.length,3,'one bounded upstream request per worker tick');
+assert.equal(endpoints.length,5,'one bounded upstream request per worker tick');
 assert.doesNotMatch(JSON.stringify(state.snapshot),/access_token|lease_token|api_key|Bearer|retailPrice/);
 state={...state,stage:'wb',pending:{},failure_count:2};const old=structuredClone(state.snapshot);
 await processStocks(admin,state,async()=>{throw Error('secret upstream detail');});
@@ -76,7 +78,7 @@ await processStocks(admin,state,async()=>{throw new ApiError(429,'Лимит WB'
 assert.equal(state.stage,'wb');assert.equal(state.failure_count,0);
 assert.ok(Math.abs(Date.parse(state.next_run_at)-limitedBefore-73000)<1000,'rate limits keep the upstream retry window');
 await processStocks(admin,state,fetcher);
-assert.equal(state.stage,'seller');assert.equal(state.error_message,null);assert.equal(state.failure_count,0,'a new key/manual enqueue can recover without losing the snapshot');
+assert.equal(state.stage,'wb');assert.ok(state.pending.report_task);assert.equal(state.error_message,null);assert.equal(state.failure_count,0,'a new key/manual enqueue can recover without losing the snapshot');
 console.log('Inventory PASS: exact private access, all warehouses and sizes, safe counts, no client-transit double count, completed 28-day demand, true zero/unknowns, stock thresholds, atomic publication, bounded calls, no history/secrets and retained last-good snapshot.');
 
 // Forecast enrichment never blocks a complete quantity snapshot on a denied
@@ -97,3 +99,17 @@ state={...state,stage:'orders_fbs',pending:{rows:wb,catalogue,demand:currentDema
 const fbsCalls=[];await processStocks(admin,state,fetcher,async(t,url)=>{fbsCalls.push(url);return url.endsWith('/status')?{orders:[{id:10,supplierStatus:'complete',wbStatus:'sold'}]}:{next:10,orders:[{id:10,nmId:1,warehouseId:10,deliveryType:'fbs',createdAt:currentDemand.from+'T10:00:00Z'}]};});
 assert.equal(fbsCalls.length,2);assert.equal(state.stage,'orders_fbs');assert.equal(state.pending.location_demand.seller.counts['seller:10']['1'],1);assert.ok(!state.pending.seller_page);assert.ok(Date.parse(state.next_run_at)<Date.now()+3000,'Marketplace continuation does not inherit the slower Statistics quota');
 console.log('FBS quota PASS: page and statuses share one bounded step with API interval; next page can run at the next cron tick');
+
+// An asynchronous FBW job must never publish a half-report or erase good stock.
+state={...state,stage:'wb',failure_count:0,pending:{report_task:{id:'bounded-task',created_at:new Date().toISOString(),polls:0}},snapshot:old};
+let calls=0;await processStocks(admin,state,async()=>{calls++;return {data:{status:'processing'}};});
+assert.equal(calls,1);assert.equal(state.stage,'wb');assert.equal(state.pending.report_task.polls,1);assert.deepEqual(state.snapshot,old);
+state={...state,failure_count:2,pending:{report_task:{...state.pending.report_task,ready:true}}};
+await processStocks(admin,state,async()=>[{nmId:1,barcode:'1',warehouses:[{warehouseName:'Всего находится на складах',quantity:8},{warehouseName:'Коледино',quantity:7}]}]);
+assert.equal(state.stage,'idle');assert.deepEqual(state.snapshot,old);assert.match(state.error_message,/не совпал/);assert.deepEqual(state.pending,{});
+try{
+ let request;globalThis.fetch=async(url,init)=>{request=init;return new Response(JSON.stringify({data:{taskId:'get-task'}}),{status:200});};
+ await stockFetch(token,'https://seller-analytics-api.wildberries.ru/api/v1/warehouse_remains?locale=ru');
+ assert.equal(request.method,'GET');assert.equal(request.body,undefined);
+}finally{globalThis.fetch=originalFetch;}
+console.log('FBW worker PASS: bounded asynchronous polling, atomic publication, failed balance retains last-good snapshot and GET without request body.');

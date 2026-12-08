@@ -42,16 +42,16 @@ function stockState(age=0,period=demandPeriod()){
 const stockRow={nmId:12,chrtId:1,warehouseId:1,warehouseName:'Warehouse',regionName:'Russia',quantity:5,inWayToClient:0,inWayFromClient:0};
 function stockFetcher(urls){return async(_token,url,body)=>{
   urls.push(url);
-  if(url.includes('wb-warehouses'))return {data:{items:[stockRow]}};
+  if(url.includes('warehouse_remains'))return url.endsWith('/status')?{data:{status:'done'}}:url.endsWith('/download')?[{nmId:12,vendorCode:'SKU',barcode:'1',techSize:'M',warehouses:[{warehouseName:'Warehouse',quantity:5},{warehouseName:'Всего находится на складах',quantity:5}]}]:{data:{taskId:'budget-task'}};
   if(url.includes('seller-warehouses'))return null;
   return {data:{products:[{product:{nmId:12,vendorCode:'SKU',title:'Product'},statistic:{selected:{period:body.selectedPeriod,orderCount:28}}}]}};
 };}
-async function cycle(state,admin,fetcher){for(let i=0;i<5&&state.stage!=='idle';i++)await processStocks(admin,structuredClone(state),fetcher);assert.equal(state.stage,'idle');}
+async function cycle(state,admin,fetcher){for(let i=0;i<10&&state.stage!=='idle';i++)await processStocks(admin,structuredClone(state),fetcher,async(t,url)=>url.includes('marketplace-api')?{next:0,orders:[]}:[]);assert.equal(state.stage,'idle');}
 
 test('warm inventory cycle reuses the same complete demand for at most two hours',async()=>{
   const state=stockState(30*60000),oldDemand=structuredClone(state.snapshot.demand),{admin}=fixture(state),urls=[];
   await cycle(state,admin,stockFetcher(urls));
-  assert.equal(urls.length,2,'only WB and seller stock require new upstream reads');
+  assert.equal(urls.length,4,'one FBW task/status/download plus one FBS stock read; cached demand is reused');
   assert.deepEqual(state.snapshot.demand,oldDemand,'reuse must not extend demand freshness');
   assert.equal(state.snapshot.rows[0].quantity,5);
 });
@@ -59,7 +59,7 @@ test('warm inventory cycle reuses the same complete demand for at most two hours
 test('expired, future, changed-period or invalid demand is fetched again',async()=>{
   for(const state of [stockState(2*3600000),stockState(-60000),stockState(0,{from:'2026-01-01',to:'2026-01-28',days:28}),
     {...stockState(),snapshot:{...stockState().snapshot,catalogue:null}}]){
-    const {admin}=fixture(state),urls=[];await cycle(state,admin,stockFetcher(urls));assert.equal(urls.length,3);
+    const {admin}=fixture(state),urls=[];await cycle(state,admin,stockFetcher(urls));assert.equal(urls.length,5);
     assert.deepEqual({from:state.snapshot.demand.from,to:state.snapshot.demand.to,days:state.snapshot.demand.days},demandPeriod());
   }
 });

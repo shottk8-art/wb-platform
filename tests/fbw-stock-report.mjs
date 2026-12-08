@@ -1,0 +1,41 @@
+import assert from 'node:assert/strict';
+import {reportInventory,reportWarehouseId,warehouseScope,reportTask} from '../supabase/functions/wb-api/stock-report.ts';
+import {inventoryView} from '../supabase/functions/wb-api/stocks.ts';
+import {logisticsView} from '../supabase/functions/wb-api/stock-logistics.ts';
+import {wbOrdersPage} from '../supabase/functions/wb-api/stock-demand.ts';
+const bucket=(warehouseName,quantity)=>({warehouseName,quantity});
+const product={nmId:12,vendorCode:'Товар А',barcode:'001234',techSize:'M',warehouses:[bucket('Всего находится на складах',20),bucket('В пути до получателей',7),bucket('В пути возвраты на склад WB',3),bucket('Коледино',5),bucket('Склад WB РФ ЦФО',9),bucket('СК Ереван',6)]};
+const previous=[{nm_id:'12',size_id:'987',warehouse_id:'wb:321',kind:'wb',warehouse:'СК Ереван',quantity:1,to_client:1,from_client:1},{nm_id:'13',size_id:'988',warehouse_id:'wb:321',kind:'wb',warehouse:'СК Ереван',quantity:8,to_client:1,from_client:1},{nm_id:'12',size_id:'987',warehouse_id:'wb:-999999',kind:'wb',warehouse:'Склад WB РФ',quantity:9999}];
+const parsed=reportInventory([product],previous),period={from:'2026-11-10',to:'2026-12-07',days:28};
+assert.equal(parsed.report.quantity,20);assert.equal(parsed.report.checked_totals,1);
+assert.equal(parsed.rows.reduce((n,r)=>n+r.quantity,0),20,'totals, transit and obsolete country aggregate never duplicate components');
+assert.equal(parsed.rows.find(r=>r.warehouse==='СК Ереван').warehouse_id,'wb:321','exact old warehouse IDs preserve manager settings');
+assert.equal(parsed.rows.find(r=>r.nm_id==='13').quantity,0,'a known item/location omitted from a complete sparse report is now empty');
+assert.equal(parsed.rows[0].barcode,'001234');assert.equal(parsed.rows[0].size,'M');
+assert.equal(reportWarehouseId('  КОЛЕДИНО '),reportWarehouseId('Коледино'));
+assert.equal(warehouseScope('Склад WB РФ ЦФО'),'region');assert.equal(warehouseScope('Склад WB РФ'),'country');assert.equal(warehouseScope('Коледино'),'warehouse');
+assert.equal(reportTask({data:{taskId:'a123-45'}}),'a123-45');assert.throws(()=>reportTask({data:{taskId:'../other'}}));
+const catalogue=[{nm_id:'12',article:'A',name:'Товар А',orders:2800}];
+const snapshot={rows:parsed.rows,catalogue,demand:period,wb_transit:parsed.transit,wb_report:parsed.report};
+const view=inventoryView(snapshot,{alert_days:14,target_days:30});
+assert.equal(view.totals.quantity,20);assert.equal(view.products[0].to_client,7);assert.equal(view.products[0].from_client,3);
+assert.equal(view.wb_report.regional_quantity,9);assert.equal(view.wb_report.named_quantity,11);
+assert.equal(view.products[0].warehouses[0].sizes[0].label,'M');
+assert.equal(inventoryView(snapshot,{alert_days:14,target_days:30,excluded_products:{'12':{}}}).wb_report.named_quantity,0,'summary respects exclusions');
+const pending={...structuredClone(snapshot),location_demand:{...period,wb:{ready:false,counts:{}},seller:{ready:false,counts:{}}}};
+const raw=(srid,warehouseName,isCancel=false)=>({srid,warehouseName,nmId:12,isCancel,warehouseType:'Склад WB',date:'2026-11-20T12:00:00',lastChangeDate:'2026-11-20T12:00:00'});
+wbOrdersPage([raw('a','Склад WB РФ'),raw('b','Коледино'),raw('c','СК Ереван',true)],pending);wbOrdersPage([],pending);
+const final={...snapshot,location_demand:pending.location_demand},l=logisticsView({...view,alert_days:14,target_days:30},final);
+assert.equal(l.locations.find(p=>p.scope==='region').daily_orders,null,'country orders cannot be spread across regions');
+assert.match(l.locations.find(p=>p.scope==='region').forecast_reason,/не раскрывает/);
+assert.equal(l.locations.find(p=>p.warehouse==='Коледино').orders,1);
+assert.equal(l.locations.find(p=>p.warehouse==='СК Ереван'&&p.nm_id==='12').daily_orders,0,'known exact warehouse with only cancellations has genuine zero demand');
+assert.equal(l.locations.find(p=>p.warehouse==='СК Ереван'&&p.nm_id==='13').status,'out');
+for(const mutation of [
+ p=>{p.warehouses[0].quantity=21;},p=>{p.warehouses.push(bucket('Коледино',5));},p=>{p.warehouses[3].quantity=-1;},p=>{p.warehouses[3].quantity=1.2;},p=>{p.barcode='';},p=>{p.nmId=9007199254740992;},
+]){const p=structuredClone(product);mutation(p);assert.throws(()=>reportInventory([p]));}
+assert.throws(()=>reportInventory([product,product]),/повторил/);
+assert.deepEqual(reportInventory([]).rows,[]);assert.deepEqual(reportInventory(null).rows,[]);
+const english=reportInventory([{...product,warehouses:[bucket('Total in warehouses',8),bucket('To the client',3),bucket('From the client',2),bucket('Warehouse WB Rus',8)]}]);
+assert.equal(english.report.quantity,8);assert.equal(english.rows[0].scope,'country');
+console.log('FBW report PASS: physical warehouses, regions, exact totals, no double count/transit, sizes/barcodes, stable identities, retained zero locations, exclusions and honest forecast coverage.');

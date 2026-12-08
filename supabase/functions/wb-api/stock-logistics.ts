@@ -25,12 +25,14 @@ export function logisticsView(inventory:any,snapshot:any,rules:any={},work:any[]
  const feed=snapshot.location_demand,taskMap=new Map(work.map(t=>[t.warehouse_id+'|'+t.nm_id,t]));
  for(const w of inventory.warehouses){const rule=rules[w.id];w.tracked=Object.keys(rules).length?rule?.tracked===true:true;w.alert_days=rule?.alert_days??inventory.alert_days;w.target_days=rule?.target_days??inventory.target_days;}
  for(const p of inventory.products)for(const loc of p.warehouses){
-  const w:any=warehouseMap.get(loc.id),known=feed?.[w.kind]?.ready===true;
+  const w:any=warehouseMap.get(loc.id),covered=w.kind!=='wb'||!snapshot.wb_report||feed?.wb?.coverage?.includes(loc.id)===true;
+  const known=feed?.[w.kind]?.ready===true&&covered;
   const orders=known?(feed[w.kind].counts?.[loc.id]?.[p.nm_id]??0):null;
   const daily=orders==null?null:orders/feed.days;
   const days=daily!=null&&daily>0?loc.quantity/daily:null;
   const task=taskMap.get(loc.id+'|'+p.nm_id)||null;
-  locations.push({...loc,key:loc.id+'|'+p.nm_id,nm_id:p.nm_id,name:p.name,article:p.article,warehouse:w.name,kind:w.kind,region:w.region,
+  locations.push({...loc,key:loc.id+'|'+p.nm_id,nm_id:p.nm_id,name:p.name,article:p.article,warehouse:w.name,kind:w.kind,scope:w.scope||'warehouse',region:w.region,
+   forecast_reason:w.kind==='wb'&&snapshot.wb_report&&!covered?'WB не раскрывает историю заказов для этого склада или группы складов. Остаток известен, но срок запаса рассчитать нельзя.':null,
    tracked:w.tracked,excluded:p.excluded,alert_days:w.alert_days,target_days:w.target_days,orders,daily_orders:daily,days_left:days,
    status:loc.quantity===0?'out':days!=null&&days<=w.alert_days?'low':days==null?'unknown':'ok',
    recommended:daily!=null&&daily>0?Math.max(0,Math.ceil(w.target_days*daily-loc.quantity)):null,work:task});

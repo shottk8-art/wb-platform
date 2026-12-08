@@ -117,6 +117,18 @@ console.log('Product selection PASS: full unique catalogue, reversible shared ex
 console.log('FBS forecast explanation PASS: denied source is visible, genuine zero demand is explicit, successful data removes the warning and restores warehouse-specific coverage.');
 
 {
+ const f=fixture('actual'),r=result();r.inventory.wb_report={source:'warehouse_remains'};
+ Object.assign(r.inventory.logistics.locations[0],{scope:'region',status:'unknown',daily_orders:null,days_left:null,forecast_reason:'WB не раскрывает историю заказов для этого округа.',sizes:[{id:'barcode:001',label:'M',quantity:4},{id:'barcode:002',label:'L',quantity:6}]});
+ r.inventory.logistics.warehouses[0].scope='region';r.inventory.logistics.demand={days:28,wb:true,seller:true};
+ f.set();f.requests[0].resolve(r);await tick();f.el('stockSegments').events.click({target:{closest:()=>({dataset:{stockSegment:'unknown'}})}});
+ assert.match(f.el('stockRows').innerHTML,/FBW · округ/);assert.doesNotMatch(f.el('stockRows').innerHTML,/Нет заказов/);
+ assert.match(f.el('stockRecommendation').textContent,/не раскрывает историю/);assert.match(f.el('stockWarehouseRules').innerHTML,/FBW · округ/);assert.match(f.el('stockWarehouseChart').innerHTML,/FBW · округ/);
+ assert.match(f.el('stockLocations').innerHTML,/<dt>M<\/dt>/);assert.doesNotMatch(f.el('stockLocations').innerHTML,/ID barcode/);
+ assert.equal(f.requests.length,1,'scope and reasons reuse the inventory response');
+}
+console.log('FBW presentation PASS: regional group label, honest unavailable forecast, readable sizes and no extra API requests.');
+
+{
  const f=fixture('actual'),r=result(),base=r.inventory.logistics.locations[0];r.inventory.logistics.demand={days:28,seller:true,wb:false,wb_error:'Доступ запрещён'};
  r.inventory.logistics.locations=[{...base,key:'seller:1|1',id:'seller:1',kind:'seller',status:'unknown',orders:0,daily_orders:0,days_left:null},{...base,key:'wb:1|2',id:'wb:1',kind:'wb',status:'unknown',orders:null,daily_orders:null,days_left:null}];
  f.set();f.requests[0].resolve(r);await tick();f.el('stockSegments').events.click({target:{closest:()=>({dataset:{stockSegment:'unknown'}})}});
