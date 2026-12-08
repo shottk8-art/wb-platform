@@ -12,6 +12,8 @@ const snapshot={wb_checked_at:new Date().toISOString(),seller_checked_at:new Dat
 snapshot.wb_report={source:'warehouse_remains',version:1};
 snapshot.rows.forEach((r,i)=>{if(i>=36){r.kind='seller';r.warehouse_id='seller:10';r.warehouse='Москва · FBS';}else if(i>=18){r.scope='region';r.warehouse='Склад WB РФ ЦФО';}else r.scope='warehouse';});
 snapshot.location_demand={...snapshot.demand,wb:{ready:true,coverage:['wb:0'],counts:{'wb:0':Object.fromEntries(snapshot.catalogue.map(p=>[p.nm_id,p.orders]))}},seller:{ready:true,counts:{'seller:10':Object.fromEntries(snapshot.catalogue.map(p=>[p.nm_id,p.orders]))}}};
+// Ready estimates and a collecting-history case for the existing FBW group.
+snapshot.stock_history={version:1,source:'warehouse_remains',dates:[3,2,1,0].map(d=>new Date(Date.parse(snapshot.wb_checked_at)-d*86400000).toISOString()),series:snapshot.rows.filter(r=>r.kind==='wb'&&r.warehouse_id==='wb:1').map((r,i)=>[r.warehouse_id,r.nm_id,i===5?[null,null,null,r.quantity]:[r.quantity+15,r.quantity+10,r.quantity+5,r.quantity]])};
 http.createServer((req,res)=>{
  const url=new URL(req.url,'http://127.0.0.1');res.setHeader('Cache-Control','no-store');
  if(url.pathname==='/responsive.html'){

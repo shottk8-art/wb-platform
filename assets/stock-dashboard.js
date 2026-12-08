@@ -11,11 +11,12 @@
   for(const p of tracked){const s=state(p);counts[s]++;
    if(!groups.has(p.id))groups.set(p.id,{id:p.id,name:p.warehouse||p.id,kind:p.kind,scope:p.scope||'warehouse',counts:{out:0,low:0,ok:0,unknown:0},total:0,quantity:0,days:null});
    const w=groups.get(p.id);w.counts[s]++;w.total++;w.quantity=w.quantity==null||p.quantity==null?null:w.quantity+p.quantity;
-   if(Number.isFinite(p.days_left)&&p.days_left>=0)w.days=w.days==null?p.days_left:Math.min(w.days,p.days_left);
+   if(Number.isFinite(p.days_left)&&p.days_left>=0&&(w.days==null||p.days_left<w.days)){w.days=p.days_left;w.daysEstimated=p.forecast_basis==='stock_change';}
   }
   const warehouses=[...groups.values()].map(w=>({...w,attention:w.counts.out+w.counts.low})).sort((a,b)=>b.counts.out-a.counts.out||b.counts.low-a.counts.low||(a.days??Infinity)-(b.days??Infinity)||a.name.localeCompare(b.name,'ru'));
-  const noOrders=tracked.filter(p=>state(p)==='unknown'&&p.quantity!=null&&p.daily_orders===0&&logistics.demand?.[p.kind==='seller'?'seller':'wb']===true).length;
-  return {counts,noOrders,unavailable:counts.unknown-noOrders,demandDays:logistics.demand?.days||28,total:tracked.length,products:new Set(tracked.map(p=>p.nm_id)).size,attention:counts.out+counts.low,
+  const noOrders=tracked.filter(p=>p.forecast_basis!=='stock_change'&&state(p)==='unknown'&&p.quantity!=null&&p.daily_orders===0&&logistics.demand?.[p.kind==='seller'?'seller':'wb']===true).length;
+  const estimated=tracked.filter(p=>p.forecast_basis==='stock_change').length,collecting=tracked.filter(p=>p.forecast_basis==='stock_change'&&state(p)==='unknown').length;
+  return {counts,noOrders,estimated,collecting,unavailable:counts.unknown-noOrders-collecting,demandDays:logistics.demand?.days||28,total:tracked.length,products:new Set(tracked.map(p=>p.nm_id)).size,attention:counts.out+counts.low,
    riskWarehouses:warehouses.filter(w=>w.attention).length,zeroWarehouses:warehouses.filter(w=>w.counts.out).length,
    quantity:tracked.some(p=>p.quantity==null)?null:tracked.reduce((n,p)=>n+p.quantity,0),warehouses,
    tone:counts.out?'out':counts.low?'low':counts.unknown?'unknown':tracked.length?'ok':'empty'};
@@ -37,7 +38,7 @@
   function ringFocus(key){if(!model)return;for(const arc of el('stockRingSegments').children){arc.classList.toggle('is-emphasized',arc.dataset.stockState===key);arc.classList.toggle('is-muted',arc.dataset.stockState!==key);}for(const b of el('stockHealthLegend').children)b.classList.toggle('is-highlighted',b.dataset.stockState===key);el('stockRingValue').textContent=num(model.counts[key]);el('stockRingLabel').textContent=LABELS[key];}
   function showTip(row){
    if(!model||!context.enabled)return;const w=model.warehouses.find(w=>w.id===row.dataset.stockWarehouseChart);if(!w)return;
-   tooltip.innerHTML=`<strong>${safe(w.name)}</strong><dl><div><dt>Доступно, шт.</dt><dd>${num(w.quantity)}</dd></div>${STATES.map(key=>`<div><dt><i data-stock-color="${key}"></i>${LABELS[key]}</dt><dd>${num(w.counts[key])}</dd></div>`).join('')}${w.days!=null?`<div><dt>Ближайшее окончание</dt><dd>${w.days<1?'< 1 дня':w.days.toLocaleString('ru-RU',{maximumFractionDigits:1})+' дн.'}</dd></div>`:''}</dl>`;
+   tooltip.innerHTML=`<strong>${safe(w.name)}</strong><dl><div><dt>Доступно, шт.</dt><dd>${num(w.quantity)}</dd></div>${STATES.map(key=>`<div><dt><i data-stock-color="${key}"></i>${LABELS[key]}</dt><dd>${num(w.counts[key])}</dd></div>`).join('')}${w.days!=null?`<div><dt>Ближайшее окончание${w.daysEstimated?' · оценка':''}</dt><dd>${w.daysEstimated?'≈ ':''}${w.days<1?'< 1 дня':w.days.toLocaleString('ru-RU',{maximumFractionDigits:1})+' дн.'}</dd></div>`:''}</dl>`;
    tooltip.hidden=false;row.setAttribute('aria-describedby',tooltip.id);
    const r=row.getBoundingClientRect(),t=tooltip.getBoundingClientRect();tooltip.style.left=Math.max(12,Math.min(root.innerWidth-t.width-12,r.left+r.width/2-t.width/2))+'px';tooltip.style.top=Math.max(12,Math.min(root.innerHeight-t.height-12,r.top>=t.height+20?r.top-t.height-8:r.bottom+8))+'px';
   }
@@ -57,15 +58,15 @@
    const circumference=2*Math.PI*70;let offset=0;
    el('stockRingSegments').innerHTML=STATES.filter(key=>model.counts[key]>0).map(key=>{const length=circumference*model.counts[key]/model.total,gap=Math.min(3,length*.16),html=`<circle cx="90" cy="90" r="70" data-stock-state="${key}" data-stock-color="${key}" stroke-dasharray="${length-gap} ${circumference-length+gap}" stroke-dashoffset="${-offset-gap/2}"/>`;offset+=length;return html;}).join('');
    el('stockHealthLegend').innerHTML=STATES.map(key=>`<button type="button" data-stock-state="${key}" aria-controls="stockRows" aria-pressed="false"><i data-stock-color="${key}"></i><span>${LABELS[key]}</span><strong>${num(model.counts[key])}</strong></button>`).join('');resetRing();
-   el('stockHealthCaption').textContent=`Товаров: ${num(model.products)} · позиций на складах: ${num(model.total)}`;
-   el('stockForecastNotice').textContent=model.counts.unknown?[model.noOrders?`Без заказов за ${model.demandDays} дней: ${num(model.noOrders)}.`:'',model.unavailable?`Недостаточно данных: ${num(model.unavailable)}.`:'','Нажмите «Нет прогноза», чтобы увидеть причины.'].filter(Boolean).join(' '):model.total?'Одна позиция — один товар на одном складе. Нажмите на состояние, чтобы открыть список.':'Данные появятся после выбора складов и загрузки остатков.';
+   el('stockHealthCaption').textContent=`Товаров: ${num(model.products)} · позиций на складах: ${num(model.total)}${model.estimated?' · оценка по изменению остатков':''}`;
+   el('stockForecastNotice').textContent=model.counts.unknown?[model.collecting?`Наблюдаем изменения остатков: ${num(model.collecting)}`:'',model.noOrders?`Без заказов за ${model.demandDays} дней: ${num(model.noOrders)}.`:'',model.unavailable?`Недостаточно данных: ${num(model.unavailable)}.`:'','Нажмите «Нет прогноза», чтобы увидеть причины.'].filter(Boolean).join(' '):model.total?'Одна позиция — один товар на одном складе. Нажмите на состояние, чтобы открыть список.':'Данные появятся после выбора складов и загрузки остатков.';
   }
   function overview(){
    const visible=context.enabled&&context.overview&&(!!model||['loading','error'].includes(result?.status));el('secStockOverview').hidden=!visible;
    if(!visible)return;
    const failed=!model&&result?.status==='error',button=el('stockOverviewNotice');button.disabled=!model&&!failed;button.dataset.stockTone=model?.tone||(failed?'unknown':'loading');el('stockOverviewActionLabel').textContent=failed?'Повторить':'Остатки';
    el('stockOverviewTitle').textContent=!model?(failed?'Не удалось проверить остатки WB':'Проверяем остатки WB'):model.attention?`Нужно пополнить: ${num(model.attention)} позиций на ${num(model.riskWarehouses)} складах`:model.counts.unknown?`Нет прогноза: ${num(model.counts.unknown)} позиций`:model.total?'По отслеживаемым складам дефицита нет':'Выберите склады для контроля запасов';
-   el('stockOverviewText').textContent=!model?(failed?'Данные не получены. Нажмите, чтобы повторить загрузку.':'Сигнал о дефиците появится после загрузки.'):`Остатки WB на ${stamp(result.fetched_at)}${result.stale?' · снимок устарел':result.readFailed?' · обновление не удалось':''} · независимо от выбранного месяца`;
+   el('stockOverviewText').textContent=!model?(failed?'Данные не получены. Нажмите, чтобы повторить загрузку.':'Сигнал о дефиците появится после загрузки.'):`Остатки WB на ${stamp(result.fetched_at)}${result.stale?' · снимок устарел':result.readFailed?' · обновление не удалось':''} · независимо от выбранного месяца${model.estimated?' · оценка по изменению остатков':''}`;
   }
   function render(next){
    result=next;model=summarize(next?.inventory?.logistics);
@@ -77,7 +78,7 @@
      el('stockRiskState').textContent=model.tone==='out'?'Есть обнуления':model.tone==='low'?'Пора пополнить':model.tone==='unknown'?'Нужна проверка':model.tone==='ok'?'Без дефицита':'Нет данных';
      el('stockRiskCaption').textContent=model.attention?`${num(model.counts.out)} закончились · ${num(model.counts.low)} заканчиваются`:(model.counts.unknown?'Есть позиции без прогноза':'На отслеживаемых складах');
      el('stockZeroCaption').textContent=`На ${num(model.zeroWarehouses)} складах · позиции с нулевым остатком`;
-     el('stockUnknownCaption').textContent=model.counts.unknown?[model.noOrders?`Без заказов: ${num(model.noOrders)}`:'',model.unavailable?`Нет данных: ${num(model.unavailable)}`:''].filter(Boolean).join(' · '):'Позиции без расчёта срока';
+     el('stockUnknownCaption').textContent=model.counts.unknown?[model.collecting?`Наблюдаем изменения остатков: ${num(model.collecting)}`:'',model.noOrders?`Без заказов: ${num(model.noOrders)}`:'',model.unavailable?`Нет данных: ${num(model.unavailable)}`:''].filter(Boolean).join(' · '):'Позиции без расчёта срока';
      for(const [id,value] of [['stockLow',model.attention],['stockTotal',model.quantity],['stockOut',model.counts.out],['stockUnknown',model.counts.unknown],['stockWarehouses',model.warehouses.length]])el(id).textContent=num(value);
      drawRing();drawWarehouses();
     }

@@ -5,6 +5,7 @@ import { privateShopAllowed } from './daily-access.ts';
 import {stockAccess,warehouseRules,logisticsView} from './stock-logistics.ts';
 import {deferRequest,retrySeconds} from './rate-limit.ts';
 import {REPORT_URL,REPORT_QUERY,reportTask,reportInventory,compactReportLocations} from './stock-report.ts';
+import {advanceStockHistory} from './stock-history.ts';
 
 export const STOCK_INTERVAL = 24 * 60 * 60 * 1000;
 // WB: /sales-funnel/products is updated once every two hours. Stock quantities
@@ -223,6 +224,7 @@ export async function processStocks(admin:any,state:any,fetcher=stockFetch,deman
       for(const p of pending.catalogue||[])catalogue.set(p.nm_id,p);
       const snapshot={version:1,rows:pending.rows||[],catalogue:[...catalogue.values()],demand:pending.demand,wb_checked_at:pending.wb_checked_at,seller_checked_at:pending.seller_checked_at,
         ...(pending.wb_report?{wb_report:pending.wb_report,wb_transit:pending.wb_transit}:{}),...(pending.location_demand?{location_demand:pending.location_demand}:{})};
+      Object.assign(snapshot,{stock_history:advanceStockHistory(state.snapshot,snapshot)});
       inventoryView(snapshot,{alert_days:state.alert_days,target_days:state.target_days});
       await save({snapshot,fetched_at:pending.wb_checked_at,stage:'idle',pending:{},page_offset:0,failure_count:0,error_message:null,next_run_at:new Date(Date.parse(pending.wb_checked_at)+STOCK_INTERVAL).toISOString()});
     };

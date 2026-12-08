@@ -31,12 +31,13 @@ const raw=(srid,warehouseName,isCancel=false)=>({srid,warehouseName,nmId:12,isCa
 wbOrdersPage([raw('a','Склад WB РФ'),raw('b','Коледино'),raw('c','СК Ереван',true)],pending);wbOrdersPage([],pending);
 const final={...snapshot,location_demand:pending.location_demand},l=logisticsView({...view,alert_days:14,target_days:30},final);
 assert.equal(l.locations.find(p=>p.scope==='region').daily_orders,null,'country orders cannot be spread across regions');
-assert.match(l.locations.find(p=>p.scope==='region').forecast_reason,/не раскрывает/);
+assert.match(l.locations.find(p=>p.scope==='region').forecast_reason,/Собираем историю/);
+assert.equal(l.locations.find(p=>p.scope==='region').forecast_basis,'stock_change');
 assert.equal(l.locations.find(p=>p.warehouse==='Коледино').orders,1);
 assert.equal(l.locations.find(p=>p.warehouse==='СК Ереван'&&p.nm_id==='12').daily_orders,0,'known exact warehouse with only cancellations has genuine zero demand');
 assert.equal(l.locations.find(p=>p.warehouse==='СК Ереван'&&p.nm_id==='13').status,'out');
 const denied=logisticsView({...view,alert_days:14,target_days:30},{...snapshot,location_demand:{...period,wb:{ready:false,counts:{},error:'Нет категории Статистика'}}});
-assert.equal(denied.locations[0].forecast_reason,null,'missing permission must retain its actual error instead of claiming WB hides warehouse attribution');
+assert.match(denied.locations[0].forecast_reason,/Собираем историю/,'a WB stock estimate can collect history without order permissions');
 assert.equal(denied.demand.wb_error,'Нет категории Статистика');
 for(const mutation of [
  p=>{p.warehouses[0].quantity=21;},p=>{p.warehouses.push(bucket('Коледино',5));},p=>{p.warehouses[3].quantity=-1;},p=>{p.warehouses[3].quantity=1.2;},p=>{p.barcode='';},p=>{p.nmId=9007199254740992;},

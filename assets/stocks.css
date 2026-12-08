@@ -29,6 +29,12 @@
 .stock-segments button[aria-pressed="true"]{background:var(--brand);color:var(--on-brand)}
 .stock-segments button>span{font-size:11px;font-weight:600;font-variant-numeric:tabular-nums;opacity:.8}
 .stock-forecast-reason{margin:0;padding:0 20px 16px;font-size:12px;line-height:1.65;color:var(--ink-soft);overflow-wrap:anywhere}
+.stock-rate-label{display:block;margin-top:3px;color:var(--ink-soft);font-size:11px;line-height:1.4;font-weight:400}
+.stock-forecast-value{display:inline-flex;align-items:center;gap:4px;white-space:nowrap}
+.stock-forecast-info{display:inline-flex;align-items:center;justify-content:center;flex:none;min-width:26px;min-height:26px;padding:4px;border:0;box-shadow:none;background:transparent;color:var(--ink-soft);border-radius:6px;cursor:pointer}
+.stock-forecast-info:hover{background:var(--surface-2);color:var(--ink)}
+.stock-forecast-info:focus-visible{outline:2px solid var(--brand);outline-offset:2px}
+@container stock-workspace (max-width:600px){.stock-forecast-info{min-width:44px;min-height:44px}}
 .stock-table-scroll{overflow:auto;max-height:650px;scrollbar-width:thin;scrollbar-color:var(--line-strong) transparent}
 .stock-table{width:100%;min-width:730px;border-collapse:collapse;font-size:12px;font-variant-numeric:tabular-nums}
 .stock-table th,.stock-table td{text-align:right;padding:13px 14px;border-bottom:1px solid var(--line);white-space:nowrap}
@@ -37,8 +43,8 @@
 .stock-table thead th{font-size:11px;font-weight:600;color:var(--ink-mute)}
 .stock-table tbody tr{transition:background-color .15s;cursor:pointer}
 .stock-table tbody tr:hover,.stock-table tbody tr:focus-within,.stock-table tbody tr:has([aria-pressed="true"]){background:var(--surface-2)}
-#secStocks .stock-table tbody button{display:flex;align-items:center;gap:10px;width:100%;min-height:40px;border:0;padding:0;background:transparent;box-shadow:none;color:var(--ink);text-align:left;white-space:normal;font:inherit}
-#secStocks .stock-table tbody button:hover{background:transparent;transform:none}
+#secStocks .stock-table tbody th button{display:flex;align-items:center;gap:10px;width:100%;min-height:40px;border:0;padding:0;background:transparent;box-shadow:none;color:var(--ink);text-align:left;white-space:normal;font:inherit}
+#secStocks .stock-table tbody th button:hover{background:transparent;transform:none}
 .stock-product-mark{display:grid;place-items:center;flex:0 0 34px;width:34px;height:34px;border-radius:9px;background:var(--accent-soft);color:var(--accent);font-weight:600;font-size:11px}
 .stock-product-copy{display:flex;flex-direction:column;gap:4px;min-width:0;overflow-wrap:anywhere}
 .stock-product-copy strong{font-size:13px;font-weight:600;line-height:1.45}

@@ -52,7 +52,7 @@ await processStocks(admin,state,fetcher);assert.deepEqual(state.snapshot,{old:tr
 await processStocks(admin,state,fetcher);assert.deepEqual(state.snapshot,{old:true});assert.equal(state.stage,'demand');
 await processStocks(admin,state,fetcher);assert.equal(state.stage,'orders_wb');
 await processStocks(admin,state,fetcher,async()=>[]);assert.equal(state.stage,'orders_fbs');
-await processStocks(admin,state,fetcher,async()=>({next:0,orders:[]}));assert.equal(state.stage,'idle');assert.equal(state.snapshot.version,1);assert.equal(state.snapshot.rows.length,1);assert.deepEqual(state.pending,{});
+await processStocks(admin,state,fetcher,async()=>({next:0,orders:[]}));assert.equal(state.stage,'idle');assert.equal(state.snapshot.version,1);assert.equal(state.snapshot.rows.length,1);assert.deepEqual(state.pending,{});assert.equal(state.snapshot.stock_history.dates.length,1);assert.equal(state.snapshot.stock_history.series.length,1);assert.equal(inventoryView(state.snapshot,{alert_days:14,target_days:30}).stock_history,undefined,'history stays server-side');
 assert.equal(endpoints.length,5,'one bounded upstream request per worker tick');
 assert.doesNotMatch(JSON.stringify(state.snapshot),/access_token|lease_token|api_key|Bearer|retailPrice/);
 state={...state,stage:'wb',pending:{},failure_count:2};const old=structuredClone(state.snapshot);
@@ -79,7 +79,7 @@ assert.equal(state.stage,'wb');assert.equal(state.failure_count,0);
 assert.ok(Math.abs(Date.parse(state.next_run_at)-limitedBefore-73000)<1000,'rate limits keep the upstream retry window');
 await processStocks(admin,state,fetcher);
 assert.equal(state.stage,'wb');assert.ok(state.pending.report_task);assert.equal(state.error_message,null);assert.equal(state.failure_count,0,'a new key/manual enqueue can recover without losing the snapshot');
-console.log('Inventory PASS: exact private access, all warehouses and sizes, safe counts, no client-transit double count, completed 28-day demand, true zero/unknowns, stock thresholds, atomic publication, bounded calls, no history/secrets and retained last-good snapshot.');
+console.log('Inventory PASS: exact private access, all warehouses and sizes, safe counts, no client-transit double count, completed 28-day demand, true zero/unknowns, stock thresholds, atomic publication, bounded calls, compact private history, no raw orders/secrets and retained last-good snapshot.');
 
 // Forecast enrichment never blocks a complete quantity snapshot on a denied
 // optional source, and does not consume an Analytics quota slot for other APIs.

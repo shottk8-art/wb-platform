@@ -1,5 +1,30 @@
 # WB API production integration
 
+## Estimated WB warehouse stock coverage
+
+When exact warehouse orders are unavailable, `stock-history.ts` retains at most
+29 daily balance observations (28 days), aggregated by product and location,
+inside the atomically published stock snapshot. It stores neither sizes nor raw
+orders. A same-day refresh replaces a point; forecast-only recovery with the
+same source timestamp does not add one. Only complete `warehouse_remains` reports
+can seed this history; legacy aggregate sources cannot seed physical locations.
+
+An estimate needs at least three usable intervals of 20–48 hours. The rate is
+the sum of observed decreases divided by their elapsed days, including unchanged
+positive balances. Intervals containing increases, missing balances, initial
+zero stock or long gaps are excluded from both numerator and denominator.
+Missing locations are never synthesized as zero. Stock transfers, write-offs and
+returns can still affect the observed net change; the UI labels it `Оценка`,
+uses `≈`, and exposes the method on hover and click. No decrease or insufficient
+history leaves the duration and recommendation unknown. Exact warehouse-specific
+orders take precedence. FBS forecasts, financial data, access and daily provider
+request cadence are unchanged. The history is server-only; stock responses
+contain just the estimate and its observation dates.
+
+Validation: `node tests/stock-history.mjs`, existing stock worker/logistics tests,
+and desktop/mobile presentation fixtures. A synthetic test is not a live
+multi-day forecast validation; rollout begins collecting real daily observations.
+
 Every authenticated shop owner can connect a personal WB token (acc=3, not
 sandbox) in Settings. WB verifies it; local JWT claims are not authentication.
 `access.ts` authorizes each action against the exact shop owner or linked member.
