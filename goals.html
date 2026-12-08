@@ -7,7 +7,7 @@
 <meta name="theme-color" content="#f5f4ef">
 <title>Пульт целей · Панель продавца</title>
 <link rel="icon" href="/assets/icons/icon.svg">
-<link rel="stylesheet" href="/assets/goals.css?v=20261206-goals2">
+<link rel="stylesheet" href="/assets/goals.css?v=20261208-shop-list1">
 <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 <script defer src="/assets/config.js"></script>
 <script defer src="/assets/supabaseClient.js"></script>
@@ -22,7 +22,7 @@
 </div></header>
 <main class="goals-shell" id="goalsMain">
  <div class="goals-hero">
-  <p class="goals-kicker">ТОВАРЫ WB · GREEN FLOW И O2</p>
+  <p class="goals-kicker">ТОВАРЫ WB · GREEN FLOW И WEAR PLUS</p>
   <h1>Пульт целей</h1>
   <p>Поставь цель по товару, посмотри анализ и реши, какой эксперимент стоит поставить в очередь.</p>
  </div>
@@ -45,8 +45,9 @@
      <legend>Магазин</legend>
      <div class="goals-segment">
       <label><input type="radio" name="shop" value="GREEN FLOW" checked><span>GREEN FLOW</span></label>
-      <label><input type="radio" name="shop" value="O2"><span>O2</span></label>
+      <label><input type="radio" name="shop" value="Wear plus" disabled aria-describedby="goalsWearAccess"><span>Wear Plus</span></label>
      </div>
+     <small id="goalsWearAccess">Wear Plus: доступ для создания целей не подключён.</small>
     </fieldset>
     <div class="goals-field">
      <label for="goalsArticle">Артикул товара WB</label>
@@ -68,11 +69,11 @@
   <section aria-labelledby="goalsListHeading" class="goals-panel goals-panel--list">
    <div class="goals-section-heading goals-section-heading--table">
     <span class="goals-index" aria-hidden="true">02</span>
-    <div><h2 id="goalsListHeading">Цели и решения</h2><p id="goalsCount">Цели по обоим магазинам</p></div>
+    <div><h2 id="goalsListHeading">Цели и решения</h2><p id="goalsCount">Цели по подключённым магазинам</p></div>
     <button id="goalsRefresh" class="goals-button goals-button--quiet" type="button">Обновить</button>
    </div>
    <div class="goals-filters">
-    <label for="goalsShopFilter"><span class="goals-sr">Магазин в списке целей</span><select id="goalsShopFilter"><option value="">Все магазины</option><option>GREEN FLOW</option><option>O2</option></select></label>
+    <label for="goalsShopFilter"><span class="goals-sr">Магазин в списке целей</span><select id="goalsShopFilter"><option value="">Все магазины</option><option>GREEN FLOW</option><option value="Wear plus" disabled>Wear Plus · нет доступа</option></select></label>
     <label for="goalsStatusFilter"><span class="goals-sr">Статус цели</span><select id="goalsStatusFilter"><option value="active">Действующие</option><option value="archived">В архиве</option><option value="">Все статусы</option></select></label>
    </div>
    <p id="goalsListStatus" class="goals-message" role="status"></p>

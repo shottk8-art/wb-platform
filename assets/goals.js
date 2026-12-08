@@ -5,7 +5,7 @@
  const add=(root,tag,cls,text)=>{
   const n=document.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=text;root.append(n);return n;
  };
- const shops=new Set(['GREEN FLOW','O2']);
+ const shops=new Set(['GREEN FLOW']);
  const knownStatus=new Set(['active','archived']);
  const labelStatus={active:'Действует',archived:'В архиве'};
  const eventLabels={created:'Цель создана',archived:'Цель в архиве',decision:'Решение',status:'Статус',note:'Запись',observation:'Наблюдение',update:'Обновление',report:'Сводка'};

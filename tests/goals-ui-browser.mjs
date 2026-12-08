@@ -56,7 +56,7 @@ try{
  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),320);
  assert(await page.locator('#goalsSave').evaluate(b=>b.getBoundingClientRect().bottom)<780);
  assert.equal(await page.getByRole('link',{name:'Панель продавца'}).getAttribute('href'),'/app.html');
- assert.match(await page.locator('#goalsCount').innerText(),/2 из 2/);
+ assert.match(await page.locator('#goalsCount').innerText(),/1 из 1/);
  assert.match(await page.locator('#goalsReports').innerText(),/Отчёт по двум магазинам/);
  await page.getByText('История и решения · 1').click();
  assert.match(await page.locator('#goalsList').innerText(),/Проверить пять регионов/);
@@ -64,9 +64,9 @@ try{
  await green.getByText('Анализ: реклама, карточки, экономика').click();
  assert.match(await green.innerText(),/Подтверждён CPC|Нет доказуемого среза/);
  assert.match(await green.innerText(),/Экономика\s*Нет данных/);
- const o2=page.locator('article').filter({has:page.getByRole('heading',{name:'Новая цель O2'})});
- assert.equal(await o2.getByRole('button',{name:'ОК, согласовать тест'}).count(),0);
- assert.match(await o2.innerText(),/O2 остаётся на чтении/);
+ assert.equal(await page.getByRole('heading',{name:'Новая цель O2'}).count(),0);
+ assert.equal(await page.getByRole('radio',{name:'O2',exact:true}).count(),0);
+ assert.equal(await page.getByRole('radio',{name:'Wear Plus',exact:true}).isDisabled(),true);
  assert.equal(await green.getByRole('button',{name:'ОК, согласовать тест'}).count(),1);
  assert.match(await green.innerText(),/Согласование недоступно/);
  assert.match(await green.innerText(),/Черновик — запуск недоступен/);
@@ -107,16 +107,15 @@ try{
 
  assert.doesNotMatch(await green.innerText(),/Выполнено|Применён в WB/);
  if(process.env.GOALS_SCREENSHOT)await page.screenshot({path:process.env.GOALS_SCREENSHOT,fullPage:true});
- await page.locator('#goalsShopFilter').selectOption('O2');
- assert.match(await page.locator('#goalsCount').innerText(),/1 из 2/);
- await page.getByRole('radio',{name:'O2',exact:true}).check();
- assert.equal(await page.locator('#goalsArticles option').first().getAttribute('value'),'DEMO-002');
+ await page.locator('#goalsShopFilter').selectOption('GREEN FLOW');
+ assert.match(await page.locator('#goalsCount').innerText(),/1 из 1/);
+ assert.equal(await page.locator('#goalsArticles option').first().getAttribute('value'),'1000010001');
  await page.getByLabel('Артикул товара WB').fill('0001-2');
  await page.getByLabel('Чего хочешь добиться?').fill('Вывести маржу из минуса.\nСохранять объём.');
  await page.getByRole('button',{name:'Создать цель'}).click();
  await page.getByRole('heading',{name:'Вывести маржу из минуса.'}).waitFor();
  const calls=await page.evaluate(()=>window.goalsMock.reqs);
- assert.deepEqual(calls.find(r=>r.action==='create'),{action:'create',shop:'O2',article:'0001-2',objective:'Вывести маржу из минуса.\nСохранять объём.',title:'Вывести маржу из минуса.'});
+ assert.deepEqual(calls.find(r=>r.action==='create'),{action:'create',shop:'GREEN FLOW',article:'0001-2',objective:'Вывести маржу из минуса.\nСохранять объём.',title:'Вывести маржу из минуса.'});
  await page.getByRole('button',{name:'В архив: Вывести маржу из минуса.'}).click();
  const modal=page.getByRole('dialog');
  await modal.getByRole('button',{name:'В архив',exact:true}).click();
@@ -138,5 +137,5 @@ try{
  await inject(guest,'denied');
  await guest.getByRole('heading',{name:'Нет доступа'}).waitFor();
  assert.equal(await guest.locator('#goalsWorkspace').isVisible(),false);
- console.log('Goals Chromium: 320px, navigation, create, exact-version GREEN FLOW queue approval, O2 read-only, history, reports, archive and auth isolation PASS.');
+ console.log('Goals Chromium: 320px, navigation, create, exact-version GREEN FLOW queue approval, shop picker hides O2 and blocks Wear Plus without access, history, reports, archive and auth isolation PASS.');
 }finally{await browser.close();}
