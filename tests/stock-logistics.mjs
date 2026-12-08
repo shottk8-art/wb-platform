@@ -24,7 +24,7 @@ assert.equal(sellerOrdersPage({next:2,orders:[order(1),order(2)]},pending),true)
 sellerStatuses({orders:[{id:1,supplierStatus:'complete',wbStatus:'sold'},{id:2,supplierStatus:'cancel',wbStatus:'canceled'}]},pending);
 assert.equal(pending.location_demand.seller.counts['seller:1']['1'],1);assert.doesNotMatch(JSON.stringify(pending),/address/);
 assert.equal(sellerOrdersPage({next:2,orders:[]},pending),false);finishSeller(pending);assert.equal(pending.location_demand.seller.ready,true);assert.ok(!pending.seller_seen);
-assert.throws(()=>sellerOrdersPage({next:0,orders:[order(1)]},pending),/страницу/);
+assert.throws(()=>sellerOrdersPage({next:1,orders:[order(3)]},{...pending,seller_cursor:'2'}),/страницу/);
 let calls=0;await assert.rejects(()=>stockAccess({from(){calls++;throw Error('must not read')}},'user','invalid'),e=>e.status===403||e.status===400);assert.equal(calls,0);
 console.log('Logistics: warehouse forecasts and settings, selected warehouse totals, unknown feeds, exclusions, cancellation filtering, pagination boundaries, stripped raw fields and invalid-shop gate PASS');
 

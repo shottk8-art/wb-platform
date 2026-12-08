@@ -629,3 +629,19 @@ per-warehouse history are verified. Synthetic light/dark desktop/mobile evidence
 is in `../private-fbs-forecast-20261207/review/` (390/1440px), with no page overflow.
 Calculation, cancellation/pagination, safe errors, key-save recovery, private
 section/shop isolation and existing controller/dashboard regressions passed.
+
+## Live FBS cursor correction (8 December 2026)
+
+Backend-only contract correction; existing presentation is unchanged. WB returned
+an actual int64 pagination cursor outside JavaScript's exact integer range.
+Read the original JSON without rounding, keep the cursor as a validated decimal
+string, compare it as BigInt and send the exact digits back. Terminal `next=0`
+still processes the final page's statuses before publication. No new provider
+call, table, stored raw order, financial formula or inventory cadence is introduced.
+
+The real worker regression failed before the fix and passed afterward, including
+the final-page/cancellation and private warehouse coverage cases. ACTIVE v77 no
+longer contains temporary shape-only diagnostics. A live updated-key shop completed
+its FBS history with no feed error; calculations on its saved stock/settings were
+verified through the platform's actual models. No new browser/device proof or
+successful credential access for other shops is claimed.

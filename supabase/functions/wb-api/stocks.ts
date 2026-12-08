@@ -231,18 +231,16 @@ export async function processStocks(admin:any,state:any,fetcher=stockFetch,deman
           const from=Math.floor(Date.parse(pending.demand.from+'T00:00:00+03:00')/1000),to=Math.floor(Date.parse(pending.demand.to+'T23:59:59+03:00')/1000);
           const raw=await demandFetcher(token,`https://marketplace-api.wildberries.ru/api/v3/orders?limit=1000&next=${pending.seller_cursor||0}&dateFrom=${from}&dateTo=${to}`);
           const hasPage=sellerOrdersPage(raw,pending);
-          if(pending.seller_end){finishSeller(pending);await publish();}
-          else {
-            if(hasPage){
-              // Marketplace permits 300 requests/minute (200 ms interval).
-              // Read this page's statuses in the same bounded step instead of
-              // waiting another cron minute for a separate status request.
-              await new Promise(resolve=>setTimeout(resolve,250));
-              const statuses=await demandFetcher(token,'https://marketplace-api.wildberries.ru/api/v3/orders/status',{orders:pending.seller_page.map((p:any)=>p.id)});
-              sellerStatuses(statuses,pending);
-            }
-            await next('orders_fbs');
+          if(hasPage){
+            // Marketplace permits 300 requests/minute (200 ms interval).
+            // Read this page's statuses before publishing, even when next=0
+            // marks a nonempty final page.
+            await new Promise(resolve=>setTimeout(resolve,250));
+            const statuses=await demandFetcher(token,'https://marketplace-api.wildberries.ru/api/v3/orders/status',{orders:pending.seller_page.map((p:any)=>p.id)});
+            sellerStatuses(statuses,pending);
           }
+          if(pending.seller_end){finishSeller(pending);await publish();}
+          else await next('orders_fbs');
         }else{
           const raw=await demandFetcher(token,'https://marketplace-api.wildberries.ru/api/v3/orders/status',{orders:pending.seller_page.map((p:any)=>p.id)});
           sellerStatuses(raw,pending);await next('orders_fbs');

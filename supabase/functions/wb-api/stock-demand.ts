@@ -23,7 +23,14 @@ function deniedMessage(token:string,url:string,status:number){
 export async function locationFetch(token:string,url:string,body?:any){
  let r:Response;try{r=await fetch(url,{method:body?'POST':'GET',headers:{Authorization:token,...(body?{'Content-Type':'application/json'}:{})},...(body?{body:JSON.stringify(body)}:{}),signal:AbortSignal.timeout(25000),redirect:'error'});}catch{throw new ApiError(502,'Не удалось обновить спрос по складам');}
  if(!r.ok){const retry=retrySeconds(r.headers,63);await r.body?.cancel();throw new ApiError(r.status===429?429:[401,402,403].includes(r.status)?400:502,r.status===429?'WB ограничил обновление спроса':[401,402,403].includes(r.status)?deniedMessage(token,url,r.status):'Не удалось полностью загрузить спрос по складам',retry);}
- try{return await r.json();}catch{throw new ApiError(502,'Не удалось прочитать спрос по складам');}
+ try{
+  const text=await r.text(),raw=JSON.parse(text);
+  // Marketplace's opaque int64 cursor can exceed JS's exact integer range.
+  // Validate the original JSON first, then preserve integer lexemes outside
+  // strings. Never stringify a rounded Number to build the following request.
+  if(new URL(url).pathname==='/api/v3/orders'&&typeof raw?.next==='number'&&!Number.isSafeInteger(raw.next))return JSON.parse(text.replace(/"(?:\\.|[^"\\])*"|-?(?:0|[1-9]\d*)(?:\.\d+)?(?:[eE][+-]?\d+)?/g,value=>value[0]!== '"'&&/^-?(?:0|[1-9]\d*)$/.test(value)&&!Number.isSafeInteger(Number(value))?JSON.stringify(value):value));
+  return raw;
+ }catch{throw new ApiError(502,'Не удалось прочитать спрос по складам');}
 }
 function add(counts:any,warehouse:string,nm:string){counts[warehouse]??={};counts[warehouse][nm]=(counts[warehouse][nm]||0)+1;}
 export function wbOrdersPage(raw:any,pending:any){
@@ -57,7 +64,8 @@ export function wbOrdersPage(raw:any,pending:any){
  feed.wb={ready:true,counts};delete pending.wb_order_ids;delete pending.order_cursor;return true;
 }
 export function sellerOrdersPage(raw:any,pending:any){
- if(!Array.isArray(raw?.orders)||raw.orders.length>1000||!Number.isSafeInteger(raw.next)||raw.next<0)throw new ApiError(502,'Некорректные заказы FBS');
+ const cursor=typeof raw?.next==='string'?raw.next:Number.isSafeInteger(raw?.next)&&raw.next>=0?String(raw.next):null;
+ if(!Array.isArray(raw?.orders)||raw.orders.length>1000||cursor===null||!/^(?:0|[1-9]\d{0,18})$/.test(cursor)||BigInt(cursor)>9223372036854775807n)throw new ApiError(502,'Некорректные заказы FBS');
  const seen=pending.seller_seen||{},page:any[]=[];
  for(const row of raw.orders){const id=ident(row.id);if(seen[id])throw new ApiError(502,'WB повторил страницу FBS');seen[id]=true;
   if(typeof row.createdAt!=='string'||!Number.isFinite(Date.parse(row.createdAt)))throw new ApiError(502,'Нет даты заказа FBS');
@@ -66,8 +74,8 @@ export function sellerOrdersPage(raw:any,pending:any){
   page.push({id:Number(id),n:ident(row.nmId),w:'seller:'+ident(row.warehouseId)});
  }
  if(Object.keys(seen).length>LIMIT)throw new ApiError(502,'Превышен объём FBS');
- if(raw.orders.length&&raw.next<=(pending.seller_cursor||0))throw new ApiError(502,'WB не продвинул страницу FBS');
- pending.seller_seen=seen;pending.seller_page=page;pending.seller_cursor=raw.next;pending.seller_end=raw.orders.length===0;
+ if(raw.orders.length&&cursor!=='0'&&BigInt(cursor)<=BigInt(pending.seller_cursor||0))throw new ApiError(502,'WB не продвинул страницу FBS');
+ pending.seller_seen=seen;pending.seller_page=page;pending.seller_cursor=cursor;pending.seller_end=raw.orders.length===0||cursor==='0';
  return page.length>0;
 }
 export function sellerStatuses(raw:any,pending:any){
