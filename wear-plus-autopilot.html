@@ -39,7 +39,11 @@
 .agent-detail .agent-records{max-height:18rem;overflow:auto;padding-left:18px}
 .agent-detail .agent-records li{display:list-item;padding:6px 0}
 @media(max-width:690px){header>div{display:flex;align-items:center}.platform-home{display:inline-flex;margin-right:8px}}
-.parallel-campaign + .parallel-campaign{margin-top:10px}
+.table:has(.parallel-campaign) td{vertical-align:top}
+.parallel-campaign + .parallel-campaign{margin-top:12px;border-top:1px solid var(--line);padding-top:12px}
+.parallel-metrics{display:grid;grid-template-columns:auto max-content;gap:2px 12px;max-width:22rem;margin:8px 0}
+.parallel-metrics dt{color:var(--mute)}
+.parallel-metrics dd{margin:0;text-align:right}
 </style></head><body>
 <aside><a class="brand" href="/app.html" aria-label="Панель продавца"><img src="/assets/icons/icon-dark.svg?v=20261019-icon1" width="38" height="38" alt=""><b>Панель продавца</b></a><div class="workspace"><i>WB</i><div>Wear Plus<small>Wildberries</small></div></div><nav id="nav"></nav><div class="sidebottom"><span class="pulse"></span><div>Автопилот WB<small>Ежечасная проверка</small></div></div></aside>
 <main><header><div><a class="platform-home" href="/app.html" aria-label="Панель продавца"><img src="/assets/icons/icon-light.svg?v=20261019-icon1" width="26" height="26" alt=""></a><span class="crumb">Wear Plus</span><span class="slash">/</span><b id="crumb">Обзор</b></div><button id="refresh" class="iconbtn" title="Обновить данные" aria-label="Обновить данные"></button></header><div id="offline" role="status"></div><div id="page" aria-live="polite"><h1>Работа агентов</h1><p>Загружаем данные WEAR PLUS…</p></div></main>
@@ -156,8 +160,8 @@ function assessmentSummary(){
 function registryPage(){
   const box=typeTabs(campaignType,true);
   if(campaignType==='parallel'){
-    return title('Кампании','По текущим статусам в реестре WB')+box+'<section class="box">'+
-      section('Параллельные кампании','Артикулы с несколькими кампаниями, хотя бы одна из которых на паузе.')+
+    return title('Кампании',periodLabel()+' · статистика WB',rangeSelector())+box+'<section class="box">'+
+      section('Параллельные кампании','Статусы актуальны на момент сверки с WB. Показатели приведены по каждой кампании целиком за выбранный период.')+
       toolbar([['all','Все сочетания'],['mixed','Активные и на паузе'],['paused','Только на паузе']],'Артикул, название или ID кампании')+'<div id="results"></div></section>';
   }
   const settings=campaignType==='unified'?'<button class="btn" data-observation>'+icon('rules')+'Настройки наблюдения</button>':
@@ -167,10 +171,10 @@ function registryPage(){
     toolbar([['all','Все статусы'],['9','Активные'],['11','На паузе'],['4','Черновики'],['7','Завершённые'],['over','ДРР от 10% за выбранный период'],['unpaid','Расход без заказов']],'Название, ID или артикул')+'<div id="results"></div></section>';
 }
 const metricColumns=[
-  {key:'spend',label:'Расход'},
-  {key:'orders',label:'Заказы'},
-  {key:'revenue',label:'Сумма заказов'},
-  {key:'ratio',label:'ДРР'}
+  {key:'spend',label:'Расход',format:rub},
+  {key:'orders',label:'Заказы',format:num},
+  {key:'revenue',label:'Сумма заказов',format:rub},
+  {key:'ratio',label:'ДРР',format:pct}
 ];
 let registrySort={key:'spend',descending:true};
 
@@ -220,8 +224,13 @@ function parallelArticles(campaigns,articles,query,selection){
 
 function parallelCampaignCell(campaigns){
   if(!campaigns.length)return '—';
-  return campaigns.map(c=>'<div class="parallel-campaign"><button data-registry="'+esc(c.id)+'">'+esc(c.name||'Кампания '+c.id)+'</button>'+
-    '<small>'+esc(groupNames[registryGroup(c)]||c.payment)+' · ID '+esc(c.id)+'</small></div>').join('');
+  return campaigns.map(c=>{
+    const stats=registryStats(c);
+    const metrics=metricColumns.map(({key,label,format})=>'<dt>'+label+'</dt><dd>'+format(stats[key])+'</dd>').join('');
+    return '<div class="parallel-campaign"><button data-registry="'+esc(c.id)+'">'+esc(c.name||'Кампания '+c.id)+'</button>'+
+      '<small>'+esc(groupNames[registryGroup(c)]||c.payment)+' · ID '+esc(c.id)+'</small>'+
+      '<dl class="parallel-metrics">'+metrics+'</dl><small>Оценка за 28 дней</small>'+observedVerdict(c)+'</div>';
+  }).join('');
 }
 
 function registryTable(){
@@ -243,7 +252,7 @@ function registryTable(){
   $('resultCount').textContent='Кампаний: '+num(rows.length);
   $('results').innerHTML=table(['Кампания','Тип / статус',...metricColumns,'Оценка за 28 дней'],rows.map(({r,s})=>
     '<tr><td class="wrap"><button data-registry="'+esc(r.id)+'">'+esc(r.name||'Кампания '+r.id)+'</button><small>'+esc(r.id)+'</small></td><td>'+pill(groupNames[registryGroup(r)]||r.payment,'blue')+
-    '<small>'+esc(registryStatus[r.status]||'Статус WB '+r.status)+'</small></td><td>'+rub(s.spend)+'</td><td>'+num(s.orders)+'</td><td>'+rub(s.revenue)+'</td><td>'+pct(s.ratio)+'</td>'+'<td>'+observedVerdict(r)+'</td>'+'</tr>'));
+    '<small>'+esc(registryStatus[r.status]||'Статус WB '+r.status)+'</small></td>'+metricColumns.map(({key,format})=>'<td>'+format(s[key])+'</td>').join('')+'<td>'+observedVerdict(r)+'</td></tr>'));
 }
 async function loadRegistry() {
   const current=data;
