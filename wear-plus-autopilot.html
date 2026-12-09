@@ -47,7 +47,7 @@
 .parallel-metrics dd{margin:0;text-align:right}
 
 .board-meta,.board-pair small{color:var(--mute);font-size:13px;line-height:1.5}.board-meta{margin:10px 0 16px}.board-controls,.board-health{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.board-controls{margin:16px 0}.board-controls select{max-width:100%}.board-controls input{flex:1;min-width:180px}.board-health{justify-content:space-between;padding:14px 18px;margin:0 0 18px;border:1px solid var(--line);border-left:3px solid #526dda;border-radius:8px;background:var(--paper)}.board-health>div{flex:1 1 240px}.board-health span{display:block;font-size:13px;margin-top:5px;color:var(--mute)}.board-health a{color:var(--blue);font-size:14px;font-weight:650}.board-pair{padding:15px;margin-top:12px;border:1px solid var(--line);border-radius:10px}.board-pair h3{margin:0}.board-decision{padding:12px 15px;background:#f2f5fc;border-radius:8px}.board-decision p{margin-bottom:0}.board-rules details{border-top:1px solid var(--line);padding:14px 0}.board-rules summary{font-weight:650;cursor:pointer}.board-rules p{max-width:88ch;line-height:1.55;color:var(--mute)}.board-pair .kv{align-items:baseline;gap:12px}.board-pair .kv b{text-align:right}#boardList button{cursor:pointer}#decisionBoard .metrics{margin-bottom:0}@media(max-width:650px){.board-controls>*{width:100%}.board-pair{padding:10px}#decisionBoard .metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.board-pair .kv{flex-wrap:wrap}}
- .home-report .metrics{margin-top:14px}.home-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin:16px 0}.home-grid .box,.home-operating{margin:0;min-width:0}.home-details{margin:12px 0}.home-details summary{cursor:pointer;font-weight:650;padding:2px}.home-details[open] summary{margin-bottom:16px}.home-grid small,.home-operating small{display:block;color:var(--mute);line-height:1.5}.home-inbox article{border-left:3px solid #c47b33;padding:2px 0 4px 12px;margin:14px 0}.home-inbox article b{display:block;margin:5px 0}.home-link{background:transparent;border:0;padding:0;color:#304fc5;font:inherit;font-weight:650;cursor:pointer;text-align:left}.home-link:hover{text-decoration:underline}.home-leader,.home-operating,.home-coverage label{display:flex;justify-content:space-between;align-items:center;gap:12px}.home-leader{padding:9px 0;border-bottom:1px solid var(--line)}.home-leader:last-child{border:0}.home-leader{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);align-items:start}
+ .home-report .metrics{margin-top:14px}.home-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin:16px 0}.home-grid .box,.home-operating{margin:0;min-width:0}.home-details{margin:12px 0}.home-details summary{cursor:pointer;font-weight:650;padding:2px}.home-details[open] summary{margin-bottom:16px}.home-grid small,.home-operating small{display:block;color:var(--mute);line-height:1.5}.home-inbox article{border-left:3px solid #c47b33;padding:2px 0 4px 12px;margin:14px 0}.fund-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:9px}.fund-actions button:disabled{opacity:.55}.home-inbox [role=status]:not(:empty){margin:8px 0}.home-inbox article b{display:block;margin:5px 0}.home-link{background:transparent;border:0;padding:0;color:#304fc5;font:inherit;font-weight:650;cursor:pointer;text-align:left}.home-link:hover{text-decoration:underline}.home-leader,.home-operating,.home-coverage label{display:flex;justify-content:space-between;align-items:center;gap:12px}.home-leader{padding:9px 0;border-bottom:1px solid var(--line)}.home-leader:last-child{border:0}.home-leader{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);align-items:start}
 .home-leader>div{min-width:0;overflow-wrap:anywhere}.home-leader>div:last-child{text-align:right}
 .home-link{max-width:100%;overflow-wrap:anywhere}.home-leader b{white-space:nowrap}.home-operating{margin:16px 0;gap:32px}.home-operating>div{flex:1}.home-coverage{display:grid;grid-template-columns:1fr auto;align-items:center;gap:5px 16px}.home-coverage label{justify-content:flex-start;font-weight:650}.home-coverage progress,.home-coverage small{grid-column:1/-1}.home-coverage progress{width:100%;height:8px;accent-color:#375be1}.home-coverage strong{font-size:22px}.home-details .pilot-schedule{margin-top:10px}@media(max-width:760px){.home-grid{grid-template-columns:1fr}.home-operating{align-items:stretch;flex-direction:column;gap:18px}}
 </style></head><body>
@@ -560,9 +560,71 @@ function queueCategory(t){
   return 'check';
 }
 const queueLabels={ready:'Готовы к запуску',money:'Ждут финансирования',hold:'Сохранить решение',check:'Требуют сверки'};
+let fundingBusy=false;
+async function readFundingInbox(){
+  try{
+    const {data:inbox,error}=await window.supabaseClient.rpc('wear_plus_funding_inbox');
+    return !error&&Array.isArray(inbox?.requests)&&Array.isArray(inbox?.decisions)?inbox:null;
+  }catch{return null}
+}
+function fundingMatch(rows,sku,campaign){
+  return rows?.find(item=>String(item.sku)===String(sku)&&String(item.campaign)===String(campaign));
+}
+function fundingStatus(d){
+  if(d.outcome==='confirmed'&&d.choice==='approve')return 'Перевод подтверждён в WB';
+  if(d.choice==='reject')return d.received?'Отклонено · агент получил':'Отклонено · передано в очередь';
+  if(d.outcome==='uncertain')return 'Перевод требует сверки';
+  if(d.outcome==='blocked')return 'Исполнение заблокировано';
+  if(Date.parse(d.expires)<=Date.now())return 'Срок разрешения истёк';
+  return d.received?'Одобрено · агент получил':'Одобрено · передано в очередь';
+}
+function fundingHistory(){
+  const list=data.funding?.decisions;
+  if(!list?.length)return '';
+  return '<details class="home-details"><summary>Решения по финансированию · '+num(list.length)+'</summary>'+list.map(d=>
+    '<article><b>'+esc(fundingStatus(d))+'</b><small>WB '+esc(d.sku)+' · кампания '+esc(d.campaign)+' · '+stamp(d.at)+'</small>'+
+    (d.expires?'<small>1 000 ₽ · разрешение до '+stamp(d.expires)+' по Тбилиси</small>':'')+
+    (d.reason?'<small>'+esc(d.reason)+'</small>':'')+'</article>').join('')+'</details>';
+}
+function fundingControls(g,t){
+  const req=fundingMatch(data.funding?.requests,g.sku,t.campaign);
+  if(!req||Date.parse(req.queue_at)!==Date.parse(g.queueAt))return '<small>Для ответа нужна свежая подтверждённая заявка очереди.</small>';
+  const stale=Date.now()-Date.parse(req.queue_at)>7200000;
+  const attrs=' data-queue="'+esc(req.queue_event)+'" data-sku="'+esc(g.sku)+'" data-id="'+esc(t.campaign)+'"';
+  return '<small>Однократно с баланса взаиморасчётов · разрешение на 24 часа с момента клика</small>'+
+    '<div class="fund-actions"><button class="btn primary" data-funding="approve"'+attrs+(fundingBusy||stale?' disabled':'')+'>Одобрить 1 000 ₽</button>'+
+    '<button class="btn" data-funding="reject"'+attrs+(fundingBusy?' disabled':'')+'>Отклонить</button></div>'+
+    (stale?'<small>Для одобрения нужна свежая сверка очереди.</small>':'');
+}
+async function decideFunding(button){
+  if(fundingBusy)return;
+  fundingBusy=true;
+  const {funding:choice,queue,sku,id}=button.dataset;
+  const note=$('fundNotice');
+  document.querySelectorAll('[data-funding]').forEach(b=>b.disabled=true);
+  note.textContent='Сохраняем решение…';
+  let message;
+  try{
+    const {error}=await window.supabaseClient.rpc('wear_plus_decide_funding',{p_queue:queue,p_sku:sku,p_campaign:id,p_choice:choice});
+    if(error)throw Error(error.message);
+    message='Решение сохранено и доступно агенту очереди.';
+  }catch(e){message='Ответ по заявке: '+e.message}
+  try{
+    const fresh=await readFundingInbox();
+    data.funding=fresh;
+    const recorded=fundingMatch(fresh?.decisions,sku,id);
+    if(recorded)message=fundingStatus(recorded)+' · кампания '+id;
+    if(!fresh)message='Статус решения требует сверки. Обновите данные.';
+  }finally{
+    fundingBusy=false;
+    if(page==='decisions'){renderBoard();if($('fundNotice'))$('fundNotice').textContent=message}
+    say(message);
+  }
+}
 function fundingRequests(g){
   if(data.paused||g.excludedActive||g.active.length||!g.articles.CPC?.enrolled||!(g.articles.CPC.qty>0&&g.articles.CPC.in_stock))return [];
   return g.tasks.filter(t=>{
+    if(fundingMatch(data.funding?.decisions,g.sku,t.campaign))return false;
     const campaign=g.pairs.find(p=>String(p.r.id)===String(t.campaign));
     return (!Object.hasOwn(t,'stock_wb')||Number(t.stock_wb)>0)&&queueCategory(t)==='money'&&campaign&&[4,11].includes(Number(campaign.r.status))&&
       !data.journal.some(e=>String(e.campaign)===String(t.campaign)&&Date.parse(e.time)>Date.parse(g.queueAt)&&
@@ -626,9 +688,10 @@ function renderBoard(){
     '<details class="box home-details" id="homeTrend" '+(chartOpen?'open':'')+'><summary>Динамика по дням</summary><div class="sectionhead"><span class="sub">Дневная разбивка по '+num(report.dailyCount)+' кампаниям</span><div class="seg">'+[['ratio','ДРР'],['spend','Расход'],['orders','Заказы']].map(([k,l])=>'<button data-chart="'+k+'" aria-pressed="'+(k===chartType)+'" class="'+(k===chartType?'sel':'')+'">'+l+'</button>').join('')+'</div></div><div id="chart"></div></details></section>'+
     '<div class="home-grid"><section class="box home-inbox">'+section('Нужно твоё решение',owner.length||funds.length?'По последним сверкам WB и очереди':'')+
     (owner.length?owner.map(g=>'<article>'+skuButton(g)+'<b>После внешнего изменения работают '+esc(g.active.map(p=>modelName(p.r)).join(' + '))+'. Подтвердить прежний выбор?</b><small>'+esc(ownerChoice(g).task)+'</small></article>').join(''):'')+
-    funds.map(({g,t})=>'<article>'+skuButton(g)+'<b>Запрос на первичное финансирование</b><small>'+esc(t.task)+'</small><small>Кампания '+esc(t.campaign)+' · очередь '+stamp(g.queueAt)+' · срок '+esc(t.expires_at?stamp(t.expires_at):'в заявке не указан')+'</small></article>').join('')+
-    (!owner.length&&!funds.length?'<p>Открытых запросов на выбор формата или первичное финансирование в последней сверке нет.</p>':'')+
-    '<a class="subtle" href="#agents">Задачи агентов →</a></section>'+
+    funds.map(({g,t})=>'<article>'+skuButton(g)+'<b>Запрос на первичное финансирование</b><small>'+esc(t.task)+'</small><small>Кампания '+esc(t.campaign)+' · очередь '+stamp(g.queueAt)+'</small>'+fundingControls(g,t)+'</article>').join('')+
+    (!data.funding?'<p>Не удалось сверить ответы владельца. Обновите данные.</p>':'')+
+    (data.funding&&!owner.length&&!funds.length?'<p>Открытых запросов на выбор формата или первичное финансирование в последней сверке нет.</p>':'')+
+    '<div id="fundNotice" role="status"></div>'+fundingHistory()+'<a class="subtle" href="#agents">Задачи агентов →</a></section>'+
     '<section class="box">'+section('Лидеры по заказам','Активные связки в пределах цели · 28 закрытых дней')+
     (leaders.length?leaders.slice(0,3).map(g=>'<div class="home-leader"><div>'+skuButton(g)+'<small>'+esc(modelName(g.active[0].r))+(g.active[0].r.ownerWatch?' · Наблюдение владельца':'')+'</small></div><div><b>'+num(g.active[0].month.orders)+' зак.</b><small>ДРР '+pct(g.active[0].ratio)+'</small><small>'+ (g.active[0].days>0?num(g.active[0].month.orders/g.active[0].days,2)+' заказа / день показов':'Темп не сверён')+'</small></div></div>').join(''):'<p>Пока нет подтверждённых связок в пределах цели.</p>')+'</section></div>'+
     '<section class="box home-operating"><div id="homeCoverage">'+homeCoverage(rows)+'</div><div><b>Мониторинг</b><small>'+esc(cycle?'Последний итог '+stamp(cycle.time)+' · Тбилиси':'В доступном журнале нет итога цикла')+(old?' · требуется сверка свежести':'')+'</small><small>Остатки на '+stamp(data.stockAt)+'</small><a class="subtle" href="#journal">Журнал действий →</a></div></section>'+
@@ -661,7 +724,7 @@ function renderBoard(){
   $('boardSearch').oninput=e=>{boardQuery=e.target.value;fillBoard()};
   $('boardFilter').onchange=e=>{boardFilter=e.target.value;fillBoard()};
   $('boardSort').onchange=e=>{boardSort=e.target.value;fillBoard()};
-  host.onclick=e=>{const key=e.target.closest('[data-board-sku]')?.dataset.boardSku;if(key)pairDialog(rows.find(g=>g.sku===key))};fillBoard();
+  host.onclick=e=>{const button=e.target.closest('[data-funding]');if(button){void decideFunding(button);return}const key=e.target.closest('[data-board-sku]')?.dataset.boardSku;if(key)pairDialog(rows.find(g=>g.sku===key))};fillBoard();
 }
 function rowsForBoardPeriod(){
   const excluded=new Set(data.excludedCampaigns.map(x=>String(x.id)));
@@ -848,7 +911,13 @@ function queueSnapshot(events,role) {
   for(const e of events) {
     if(eventRole(e)!==role && !(role==='launch'&&!eventRole(e)&&e.action==='Сверка покрытия CPC'))continue;
     const rows=reportQueue(e);
-    if(rows!==null)return {rows,time:e.time};
+    if(rows!==null){
+      const current=role==='launch'?rows.map(t=>{
+        const d=queueCategory(t)==='money'&&fundingMatch(data.funding?.decisions,t.sku,t.campaign);
+        return d?{...t,task:fundingStatus(d)+(d.reason?' · '+d.reason:'')}:t;
+      }):rows;
+      return {rows:current,time:e.time};
+    }
   }
   return null;
 }
@@ -1097,6 +1166,6 @@ function refresh(){
   if(!refreshJob)refreshJob=refreshPanel().finally(()=>{refreshJob=null});
   return refreshJob;
 }
-async function refreshPanel(){$('refresh').classList.add('busy');try{data=await call('/api/state');$('offline').textContent='';render()}catch(e){$('offline').textContent='Не удалось обновить данные. '+e.message+'. Нажмите «Обновить данные».';if(e.login||e.forbidden){data=null;$('nav').innerHTML='';$('offline').textContent='';$('page').innerHTML='<div class="title"><h1>Рекламный автопилот</h1></div><section class="box"><h2>'+esc(e.message)+'</h2><p>Откройте кабинет под учётной записью администратора. Вернитесь на эту вкладку и обновите данные.</p><a class="btn primary" href="/index.html" target="_blank" rel="noopener">Открыть вход в кабинет</a></section>'}else if(!data)$('page').innerHTML='<h1>Обзор рекламы</h1>'}finally{$('refresh').classList.remove('busy')}}
-document.addEventListener('click',e=>{const c=e.target.closest('[data-camp]'),b=e.target.closest('[data-chart]');if(c)detail(c.dataset.camp);if(b){chartType=b.dataset.chart;drawChart();for(const btn of b.parentElement.querySelectorAll('[data-chart]')){btn.classList.toggle('sel',btn===b);btn.setAttribute('aria-pressed',String(btn===b))}}});window.addEventListener('hashchange',render);let resize;window.addEventListener('resize',()=>{clearTimeout(resize);resize=setTimeout(drawChart,100)});$('refresh').innerHTML=icon('refresh');$('refresh').onclick=refresh;refresh();setInterval(()=>{if(!apiSaving&&!$('wbPromoToken')?.value&&!document.hidden&&!$('modal').open&&!document.querySelector('.agent-feed details[open]')&&document.activeElement?.tagName!=='INPUT')refresh()},60000);
+async function refreshPanel(){$('refresh').classList.add('busy');try{const [state,inbox]=await Promise.all([call('/api/state'),readFundingInbox()]);data={...state,funding:inbox};$('offline').textContent='';render()}catch(e){$('offline').textContent='Не удалось обновить данные. '+e.message+'. Нажмите «Обновить данные».';if(e.login||e.forbidden){data=null;$('nav').innerHTML='';$('offline').textContent='';$('page').innerHTML='<div class="title"><h1>Рекламный автопилот</h1></div><section class="box"><h2>'+esc(e.message)+'</h2><p>Откройте кабинет под учётной записью администратора. Вернитесь на эту вкладку и обновите данные.</p><a class="btn primary" href="/index.html" target="_blank" rel="noopener">Открыть вход в кабинет</a></section>'}else if(!data)$('page').innerHTML='<h1>Обзор рекламы</h1>'}finally{$('refresh').classList.remove('busy')}}
+document.addEventListener('click',e=>{const c=e.target.closest('[data-camp]'),b=e.target.closest('[data-chart]');if(c)detail(c.dataset.camp);if(b){chartType=b.dataset.chart;drawChart();for(const btn of b.parentElement.querySelectorAll('[data-chart]')){btn.classList.toggle('sel',btn===b);btn.setAttribute('aria-pressed',String(btn===b))}}});window.addEventListener('hashchange',render);let resize;window.addEventListener('resize',()=>{clearTimeout(resize);resize=setTimeout(drawChart,100)});$('refresh').innerHTML=icon('refresh');$('refresh').onclick=refresh;refresh();setInterval(()=>{if(!fundingBusy&&!apiSaving&&!$('wbPromoToken')?.value&&!document.hidden&&!$('modal').open&&!document.querySelector('.agent-feed details[open]')&&document.activeElement?.tagName!=='INPUT')refresh()},60000);
 </script></body></html>
