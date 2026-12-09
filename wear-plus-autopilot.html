@@ -39,6 +39,7 @@
 .agent-detail .agent-records{max-height:18rem;overflow:auto;padding-left:18px}
 .agent-detail .agent-records li{display:list-item;padding:6px 0}
 @media(max-width:690px){header>div{display:flex;align-items:center}.platform-home{display:inline-flex;margin-right:8px}}
+.parallel-campaign + .parallel-campaign{margin-top:10px}
 </style></head><body>
 <aside><a class="brand" href="/app.html" aria-label="Панель продавца"><img src="/assets/icons/icon-dark.svg?v=20261019-icon1" width="38" height="38" alt=""><b>Панель продавца</b></a><div class="workspace"><i>WB</i><div>Wear Plus<small>Wildberries</small></div></div><nav id="nav"></nav><div class="sidebottom"><span class="pulse"></span><div>Автопилот WB<small>Ежечасная проверка</small></div></div></aside>
 <main><header><div><a class="platform-home" href="/app.html" aria-label="Панель продавца"><img src="/assets/icons/icon-light.svg?v=20261019-icon1" width="26" height="26" alt=""></a><span class="crumb">Wear Plus</span><span class="slash">/</span><b id="crumb">Обзор</b></div><button id="refresh" class="iconbtn" title="Обновить данные" aria-label="Обновить данные"></button></header><div id="offline" role="status"></div><div id="page" aria-live="polite"><h1>Работа агентов</h1><p>Загружаем данные WEAR PLUS…</p></div></main>
@@ -53,7 +54,7 @@ const minus=(d,n)=>new Date(Date.parse(d+'T12:00:00Z')-n*864e5).toISOString().sl
 const status={confirmed:'Выполнено',planned:'Запланировано',blocked:'Блокировка',uncertain:'Требует сверки',info:'Проверка'};
 function pill(t,color='',dot=false){return '<span class="pill '+color+'">'+(dot?'<i class="dot"></i>':'')+esc(t)+'</span>'}
 let data=null,period=location.hash==='#campaigns-unified'?28:7,chartType='ratio',search='',filter='all',page='',toastTimer,busy=false;
-const route=()=>/^#campaigns-(unified|cpc|cpm)$/.test(location.hash)?'campaigns':/^#stock-(cpc|cpm)$/.test(location.hash)?'stock':Object.hasOwn(pages,location.hash.slice(1))?location.hash.slice(1):'agents';
+const route=()=>/^#campaigns-(unified|cpc|cpm|parallel)$/.test(location.hash)?'campaigns':/^#stock-(cpc|cpm)$/.test(location.hash)?'stock':Object.hasOwn(pages,location.hash.slice(1))?location.hash.slice(1):'agents';
 function say(t){$('toast').textContent=t;clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('toast').textContent='',3000)}
 function aggregate(rows){const sum=i=>!rows.length||rows.some(r=>r[i]==null)?null:rows.reduce((a,r)=>a+r[i],0);const [spend,orders,revenue,clicks,views]=[2,3,4,5,6].map(sum);return {spend,orders,revenue,clicks,views,ratio:revenue>0&&spend!=null?spend/revenue*100:null}}
 function interval(){let end=data.lastComplete;return {end,start:minus(end,period-1)}}
@@ -154,6 +155,11 @@ function assessmentSummary(){
 }
 function registryPage(){
   const box=typeTabs(campaignType,true);
+  if(campaignType==='parallel'){
+    return title('Кампании','По текущим статусам в реестре WB')+box+'<section class="box">'+
+      section('Параллельные кампании','Артикулы с несколькими кампаниями, хотя бы одна из которых на паузе.')+
+      toolbar([['all','Все сочетания'],['mixed','Активные и на паузе'],['paused','Только на паузе']],'Артикул, название или ID кампании')+'<div id="results"></div></section>';
+  }
   const settings=campaignType==='unified'?'<button class="btn" data-observation>'+icon('rules')+'Настройки наблюдения</button>':
     (typeLabels[campaignType]?'<button class="btn" data-config="'+campaignType+'">'+icon('rules')+'Настройки '+campaignType+'</button>':'');
   return title('Кампании',periodLabel()+' · статистика WB',rangeSelector())+box+
@@ -193,8 +199,41 @@ document.addEventListener('click',event=>{
   $('results').querySelector('[data-registry-sort="'+key+'"]').focus({preventScroll:true});
 });
 
+function parallelArticles(campaigns,articles,query,selection){
+  const names=new Map(articles.map(a=>[String(a.sku),a.name]));
+  const bySku=new Map();
+  for(const campaign of campaigns){
+    const status=Number(campaign.status);
+    if(status!==9&&status!==11)continue;
+    const skus=new Set((campaign.skus||[]).filter(Boolean).map(String));
+    for(const sku of skus){
+      if(!bySku.has(sku))bySku.set(sku,{sku,name:names.get(sku)||'',active:[],paused:[]});
+      bySku.get(sku)[status===9?'active':'paused'].push(campaign);
+    }
+  }
+  return [...bySku.values()].filter(({sku,name,active,paused})=>{
+    if(!paused.length||active.length+paused.length<2)return false;
+    if(selection==='mixed'&&!active.length||selection==='paused'&&active.length)return false;
+    return [sku,name,...active.concat(paused).flatMap(c=>[c.id,c.name])].join(' ').toLowerCase().includes(query);
+  }).sort((a,b)=>Number(!!b.active.length)-Number(!!a.active.length)||b.paused.length-a.paused.length||a.sku.localeCompare(b.sku));
+}
+
+function parallelCampaignCell(campaigns){
+  if(!campaigns.length)return '—';
+  return campaigns.map(c=>'<div class="parallel-campaign"><button data-registry="'+esc(c.id)+'">'+esc(c.name||'Кампания '+c.id)+'</button>'+
+    '<small>'+esc(groupNames[registryGroup(c)]||c.payment)+' · ID '+esc(c.id)+'</small></div>').join('');
+}
+
 function registryTable(){
   if(!data.registry){$('resultCount').textContent='';$('results').innerHTML='<p class="empty">'+esc(data.registryError||'Загружаем реестр WB…')+'</p>';return}
+  if(campaignType==='parallel'){
+    const groups=parallelArticles(data.registry.rows,data.articles,search.trim().toLowerCase(),filter);
+    $('resultCount').textContent='Артикулов: '+num(groups.length);
+    $('results').innerHTML=table(['Артикул продавца / WB','Активные кампании','Кампании на паузе'],groups.map(g=>
+      '<tr><td class="wrap">'+esc(g.name||g.sku)+(g.name?'<small>'+esc(g.sku)+'</small>':'')+'</td>'+
+      '<td class="wrap">'+parallelCampaignCell(g.active)+'</td><td class="wrap">'+parallelCampaignCell(g.paused)+'</td></tr>'));
+    return;
+  }
   const q=search.trim().toLowerCase(), obs=campaignType==='unified';
   const rows=data.registry.rows.filter(r=>(campaignType==='all'||registryGroup(r)===campaignType)&&
     (!obs||data.registry.preferences.include_finished||filter!=='all'||q||![7,-1].includes(r.status))&&
@@ -501,8 +540,8 @@ function limitFor(model) {
   return typePolicy(model)?.target ?? 10;
 }
 function typeTabs(selected, campaignList=false) {
-  const types=campaignList?['all','CPC','CPM','unified']:['CPC','CPM'];
-  const label=campaignList?groupNames:{CPC:'CPC',CPM:'CPM'};
+  const types=campaignList?['all','CPC','CPM','unified','parallel']:['CPC','CPM'];
+  const label=campaignList?{...groupNames,parallel:'Параллельные кампании'}:{CPC:'CPC',CPM:'CPM'};
   return '<div class="type-tabs" role="group" aria-label="Тип кампаний">'+types.map(t=>'<button type="button" class="'+(selected===t?'chosen':'')+'" data-type="'+t+'" aria-pressed="'+(selected===t)+'">'+label[t]+'</button>').join('')+'</div>';
 }
 function typeLink(model,label) {
@@ -510,6 +549,8 @@ function typeLink(model,label) {
 }
 function readTypeHash() {
   const hash=location.hash.slice(1);
+  if(route()==='campaigns' && (campaignType==='parallel')!==(hash==='campaigns-parallel')){filter='all';search=''}
+  if(hash==='campaigns-parallel')campaignType='parallel';
   if(hash==='campaigns')campaignType='all';
   if(/^campaigns-(unified|cpc|cpm)$/.test(hash)){const group=hash.slice(10);campaignType=group==='unified'?group:group.toUpperCase()}
   if(hash==='stock-cpm'||hash==='stock-cpc') articleType=hash.endsWith('cpm')?'CPM':'CPC';
