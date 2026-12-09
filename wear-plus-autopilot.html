@@ -45,11 +45,13 @@
 .parallel-metrics{display:grid;grid-template-columns:auto max-content;gap:2px 12px;max-width:22rem;margin:8px 0}
 .parallel-metrics dt{color:var(--mute)}
 .parallel-metrics dd{margin:0;text-align:right}
+
+.board-meta,.board-pair small{color:var(--mute);font-size:13px;line-height:1.5}.board-meta{margin:10px 0 16px}.board-controls,.board-health{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.board-controls{margin:16px 0}.board-controls select{max-width:100%}.board-controls input{flex:1;min-width:180px}.board-health{justify-content:space-between;padding:14px 18px;margin:0 0 18px;border:1px solid var(--line);border-left:3px solid #526dda;border-radius:8px;background:var(--paper)}.board-health>div{flex:1 1 240px}.board-health span{display:block;font-size:13px;margin-top:5px;color:var(--mute)}.board-health a{color:var(--blue);font-size:14px;font-weight:650}.board-pair{padding:15px;margin-top:12px;border:1px solid var(--line);border-radius:10px}.board-pair h3{margin:0}.board-decision{padding:12px 15px;background:#f2f5fc;border-radius:8px}.board-decision p{margin-bottom:0}.board-rules details{border-top:1px solid var(--line);padding:14px 0}.board-rules summary{font-weight:650;cursor:pointer}.board-rules p{max-width:88ch;line-height:1.55;color:var(--mute)}.board-pair .kv{align-items:baseline;gap:12px}.board-pair .kv b{text-align:right}#boardList button{cursor:pointer}#decisionBoard .metrics{margin-bottom:0}@media(max-width:650px){.board-controls>*{width:100%}.board-pair{padding:10px}#decisionBoard .metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.board-pair .kv{flex-wrap:wrap}}
 </style></head><body>
 <aside><a class="brand" href="/app.html" aria-label="Панель продавца"><img src="/assets/icons/icon-dark.svg?v=20261019-icon1" width="38" height="38" alt=""><b>Панель продавца</b></a><div class="workspace"><i>WB</i><div>Wear Plus<small>Wildberries</small></div></div><nav id="nav"></nav><div class="sidebottom"><span class="pulse"></span><div>Автопилот WB<small>Ежечасная проверка</small></div></div></aside>
-<main><header><div><a class="platform-home" href="/app.html" aria-label="Панель продавца"><img src="/assets/icons/icon-light.svg?v=20261019-icon1" width="26" height="26" alt=""></a><span class="crumb">Wear Plus</span><span class="slash">/</span><b id="crumb">Обзор</b></div><button id="refresh" class="iconbtn" title="Обновить данные" aria-label="Обновить данные"></button></header><div id="offline" role="status"></div><div id="page" aria-live="polite"><h1>Работа агентов</h1><p>Загружаем данные WEAR PLUS…</p></div></main>
-<dialog id="modal"><div id="dialogcontent"></div></dialog><div id="toast" role="status"></div><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script><script src="/assets/config.js"></script><script src="/assets/supabaseClient.js"></script><script>const $=id=>document.getElementById(id), pages={agents:"Агенты",overview:"Обзор",campaigns:"Кампании",stock:"Артикулы",journal:"Журнал",rules:"Управление"};
-const paths={agents:'<circle cx="8" cy="8" r="3"/><path d="M2 20v-2a6 6 0 0 1 12 0v2m1-14a3 3 0 0 1 0 6m2 2a5 5 0 0 1 5 5"/>',overview:'<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>',campaigns:'<path d="M3 15V9l15-5v16ZM7 16l2 5h3l-2-4M21 9v6"/>',stock:'<path d="m3 7 9-4 9 4-9 4Zm0 0v10l9 4 9-4V7M12 11v10"/>',journal:'<path d="M6 3h13v18H6zM3 6h5M3 12h5M3 18h5m3-11h5m-5 4h5m-5 4h4"/>',rules:'<path d="M4 7h8m5 0h3M4 17h3m5 0h8"/><circle cx="14" cy="7" r="2.5"/><circle cx="9" cy="17" r="2.5"/>',refresh:'<path d="M20 11a8 8 0 0 0-14-5L3 9m0-6v6h6m-5 4a8 8 0 0 0 14 5l3-3m0 6v-6h-6"/>',ratio:'<path d="m5 16 5-6 4 3 6-8m-5 0h5v5"/>',money:'<rect x="3" y="6" width="18" height="13" rx="2"/><path d="M4 9h16m-5 6h3"/>',bag:'<path d="M5 8h14l1 13H4zM9 9V6a3 3 0 0 1 6 0v3"/>',revenue:'<path d="M4 20h16M6 17v-5m6 5V8m6 9V4"/>',clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',download:'<path d="M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5"/>',close:'<path d="m5 5 14 14M19 5 5 19"/>'};
+<main><header><div><a class="platform-home" href="/app.html" aria-label="Панель продавца"><img src="/assets/icons/icon-light.svg?v=20261019-icon1" width="26" height="26" alt=""></a><span class="crumb">Wear Plus</span><span class="slash">/</span><b id="crumb">Обзор</b></div><button id="refresh" class="iconbtn" title="Обновить данные" aria-label="Обновить данные"></button></header><div id="offline" role="status"></div><div id="page" aria-live="polite"><h1>Рекламный автопилот</h1><p>Загружаем данные WEAR PLUS…</p></div></main>
+<dialog id="modal"><div id="dialogcontent"></div></dialog><div id="toast" role="status"></div><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script><script src="/assets/config.js"></script><script src="/assets/supabaseClient.js"></script><script>const $=id=>document.getElementById(id), pages={decisions:'Связки',agents:"Агенты",overview:"Обзор",campaigns:"Кампании",stock:"Артикулы",journal:"Журнал",rules:"Управление"};
+const paths={decisions:'<path d="M3 6h6v6H3zM15 13h6v6h-6zM9 9h4l3 4M6 12v5h9"/>',agents:'<circle cx="8" cy="8" r="3"/><path d="M2 20v-2a6 6 0 0 1 12 0v2m1-14a3 3 0 0 1 0 6m2 2a5 5 0 0 1 5 5"/>',overview:'<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>',campaigns:'<path d="M3 15V9l15-5v16ZM7 16l2 5h3l-2-4M21 9v6"/>',stock:'<path d="m3 7 9-4 9 4-9 4Zm0 0v10l9 4 9-4V7M12 11v10"/>',journal:'<path d="M6 3h13v18H6zM3 6h5M3 12h5M3 18h5m3-11h5m-5 4h5m-5 4h4"/>',rules:'<path d="M4 7h8m5 0h3M4 17h3m5 0h8"/><circle cx="14" cy="7" r="2.5"/><circle cx="9" cy="17" r="2.5"/>',refresh:'<path d="M20 11a8 8 0 0 0-14-5L3 9m0-6v6h6m-5 4a8 8 0 0 0 14 5l3-3m0 6v-6h-6"/>',ratio:'<path d="m5 16 5-6 4 3 6-8m-5 0h5v5"/>',money:'<rect x="3" y="6" width="18" height="13" rx="2"/><path d="M4 9h16m-5 6h3"/>',bag:'<path d="M5 8h14l1 13H4zM9 9V6a3 3 0 0 1 6 0v3"/>',revenue:'<path d="M4 20h16M6 17v-5m6 5V8m6 9V4"/>',clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',download:'<path d="M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5"/>',close:'<path d="m5 5 14 14M19 5 5 19"/>'};
 function icon(k){return '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+(paths[k]||'')+'</svg>'}
 function esc(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 const num=(x,n=0)=>x==null?'—':Number(x).toLocaleString('ru-RU',{maximumFractionDigits:n,minimumFractionDigits:n}), pct=x=>x==null?'—':num(x,1)+'%', rub=x=>x==null?'—':num(x)+' ₽', short=x=>x==null?'—':x>=1000000?num(x/1000000,2)+' млн ₽':rub(x);
@@ -59,7 +61,7 @@ const minus=(d,n)=>new Date(Date.parse(d+'T12:00:00Z')-n*864e5).toISOString().sl
 const status={confirmed:'Выполнено',planned:'Запланировано',blocked:'Блокировка',uncertain:'Требует сверки',info:'Проверка'};
 function pill(t,color='',dot=false){return '<span class="pill '+color+'">'+(dot?'<i class="dot"></i>':'')+esc(t)+'</span>'}
 let data=null,period=location.hash==='#campaigns-unified'?28:7,chartType='ratio',search='',filter='all',page='',toastTimer,refreshJob=null;
-const route=()=>/^#campaigns-(unified|cpc|cpm|parallel|excluded)$/.test(location.hash)?'campaigns':/^#stock-(cpc|cpm)$/.test(location.hash)?'stock':Object.hasOwn(pages,location.hash.slice(1))?location.hash.slice(1):'agents';
+const route=()=>/^#campaigns-(unified|cpc|cpm|parallel|excluded)$/.test(location.hash)?'campaigns':/^#stock-(cpc|cpm)$/.test(location.hash)?'stock':Object.hasOwn(pages,location.hash.slice(1))?location.hash.slice(1):'decisions';
 function say(t){$('toast').textContent=t;clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('toast').textContent='',3000)}
 function aggregate(rows){const sum=i=>!rows.length||rows.some(r=>r[i]==null)?null:rows.reduce((a,r)=>a+r[i],0);const [spend,orders,revenue,clicks,views]=[2,3,4,5,6].map(sum);return {spend,orders,revenue,clicks,views,ratio:revenue>0&&spend!=null?spend/revenue*100:null}}
 function interval(){let end=data.lastComplete;return {end,start:minus(end,period-1)}}
@@ -313,7 +315,7 @@ async function loadRegistry() {
   try{const response=await window.supabaseClient.rpc('wear_plus_campaign_registry');if(response.error)throw response.error;
     current.registry=response.data;
   }catch{current.registryError='Реестр WB недоступен. Нажмите «Обновить данные».'}
-  finally{current.registryLoading=false;if(data===current){if(page==='campaigns')registryTable();if(page==='overview')assessmentSummary()}}
+  finally{current.registryLoading=false;if(data===current){if(page==='campaigns')registryTable();if(page==='overview')assessmentSummary();if(page==='decisions')renderBoard()}}
 }
 function exclusionControl(id){
   return '<p class="note">Исключение уберёт кампанию из статистики за все периоды и из работы автопилота. Активная реклама и автопополнение WB продолжат действовать по настройкам кабинета.</p>'+
@@ -407,7 +409,200 @@ async function wireApi(){
  catch{if(form===$('apiForm'))$('apiState').textContent='Статус недоступен'}
 }
 
-function rules(){const r=[['Допуск в рекламу','Только товары с подтверждённым положительным остатком. При нулевом остатке расход по управляемому артикулу приостанавливается.'],['Потолок ДРР','10% от суммы рекламных заказов'],['Новые кампании','Выбранный тип CPC или CPM, старт с минимальной ставки WB в пределах заданного лимита'],['Масштабирование','Повышение ставки при достаточной статистике и ДРР в пределах цели'],['Пополнение','Вручную по 1 000 ₽ по необходимости. Действующее автопополнение сохраняется.'],['Выполнение','После подключения ключа автопилот читает статистику и управляет рекламой через WB API. Изменения сверяются с данными WB.']];return title('Управление','Правила рекламного автопилота WEAR PLUS')+apiCard()+'<div class="tools type-jump">'+typeLink('CPC','Артикулы и настройки CPC')+typeLink('CPM','Артикулы и настройки CPM')+'</div>'+'<div class="grid"><section class="box">'+section('Правила работы','Проверка каждый час')+r.map(([k,v])=>'<div class="rule"><b>'+k+'</b><span>'+v+'</span></div>').join('')+'</section><section class="box">'+section('Режим автопилота')+'<p>'+modeBadge()+'</p><p class="sub">'+(data.paused?'Автопилот собирает статистику. Изменения в WB приостановлены.':'Автопилот может менять рекламу в рамках заданных правил.')+'</p><p><button class="btn '+(data.paused?'primary':'')+'" id="changeMode">'+(data.paused?'Возобновить изменения':'Приостановить изменения')+'</button></p><p class="note">Режим проверяется перед следующей операцией. Уже отправленная операция может завершиться.</p></section></div>'}
+// The decision view reads the same authenticated snapshots as the operating console.
+let boardFilter='all', boardQuery='', boardSort='priority';
+const boardGroups={budget:'Низкий бюджет',all:'Все связки',attention:'Требуют разбора',protect:'В пределах цели',signal:'Сигнал для теста',learn:'Наблюдение',queue:'Очередь',off:'Ограничения'};
+const boardOrder=['attention','signal','queue','learn','protect','off'];
+const moneyRatio=s=>Number.isFinite(s?.spend)&&s.spend>=0&&s.revenue>0?100*s.spend/s.revenue:null;
+const modelName=r=>r.unified?'Единая':r.payment.toUpperCase();
+function boardTarget(article,model){
+  const raw=article?.target??typePolicy(model)?.target;
+  return raw!=null&&Number.isFinite(+raw)&&+raw>0?Math.min(10,+raw):null;
+}
+function summarizePair(r,article){
+  const model=r.payment.toUpperCase(),target=boardTarget(article,model);
+  const evaluation=target&&assessCampaign(r,data.registry,target);
+  const month=r.stats28,week=evaluation?.week,ratio=moneyRatio(month);
+  const within=target!=null&&Number.isFinite(month?.revenue)&&Number.isFinite(month?.orders)&&month.orders>0&&ratio!=null&&(r.unified?ratio<10&&ratio<=target:ratio<=target);
+  const validDays=Array.isArray(r.days)&&week!=null;
+  const days=validDays&&r.days.every(d=>Number.isFinite(d[4])&&d[4]>=0)?r.days.filter(d=>Number.isFinite(d[4])&&d[4]>0).length:null;
+  const recent=validDays?r.days.filter(d=>d[0]>=minus(data.registry.asOfDay,6)):[];
+  const orderDays=recent.filter(d=>d[2]>0).length;
+  const peak=recent.reduce((best,d)=>!best||d[3]>best[3]?d:best,null);
+  const stable=peak&&week.revenue>peak[3]&&(week.spend-peak[1])*100/(week.revenue-peak[3])<=target;
+  const scale=stable&&model==='CPC'&&week?.orders>=3&&orderDays>=2&&moneyRatio(week)!=null&&moneyRatio(week)<=0.7*target;
+  return {r,article,target,week,month,ratio,within,days,scale,orderDays};
+}
+function boardRows(){
+  const groups=new Map(), excluded=new Set(data.excludedCampaigns.map(x=>String(x.id)));
+  function group(sku){
+    const key=String(sku);
+    if(!groups.has(key))groups.set(key,{sku:key,articles:{},pairs:[],tasks:[],observations:new Map()});
+    return groups.get(key);
+  }
+  for(const a of data.articles)group(a.sku).articles[a.model]=a;
+  for(const r of data.registry.rows){
+    if(excluded.has(String(r.id)))continue;
+    for(const sku of new Set(r.skus||[])){
+      const g=group(sku);g.pairs.push(summarizePair(r,g.articles[r.payment.toUpperCase()]));
+    }
+  }
+  const queue=queueSnapshot(agentEvents(),'launch');
+  for(const t of queue?.rows||[])if(t.sku&&!excluded.has(String(t.campaign)))group(t.sku).tasks.push(t);
+  for(const g of groups.values()){
+    g.active=g.pairs.filter(p=>Number(p.r.status)===9);
+    g.name=g.articles.CPC?.name||g.articles.CPM?.name||g.pairs[0]?.r.name||g.sku;
+    g.queueAt=queue?.time;
+    for(const e of data.journal){
+      if(eventRole(e)!=='monitor'||e.action!=='Наблюдение активной кампании'||String(e.sku)!==g.sku||g.observations.has(String(e.campaign)))continue;
+      const v=journalValue(e.after);
+      if(v&&typeof v==='object')g.observations.set(String(e.campaign),{v,time:e.time,reason:e.reason});
+    }
+    g.decision=boardDecision(g);
+  }
+  return [...groups.values()];
+}
+function boardDecision(g){
+  const verdict=(key,label,next)=>({key,label,next});
+  const a=g.articles.CPC,p=g.active[0],skuPolicy=p?.article;
+  if(data.paused)return verdict('off','Общая пауза','Наблюдение до возобновления управления. Активная реклама может продолжать расход.');
+  if(g.active.length>1)return verdict('attention','Пересечение кампаний','Мониторингу сверить защиту, заказы и темп за 28 дней по всем форматам.');
+  if(!p){
+    
+    if(!a?.enrolled&&!g.articles.CPM?.enrolled)return verdict('off','Нет допуска','Проверить индивидуальное разрешение по нужной модели.');
+    const stock=a?.enrolled?a:g.articles.CPM;
+    if(!stock?.in_stock||!(stock.qty>0))return verdict('off','Проверить наличие','Для запуска требуется доступный к заказу остаток ФБО + ФБС.');
+    if(g.tasks.length)return verdict('queue','Задача очереди',g.tasks.map(t=>t.task).join(' · '));
+    if(g.pairs.some(p=>p.within&&Number(p.r.status)===11))return verdict('queue','Сверить исторического лидера','Есть эффективная кампания на паузе. Сначала выяснить причину паузы, разрешение и актуальный выбор формата.');
+    return verdict('queue','Сверка до запуска','Проверить полный реестр, включая исключённые ID, последнюю паузу, действующие разрешения и бюджет.');
+  }
+  if(p.r.ownerWatch)return verdict('off','Наблюдение владельца','Сохранить ручной режим. Уточнить выбор владельца при расхождении.');
+  if(!skuPolicy?.enrolled)return verdict('off','Только наблюдение','По этой модели отсутствует подтверждённый допуск к управлению.');
+  if(skuPolicy.qty!=null&&Number(skuPolicy.qty)===0)return verdict('attention','Нулевой остаток','Мониторингу перепроверить остатки всех SKU и возможность безопасной остановки.');
+  if(!skuPolicy.in_stock||!(skuPolicy.qty>0))return verdict('off','Уточнить остаток','Сверить доступный остаток ФБО и ФБС, затем пересчитать решение.');
+  if(p.r.skus.length!==1)return verdict('attention','Несколько SKU в кампании','Общие показатели относятся ко всей кампании. Нужна раздельная сверка по товарам.');
+  const obs=g.observations.get(String(p.r.id)), snapshot=obs?.v;
+  if(obs&&/выбор.{0,18}(карла|владельца)|по решению (карла|владельца)|под наблюдением владельца/i.test(obs.reason||''))return verdict('off','Ручное решение',obs.reason);
+  if(snapshot?.budget!=null&&Number(snapshot.budget)===0)return verdict('attention','Бюджет в срезе исчерпан','Мониторингу сверить свежий бюджет, источник и нативное автопополнение в WB.');
+  if(p.within)return verdict('protect','Сохранить эффективную кампанию',p.scale?'Есть сигнал роста за 7 дней. Для теста защищённой ставки требуется адресное разрешение.':'Есть заказы за 28 дней и соблюдена цель. Сверить нативное автопополнение.');
+  if(!p.week||p.target==null)return verdict('learn','Недостаточно данных','Дождаться сверенных дневных итогов WB и индивидуальной цели.');
+  if((p.ratio==null||!p.within)&&snapshot?.today_orders>0&&snapshot?.today_drr!=null&&+snapshot.today_drr<=p.target&&snapshot.today===new Date().toLocaleDateString('sv-SE',{timeZone:'Europe/Moscow'}))return verdict('learn','Дождаться закрытия дня','В незавершённом дне уже есть заказы в пределах цели. Дождаться атрибуции.');
+  if(p.r.started&&new Date(p.r.started).toLocaleDateString('sv-SE',{timeZone:'Europe/Moscow'})>minus(data.registry.asOfDay,2))return verdict('learn','Обучение на старте','Дождаться двух полных дней работы на одной ставке. Бюджет и остаток проверяются с запуска.');
+  if(p.scale&&(skuPolicy.goal??typePolicy('CPC')?.goal)==='orders')return verdict('signal','Проверить тест +10%','Проверить устойчивость результата, срок работы, одну зону, защиту, запас размеров и разрешённый риск.');
+  const closed=data.registry.asOfDay, prev=minus(closed,1);
+  const traffic=(data.daily||[]).filter(d=>String(d[1])===String(p.r.id)&&(d[0]===prev||d[0]===closed));
+  if(p.r.payment.toUpperCase()==='CPC'&&(skuPolicy.goal??typePolicy('CPC')?.goal)==='orders'&&traffic.length===2&&new Set(traffic.map(d=>d[0])).size===2&&traffic.every(d=>[d[5],d[6]].every(n=>Number.isFinite(n)&&n>=0))&&traffic[0][5]+traffic[1][5]<5&&traffic[0][6]+traffic[1][6]<100)
+    return verdict('signal','Проверить дефицит трафика','До теста +15% подтвердить два полных дня на одной ставке, спрос, отсутствие ограничений бюджета, запас и разрешение.');
+  if(p.ratio!=null&&p.target!=null&&(p.ratio>p.target||(p.r.unified&&p.ratio>=10)))return verdict('attention','ДРР выше цели','Сверить ручной выбор, последний рабочий период и зрелость атрибуции до коррекции.');
+  if(p.week.orders===0&&p.week.spend>0)return verdict('learn','Расход без заказов','Сверить зрелость атрибуции и лимит потерь. При исчерпании разрешённого резерва завершить тест.');
+  return verdict('learn','Наблюдать результат','Сопоставить трафик, конверсию и расход за полные дни при неизменной ставке.');
+}
+function hasLowBudget(g){return g.active.some(p=>{const b=g.observations.get(String(p.r.id))?.v?.budget;return b!=null&&Number.isFinite(+b)&&+b<1000})}
+function boardPill(key,label){return pill(label,({protect:'ok',attention:'bad',signal:'blue',queue:'blue'})[key]||'')}
+function boardOptions(labels,current){return Object.entries(labels).map(([k,v])=>'<option value="'+esc(k)+'" '+(k===current?'selected':'')+'>'+esc(v)+'</option>').join('')}
+function boardPage(){
+  return title('Рекламный автопилот','WEAR PLUS · Решения по артикулам',modeBadge()+'<a class="btn" href="#rules">Регламент и управление</a>')+'<div id="decisionBoard" aria-live="polite"></div>';
+}
+function renderBoard(){
+  const host=$('decisionBoard');
+  if(!host)return;
+  if(!data.registry||!Array.isArray(data.excludedCampaigns)||!Array.isArray(data.articles)){
+    host.innerHTML='<section class="box"><h2>Связки и решения</h2><p class="empty">'+esc(data.registryError||(!data.registry?'Загружаем реестр WB…':'Для оценки нужны список исключений и настройки артикулов.'))+'</p></section>';return;
+  }
+  const rows=boardRows(),reg=data.registry, eligible=rows.filter(g=>g.articles.CPC?.enrolled&&g.articles.CPC.in_stock&&g.articles.CPC.qty>0);
+  const covered=eligible.filter(g=>g.active.some(p=>p.r.payment.toUpperCase()==='CPC')).length;
+  const sums=boardTotals(rowsForBoardPeriod()),bad=rows.filter(g=>g.decision.key==='attention').length;
+  const cycle=agentEvents().find(e=>eventRole(e)==='monitor'&&e.action==='Итог цикла'&&e.result==='info');
+  const old=!cycle||Date.now()-Date.parse(cycle.time)>=7200000;
+  host.innerHTML='<div class="metrics">'+metric('Рекламные заказы',num(sums.orders),'За 28 закрытых дней · по доступным данным','bag',true)+metric('Расход',rub(sums.spend),'ДРР '+pct(sums.ratio)+' · по оценённым кампаниям','money')+metric('Покрытие CPC',covered+' / '+eligible.length,'Статус 9 среди допущенных в наличии¹','campaigns')+metric('Требуют разбора',num(bad),'Артикулы с сигналом для мониторинга','clock')+'</div>'+
+    '<div class="board-meta">Статистика по '+date(reg.asOfDay)+' · Москва. Данные за 28 дней у '+sums.known+' из '+sums.total+' кампаний реестра. ¹ Исключённые ID вне расчёта. Остатки на '+stamp(data.stockAt)+'.</div>'+
+    '<div class="board-health"><div><b>Мониторинг</b><span>'+esc(cycle?'Последний итог '+stamp(cycle.time)+' · Тбилиси':'В доступном журнале нет итога цикла')+(old?' · требуется сверка свежести':'')+'</span></div><a href="#agents">Агенты →</a></div>'+
+    '<section class="box">'+section('Связки и решения','Один артикул в строке. Откройте сравнение форматов, ставку, бюджет и основание решения.')+
+    '<div class="board-controls"><input id="boardSearch" class="search" type="search" placeholder="Название, артикул или ID кампании" aria-label="Поиск связки" value="'+esc(boardQuery)+'"><select id="boardFilter" aria-label="Решение">'+boardOptions(boardGroups,boardFilter)+'</select><select id="boardSort" aria-label="Сортировка">'+boardOptions({priority:'По приоритету',orders:'По заказам активной кампании',ratio:'По ДРР активной кампании'},boardSort)+'</select></div><div id="boardList"></div></section>'+
+    '<div class="board-health"><div><b>Эксперименты со ставкой · предварительная оценка</b><span>Результат теста требует подтверждённых ставок до и после, лимита расхода и сравнения с контрольным товаром.</span></div><a href="#rules">Условия пилота →</a></div>';
+  const fillBoard=()=>{
+    const q=boardQuery.trim().toLowerCase();
+    const view=rows.filter(g=>(boardFilter==='all'||g.decision.key===boardFilter||boardFilter==='budget'&&hasLowBudget(g))&&[g.sku,g.name,...g.pairs.map(p=>p.r.id)].join(' ').toLowerCase().includes(q));
+    const value=(g,k)=>{const p=g.active.length===1?g.active[0]:null;return k==='orders'?p?.month?.orders:p?.ratio};
+    view.sort((a,b)=>{
+      if(boardSort!=='priority'){const x=value(a,boardSort),y=value(b,boardSort);
+        if(x==null&&y!=null)return 1;if(y==null&&x!=null)return -1;
+        if(x!=null&&y!=null&&x!==y)return boardSort==='orders'?y-x:x-y;
+      }
+      return boardOrder.indexOf(a.decision.key)-boardOrder.indexOf(b.decision.key)||a.name.localeCompare(b.name,'ru');
+    });
+    $('boardList').innerHTML='<p class="board-meta">'+num(view.length)+' из '+num(rows.length)+' артикулов</p>'+(view.length?table(['Артикул','Активный формат','Заказы · 28 дн.','ДРР · 28 дн.','Решение'],view.map(g=>{
+      const p=g.active.length===1?g.active[0]:null;
+      return '<tr><td class="wrap"><button data-board-sku="'+esc(g.sku)+'">'+esc(g.name)+'</button><small>WB '+esc(g.sku)+'</small></td><td>'+esc(g.active.map(p=>modelName(p.r)).join(' + ')||'Нет в реестре')+'</td><td>'+num(p?.month?.orders)+'</td><td>'+pct(p?.ratio)+'</td><td class="wrap">'+boardPill(g.decision.key,g.decision.label)+(hasLowBudget(g)?'<small>Бюджет ниже 1 000 ₽ в срезе</small>':'')+'</td></tr>';
+    })):'<p class="empty">Связок по этим условиям нет.</p>');
+  };
+  $('boardSearch').oninput=e=>{boardQuery=e.target.value;fillBoard()};
+  $('boardFilter').onchange=e=>{boardFilter=e.target.value;fillBoard()};
+  $('boardSort').onchange=e=>{boardSort=e.target.value;fillBoard()};
+  host.onclick=e=>{const key=e.target.closest('[data-board-sku]')?.dataset.boardSku;if(key)pairDialog(rows.find(g=>g.sku===key))};fillBoard();
+}
+function rowsForBoardPeriod(){
+  const excluded=new Set(data.excludedCampaigns.map(x=>String(x.id)));
+  const rows=data.registry.rows.filter(r=>!excluded.has(String(r.id)));
+  return rows;
+}
+function boardTotals(rows){
+  const known=rows.filter(r=>['spend','orders','revenue'].every(k=>Number.isFinite(r.stats28?.[k])&&r.stats28[k]>=0));
+  const sum=k=>known.length?known.reduce((x,r)=>x+r.stats28[k],0):null;
+  const total={spend:sum('spend'),orders:sum('orders'),revenue:sum('revenue'),known:known.length,total:rows.length};return {...total,ratio:moneyRatio(total)};
+}
+function comparisonSummary(g){
+  const choices=g.pairs.filter(p=>[4,9,11].includes(Number(p.r.status)));
+  if(choices.length<2)return 'Для сравнения нужны две доступные кампании одного артикула.';
+  if(choices.some(p=>p.r.skus.length!==1||p.days==null||!p.month||p.target==null))return 'Сравнение ограничено. Нужна полная раздельная статистика по одному SKU для каждой альтернативы.';
+  const valid=choices.filter(p=>p.within&&p.days>0&&p.month.orders>=2);
+  if(!valid.length)return 'В доступном окне нет кандидата с повторными заказами в пределах цели.';
+  const leaders=valid.filter(p=>choices.every(q=>q===p||(
+    q.days>0&&q.ratio!=null&&p.ratio<=q.ratio&&p.month.orders>q.month.orders&&p.month.orders/p.days>=q.month.orders/q.days)));
+  if(leaders.length===1){
+    const p=leaders[0];return 'Лидер по данным 28 дней — '+modelName(p.r)+' '+p.r.id+'. Больше заказов, ДРР не выше альтернатив, темп на день показов не ниже. Перед выбором проверить последний рабочий период, защиту и решение владельца.';
+  }
+  return 'Однозначного перевеса по объёму, темпу и ДРР нет. При действующем эффективном формате регламент сохраняет текущий выбор.';
+}
+function pairDialog(g){
+  const field=(k,v)=>'<div class="kv"><span>'+esc(k)+'</span><b>'+esc(v)+'</b></div>';
+  const pairs=[...g.pairs].sort((a,b)=>Number(b.r.status===9)-Number(a.r.status===9)||(b.month?.orders??-1)-(a.month?.orders??-1));
+  const cards=pairs.map(p=>{
+    const r=p.r,o=g.observations.get(String(r.id)),v=o?.v,model=r.payment.toUpperCase(),policy=typePolicy(model);
+    const bid=Array.isArray(v?.bids)?v.bids.filter(b=>Number.isFinite(b.value)).map(b=>({combined:'Общая',search:'Поиск',recommendations:'Рекомендации',recommendation:'Рекомендации'}[b.type]||b.type)+' '+num(b.value/100,2)+' ₽').join(', '):'';
+    const line=(s)=>[num(s?.orders)+' заказов',rub(s?.spend),pct(moneyRatio(s))].join(' · ');
+    return '<article class="board-pair"><h3>'+esc(modelName(r))+' · '+esc(r.id)+'</h3><p>'+pill(registryStatus[r.status]||r.status,Number(r.status)===9?'ok':'')+' <small>WB '+stamp(r.checked)+'</small></p>'+
+      field('Цель ДРР',p.target==null?'—':(r.unified&&p.target===10?'строго ниже ':'до ')+pct(p.target))+field('Цель управления',goalLabels[p.article?.goal??policy?.goal]||'—')+
+      field('7 дней · заказы / расход / ДРР',line(p.week))+field('28 дней · заказы / расход / ДРР',line(p.month))+field('Дни с показами / заказы за такой день',num(p.days)+' / '+(p.days>0&&p.month?.orders!=null?num(p.month.orders/p.days,2):'—'))+
+      field('Ставка · '+(model==='CPC'?'за клик':'за 1 000 показов'),bid||'Нет сверки')+field('Лимит ставки',p.article?.max_bid!=null?rub(p.article.max_bid):policy?(policy.max_bid!=null?rub(policy.max_bid):'Дополнительный лимит не задан'):'—')+
+      field('Бюджет по последней сверке',rub(v?.budget))+
+      (v?.today?field('За '+date(v.today)+' · предварительно',num(v.today_orders)+' заказов · '+rub(v.today_spend)+' · ДРР '+pct(v.today_drr)):'')+
+      (o?.reason?'<p class="note"><b>Последний вывод мониторинга.</b> '+esc(o.reason)+'</p>':'')+(o?'<small>Наблюдение '+stamp(o.time)+' · Тбилиси</small>':'')+(v?.budget!=null&&v.budget<1000?'<p class="note">Остаток ниже 1 000 ₽. Причину и суточный счётчик нативного пополнения нужно подтвердить в WB.</p>':'')+
+      (r.skus.length>1?'<p class="note">Статистика всей кампании по '+r.skus.length+' артикулам.</p>':'')+'</article>';
+  }).join('');
+  const a=g.articles.CPC||g.articles.CPM,last=data.journal.find(e=>String(e.sku)===g.sku&&e.result==='confirmed'&&(!e.campaign||g.pairs.some(p=>String(p.r.id)===String(e.campaign))));
+  dialog(esc(g.name),'<div class="board-decision">'+boardPill(g.decision.key,g.decision.label)+'<p>'+esc(g.decision.next)+'</p></div>'+
+    field('Артикул WB',g.sku)+field('Доступный остаток · ФБО + ФБС',num(a?.qty)+' шт. · '+stamp(data.stockAt))+field('Допустимый расход на тест','Нужны подтверждённый резерв и лимит потерь')+field('Ответственный',g.active.length?'Мониторинг':'Очередь запуска')+
+    (last?field('Последнее подтверждённое действие',last.action+' · '+stamp(last.time)):'')+
+    (g.tasks.length?field('Очередь на '+stamp(g.queueAt),g.tasks.map(t=>t.task).join(' · ')):'')+
+    '<h3>Сравнение кампаний</h3><p>'+esc(comparisonSummary(g))+'</p>'+ (cards||'<p class="empty">Кампаний в доступном реестре нет.</p>')+'<p class="note">Для подтверждения прироста нужны контрольный товар, зрелая атрибуция и сопоставимые дни работы. Размерный ряд, прибыль, резерв теста и факт автопополнения требуют отдельной сверки.</p>');
+}
+
+function regulation(){
+  const parts=[
+    ['Допуск и защита',['Перед каждой записью оба агента перечитывают общий режим, исключения, допуск каждой связки, ФБО + ФБС, защиту и незавершённые операции. Ручное решение имеет приоритет. При неизвестном остатке запуск, пополнение и повышение откладываются. При подтверждённом нуле управляемое размещение передают на безопасную остановку.','Защита действует при заказах и суммарном ДРР за 28 закрытых дней в пределах индивидуальной цели до 10%. Для единой верхняя граница строго ниже 10%. После длительной паузы проверяют последний рабочий период. Исключённый активный ID занимает SKU при проверке дублей.']],
+    ['Очередь и выбор формата',['Сначала готовая кампания с бюджетом, затем подходящий черновик или пауза, затем создание. Внутри группы учитывают спрос и доступный запас. На SKU работает один формат. При конфликте мониторинг сверяет защиту, число заказов, дни с показами, заказы в день и суммарный ДРР. При встречных преимуществах сохраняют действующего эффективного лидера.','Перед стартом сверяют причину паузы, минимальную ставку WB, лимит и деньги. Передача мониторингу происходит после независимого статуса 9 с подтверждёнными SKU, ставкой и бюджетом. Общую кампанию меняют только после проверки всех товаров.']],
+    ['Ставка CPC',['Отсчёт начинается после подтверждения ставки и статуса 9. Два полных сопоставимых дня по Москве, без дня запуска. При цели «заказы», менее 100 показов и 5 кликов суммарно, подтверждённом спросе и достаточном бюджете рассматривают один тест +15%. Через два полных дня проверяют рост и показов, и кликов. Без роста кликов возвращаются к базе и разбирают CTR.','Для теста +10% нужны ≥3 заказа в ≥2 даты за 7 закрытых дней и ДРР ≤70% индивидуальной цели. Проверяют устойчивость без крупнейшего заказа или самого доходного дня. В диапазоне от 70% цели до самой цели ставку удерживают. При цели «эффективность» рост ради охвата закрыт.','Зрелое устойчивое превышение цели у незащищённой CPC допускает оценку снижения на 10% и сверку через 3–7 дней. На минимуме оценивают паузу. Клики без заказов требуют контроля потерь, зрелости данных и проверки карточки.']],
+    ['Экономика и наличие',['Допустимая реклама на заказ ограничена меньшей из двух сумм — средний рекламный чек × целевой ДРР и ожидаемый вклад после переменных расходов за вычетом сохраняемой прибыли. Для CPC учитывают консервативную конверсию клика в заказ, лимит ставки, минимум и шаг WB.','Сверяют ходовые размеры и запас на весь тест плюс минимум три дня наблюдения. Один тест на SKU в одной измеримой зоне. До начала фиксируют базу, цену, спрос, контрольный товар, разрешение и выход. Защищённой кампании нужен отдельный допуск на эксперимент.']],
+    ['CPM и единая',['Для ручной CPM проверяют воронку показ → клик → заказ по каждой измеримой зоне. Ориентир за 1 000 показов равен 1 000 × CTR × конверсия клика × допустимый расход на заказ. У единой общая ставка. При недостатке детализации решение по отдельной зоне откладывают.']],
+    ['Бюджет и риск остановки',['Первичное финансирование ведёт очередь по действующему разовому разрешению. Перед переводом сверяют источник, потребность, срок, предыдущую операцию и движение WB. Принятый или неопределённый платёж резервирует лимит до сверки.','У действующих эффективных кампаний мониторинг проверяет встроенное автопополнение WB при остатке строго ниже 1 000 ₽, по 1 000 ₽ максимум дважды в сутки. Для причины остановки проверяют настройку, источник и число срабатываний. Если этих данных нет, причина остаётся неизвестной.','Прогноз времени до исчерпания рассчитывают по расходу за сопоставимые активные часы. Сигнал риска — менее двух циклов до исчерпания. Низкий остаток сам по себе даёт основание перепроверить бюджет.']],
+    ['Исполнение и восстановление',['Команда идёт через общий шлюз с одним ключом бизнес-операции и блокировкой затронутых SKU. Принятый запрос ожидает независимой сверки статуса, ставки или движения денег. При отсрочке учитывают retry_at. План, приём WB и подтверждение хранят раздельно.','После двух пропущенных циклов новые тесты откладывают. При восстановлении вначале сверяют платежи с неизвестным исходом, просроченные тесты и ручные изменения. Глобальная пауза запрещает новые команды. Ранее отправленные операции, активные показы и нативное финансирование могут продолжаться.']],
+    ['Эксперимент и критерий победы',['Этапы пилота — воспроизведение 28 дней, 48 часов теневых рекомендаций, затем до пяти явно разрешённых CPC минимум на семь закрытых дней. Предлагаемые 2 500 ₽ общего риска требуют отдельного утверждения. Перед шагом из резерва вычитают фактический расход и ожидаемые траты до проверки и остановки.','Сопоставляют темп рекламных и всех заказов с контрольным SKU, цену, остаток и акции. Предельный ДРР — прирост расхода / положительный прирост суммы заказов × 100%. Ставку сохраняют при росте заказов, соблюдении общего и предельного ДРР и сохранении экономики.','Контроль после 3, 7 и 14 полных дней учитывает позднюю атрибуцию. При неопределённости тест завершают на согласованной базе. Более поздняя ручная ставка или отзыв разрешения требуют решения владельца перед откатом.']]
+  ];
+  return '<section class="box board-rules">'+section('Регламент 1.1','Условия решения, ответственный и порядок проверки')+parts.map(([h,ps])=>'<details><summary>'+esc(h)+'</summary>'+ps.map(p=>'<p>'+esc(p)+'</p>').join('')+'</details>').join('')+'</section>';
+}
+
+function rules(){return title('Управление','Регламент 1.1 · WEAR PLUS')+'<div class="tools type-jump">'+typeLink('CPC','Настройки CPC')+typeLink('CPM','Настройки CPM')+'</div>'+regulation()+'<div class="grid">'+apiCard()+'<section class="box">'+section('Режим автопилота')+'<p>'+modeBadge()+'</p><p class="sub">'+(data.paused?'Автопилот собирает статистику. Изменения в WB приостановлены.':'Автопилот может менять рекламу в рамках заданных правил.')+'</p><p><button class="btn '+(data.paused?'primary':'')+'" id="changeMode">'+(data.paused?'Возобновить изменения':'Приостановить изменения')+'</button></p><p class="note">При общей паузе активные кампании и нативное автопополнение WB могут продолжать расход. Уже отправленная операция может завершиться.</p></section></div>'}
 // Hourly WEAR PLUS schedule, anchored to the scheduler's DTSTART.
 const pilotScheduleStart = Date.parse('2026-12-08T11:14:18Z');
 function pilotSlot(now) {
@@ -608,7 +803,7 @@ document.addEventListener('click',e=>{
   document.querySelector('[data-'+(b.dataset.queueRole?'queue-role':b.dataset.activityRole?'activity-role':'agent-more')+'="'+Object.values(b.dataset)[0]+'"]')?.focus({preventScroll:true});
 });
 
-function render(){if(!data)return;readTypeHash();let next=route();if(next!==page){search='';filter='all';page=next}document.title=pages[page]+' · Wear Plus · Панель продавца';$('crumb').textContent=pages[page];$('nav').innerHTML=Object.entries(pages).map(([k,v])=>'<a href="#'+k+'" title="'+v+'" '+(k===page?'class="on" aria-current="page"':'')+'>'+icon(k)+'<span>'+v+'</span></a>').join('');$('page').innerHTML=page==='agents'?agentsPage():page==='overview'?overview():page==='rules'?rules():page==='stock'?typeWorkspace():listPage();showPilotSchedule();drawChart();fill();if(page==='overview'){assessmentSummary();void loadRegistry()}if($('range'))$('range').onchange=e=>{period=Number(e.target.value);render()};if($('query'))$('query').oninput=e=>{search=e.target.value;fill()};if($('filter'))$('filter').onchange=e=>{filter=e.target.value;fill()};if($('export'))$('export').onclick=download;if($('changeMode'))$('changeMode').onclick=modeDialog;if(page==='rules')void wireApi()}
+function render(){if(!data)return;readTypeHash();let next=route();if(next!==page){search='';filter='all';page=next}document.title=pages[page]+' · Wear Plus · Панель продавца';$('crumb').textContent=pages[page];$('nav').innerHTML=Object.entries(pages).map(([k,v])=>'<a href="#'+k+'" title="'+v+'" '+(k===page?'class="on" aria-current="page"':'')+'>'+icon(k)+'<span>'+v+'</span></a>').join('');$('page').innerHTML=page==='decisions'?boardPage():page==='agents'?agentsPage():page==='overview'?overview():page==='rules'?rules():page==='stock'?typeWorkspace():listPage();showPilotSchedule();drawChart();fill();if(page==='decisions'){renderBoard();void loadRegistry()}if(page==='overview'){assessmentSummary();void loadRegistry()}if($('range'))$('range').onchange=e=>{period=Number(e.target.value);render()};if($('query'))$('query').oninput=e=>{search=e.target.value;fill()};if($('filter'))$('filter').onchange=e=>{filter=e.target.value;fill()};if($('export'))$('export').onclick=download;if($('changeMode'))$('changeMode').onclick=modeDialog;if(page==='rules')void wireApi()}
 function dialog(head,body){$('dialogcontent').innerHTML='<div class="sectionhead"><h2>'+head+'</h2><button class="iconbtn" id="x" aria-label="Закрыть">'+icon('close')+'</button></div>'+body;$('modal').showModal();$('x').onclick=()=>$('modal').close()}
 function modeDialog(){const paused=!data.paused;dialog(paused?'Приостановить изменения?':'Возобновить изменения?','<p>'+(paused?'Автопилот продолжит проверки и будет вести журнал.':'Автопилот сможет снова менять ставки и запускать кампании по правилам WEAR PLUS.')+'</p><form id="modeForm"><label>Причина для журнала<textarea maxlength="500" required id="reason" rows="3"></textarea></label><div class="dialogfoot"><button type="button" class="btn" id="cancel">Отмена</button><button class="btn primary" id="apply">Подтвердить</button></div><p role="alert" id="formError"></p></form>');$('cancel').onclick=()=>$('modal').close();$('modeForm').onsubmit=async e=>{e.preventDefault();$('apply').disabled=true;try{await call('/api/mode',{paused,reason:$('reason').value});$('modal').close();await refresh();say('Режим сохранён в журнале')}catch(err){$('formError').textContent=err.message}finally{if($('apply'))$('apply').disabled=false}}}
 function detail(id){const c=campaigns().find(c=>c.id===id);if(!c)return;const a=c.stats;dialog(esc(c.name),'<p>ID '+id+' · '+periodLabel()+'</p>'+[['Статус по реестру',c.model?'Активна · '+c.model:'Вне активного списка'],['Артикулы WB',c.skus.join(', ')||'—'],['Расход',rub(a.spend)],['Рекламные заказы',num(a.orders)],['Сумма заказов',rub(a.revenue)],['ДРР',pct(a.ratio)],['Клики / показы',num(a.clicks)+' / '+num(a.views)]].map(([k,v])=>'<div class="kv"><span>'+k+'</span><b>'+esc(v)+'</b></div>').join('')+'<p>'+rating(a,c.model)+'</p><a class="btn" href="https://cmp.wildberries.ru/campaigns/edit/'+id+'" target="_blank" rel="noopener">Открыть кампанию в WB</a>'+exclusionControl(id))}
