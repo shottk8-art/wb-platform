@@ -15,10 +15,11 @@
 .assess-head,.assess-foot,.assess-value{display:flex;align-items:center;justify-content:space-between;gap:12px}
 .assess-head{flex-wrap:wrap;margin-bottom:16px}
 .assess-head select{max-width:100%}
-.assess-cards{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.assess-cards{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px}
 .assess-card{--accent:#13755c;--tint:#f0f8f5;display:grid;align-content:space-between;gap:10px;min-width:0;padding:14px;text-align:left;background:var(--tint);border:1px solid transparent;border-radius:10px;color:var(--ink)}
 .assess-card[data-verdict="warning"]{--accent:#98600c;--tint:#fff7e9}
 .assess-card[data-verdict="review"]{--accent:#ad4634;--tint:#fff2ee}
+.assess-card[data-verdict="learning"]{--accent:#315da3;--tint:#eff4fc}
 .assess-card[data-verdict="missing"]{--accent:#617087;--tint:#f2f4f8}
 .assess-card:hover,.assess-card[aria-expanded="true"]{border-color:var(--accent)}
 .assess-card:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
@@ -72,11 +73,11 @@ function metric(label,value,detail,ic,lead=false){return '<article class="metric
 function section(h,s,btn=''){return '<div class="sectionhead"><div><h2>'+h+'</h2>'+(s?'<div class="sub">'+s+'</div>':'')+'</div>'+btn+'</div>'}
 function campaigns(){const map=new Map();for(const c of data.active){if(!map.has(c.id))map.set(c.id,{...c,skus:[],names:[]});let x=map.get(c.id);x.skus.push(c.sku);x.names.push(c.name)}for(const r of rowsFor()){if(!map.has(r[1]))map.set(r[1],{id:r[1],model:'',name:'Кампания '+r[1],skus:[],names:[]})}return [...map.values()].map(c=>({...c,stats:aggregate(rowsFor(c.id))})).sort((a,b)=>(b.stats.spend??-1)-(a.stats.spend??-1))}
 function rating(a,model){if(a.ratio!=null)return a.ratio>limitFor(model)?pill('Выше цели','bad'):pill('В пределах цели','ok');return a.spend>0&&a.revenue===0?pill('Без заказов','bad'):pill('Нет ДРР')}
-function overview(){const a=aggregate(rowsFor()),cov=coverage(overviewType),items=campaigns().filter(c=>c.stats.ratio>limitFor(c.model)||(c.stats.spend>0&&c.stats.revenue===0)).slice(0,4);return title('Обзор рекламы','Wildberries · '+periodLabel()+' · рекламные заказы',modeBadge()+rangeSelector())+
+function overview(){const a=aggregate(rowsFor()),cov=coverage(overviewType);return title('Обзор рекламы','Wildberries · '+periodLabel()+' · рекламные заказы',modeBadge()+rangeSelector())+
  '<div class="metrics">'+metric('ДРР по рекламе',pct(a.ratio),a.ratio==null?'Нет суммы для расчёта':(a.ratio<=10?'Ниже потолка на ':'Выше потолка на ')+num(Math.abs(10-a.ratio),1)+' п. п.','ratio',true)+metric('Расходы',rub(a.spend),'Расход по статистике WB','money')+metric('Рекламные заказы',num(a.orders),'За выбранный период','bag')+metric('Сумма заказов',short(a.revenue),'Атрибутировано рекламе','revenue')+'</div>'+
  '<section class="box" id="assessmentSummary" aria-live="polite"></section>'+
  '<div class="grid"><section class="box">'+section('Динамика рекламы',periodLabel(),'<div class="seg">'+[['ratio','ДРР'],['spend','Расход'],['orders','Заказы']].map(([k,l])=>'<button data-chart="'+k+'" class="'+(k===chartType?'sel':'')+'">'+l+'</button>').join('')+'</div>')+'<div id="chart"></div></section><section class="box">'+section('Покрытие рекламы','Товары с остатком',typeTabs(overviewType))+'<div class="covchart"><div class="ring" style="--ratio:'+cov.ratio+'%"><div><b>'+pct(cov.ratio)+'</b><small>с рекламой '+overviewType+'</small></div></div></div><div class="kv"><span><i class="sw"></i>С активной '+overviewType+'</span><b>'+cov.yes+'</b></div><div class="kv"><span><i class="sw grey"></i>Без активной '+overviewType+'</span><b>'+cov.no+'</b></div><a class="subtle" href="#stock-'+overviewType.toLowerCase()+'">Артикулы и настройки '+overviewType+'</a></section></div>'+
- '<div class="grid"><section class="box">'+section('Требуют внимания','По расходу за период','<a class="subtle" href="#campaigns">Все кампании</a>')+'<div class="list">'+(items.map(c=>'<div class="listrow"><div><button class="subtle" data-camp="'+c.id+'">'+esc(c.name)+'</button><small>Расход '+rub(c.stats.spend)+'</small></div>'+pill(c.stats.ratio==null?'Без заказов':pct(c.stats.ratio),'bad')+'</div>').join('')||'<div class="empty">Кампаний с превышением в этом срезе нет.</div>')+'</div></section><section class="box">'+section('Последние события','','<a class="subtle" href="#journal">Журнал</a>')+'<div class="list">'+data.journal.slice(0,3).map(e=>'<div class="listrow"><div class="left"><i class="eventicon">'+icon('clock')+'</i><div><b>'+esc(e.action)+'</b><small>'+stamp(e.time)+' · '+esc(status[e.result])+'</small></div></div></div>').join('')+'</div></section></div><div class="note">ДРР = расход / сумма рекламных заказов. Данные за полные дни по доступной статистике кампаний. Статистика загружена '+stamp(data.statsAt)+' · Тбилиси.'+(data.unknownCampaigns?' Есть кампании без полной дневной статистики.':'')+'</div>'}
+ '<section class="box">'+section('Последние события','','<a class="subtle" href="#journal">Журнал</a>')+'<div class="list">'+data.journal.slice(0,3).map(e=>'<div class="listrow"><div class="left"><i class="eventicon">'+icon('clock')+'</i><div><b>'+esc(e.action)+'</b><small>'+stamp(e.time)+' · '+esc(status[e.result])+'</small></div></div></div>').join('')+'</div></section><div class="note">ДРР = расход / сумма рекламных заказов. Данные за полные дни по доступной статистике кампаний. Статистика загружена '+stamp(data.statsAt)+' · Тбилиси.'+(data.unknownCampaigns?' Есть кампании без полной дневной статистики.':'')+'</div>'}
 function drawChart(){let host=$('chart');if(!host)return;const {end}=interval(),rs=rowsFor(),xs=Array.from({length:period},(_,i)=>minus(end,period-1-i)),vals=xs.map(x=>aggregate(rs.filter(r=>r[0]===x))[chartType]);const format=chartType==='ratio'?pct:chartType==='spend'?rub:num, name={ratio:'Доля рекламных расходов',spend:'Расходы',orders:'Рекламные заказы'}[chartType];host.innerHTML='<div class="legend"><span class="key"><i></i>'+name+'</span>'+(chartType==='ratio'?'<span class="key"><i class="limit"></i>Потолок 10%</span>':'')+'</div><div class="plotwrap"><svg class="plot" role="img" aria-label="'+name+', '+periodLabel()+'"></svg><div class="hint" hidden></div></div>';let svg=host.querySelector('svg'),w=Math.max(265,svg.clientWidth),h=svg.clientHeight||240,l=chartType==='spend'?56:38,r=13,t=12,b=30;let peak=Math.max(chartType==='ratio'?10:1,...vals.filter(v=>v!=null));let rough=peak/3.8,base=10**Math.floor(Math.log10(rough)),step=([1,2,2.5,5,10].find(x=>x>=rough/base)||10)*base;if(chartType==='orders')step=Math.max(1,Math.ceil(step));let max=Math.ceil(peak/step)*step;let X=i=>l+i*(w-l-r)/(period-1),Y=v=>h-b-v/max*(h-t-b);svg.setAttribute('viewBox','0 0 '+w+' '+h);let markup='';for(let v=0;v<=max+.0001;v+=step){markup+='<line x1="'+l+'" x2="'+(w-r)+'" y1="'+Y(v)+'" y2="'+Y(v)+'" stroke="#e5eaf1" stroke-dasharray="3 4"/><text x="'+(l-6)+'" y="'+(Y(v)+4)+'" text-anchor="end">'+(chartType==='ratio'?num(v,v%1?1:0)+'%':num(v))+'</text>'}if(chartType==='ratio')markup+='<line x1="'+l+'" x2="'+(w-r)+'" y1="'+Y(10)+'" y2="'+Y(10)+'" stroke="#af6438" stroke-width="1.6" stroke-dasharray="6 5"/>';let groups=[],g=[];vals.forEach((v,i)=>{if(v===null){if(g.length)groups.push(g);g=[]}else g.push([X(i),Y(v)])});if(g.length)groups.push(g);for(let g of groups){let pts=g.map(p=>p.join(',')).join(' ');markup+='<polygon points="'+g[0][0]+','+(h-b)+' '+pts+' '+g.at(-1)[0]+','+(h-b)+'" fill="#3458e8" opacity=".08"/><polyline points="'+pts+'" fill="none" stroke="#375be1" stroke-width="3" stroke-linejoin="round"/>'}let hint=host.querySelector('.hint');xs.forEach((d,i)=>{if(i===0||i===period-1||(i%(Math.ceil(period/(w<430?4:7)))===0&&i<period-2))markup+='<text x="'+X(i)+'" y="'+(h-7)+'" text-anchor="'+(i===0?'start':i===period-1?'end':'middle')+'">'+date(d)+'</text>';if(vals[i]!=null)markup+='<circle cx="'+X(i)+'" cy="'+Y(vals[i])+'" r="'+(period<=7?3.6:2.2)+'" stroke="white" stroke-width="1.4" fill="#3458e8"/>';let width=(w-l-r)/(period-1);markup+='<rect data-i="'+i+'" x="'+(X(i)-width/2)+'" y="0" width="'+width+'" height="'+(h-b)+'" fill="transparent" tabindex="0" role="img" aria-label="'+date(d)+' '+format(vals[i])+'"/>'});svg.innerHTML=markup;svg.querySelectorAll('[data-i]').forEach(el=>{let i=+el.dataset.i;const show=()=>{hint.hidden=false;hint.textContent=date(xs[i])+' · '+format(vals[i]);hint.style.left=Math.max(60,Math.min(w-60,X(i)))+'px';hint.style.top='0'};el.onpointerenter=el.onfocus=show;el.onpointerleave=el.onblur=()=>hint.hidden=true})}
 function toolbar(options,placeholder){return '<div class="tools controls"><input id="query" class="search" aria-label="Поиск" placeholder="'+placeholder+'" value="'+esc(search)+'"><select id="filter" aria-label="Фильтр строк">'+options.map(([v,t])=>'<option value="'+v+'" '+(filter===v?'selected':'')+'>'+t+'</option>').join('')+'</select><span class="count" id="resultCount"></span></div>'}
 function table(head,rows){return '<div class="tablewrap"><table class="table"><thead><tr>'+head.map(tableHeader).join('')+'</tr></thead><tbody>'+rows.join('')+'</tbody></table></div>'+(rows.length?'':'<div class="empty">По этим условиям ничего не найдено.</div>')}
@@ -109,52 +110,91 @@ function campaignVerdict(r) {
 function observedVerdict(r) {
   return pill(...verdicts[campaignVerdict(r)]);
 }
-const assessmentLabels = {effective:'Эффективны',warning:'С предупреждением',review:'На разбор',missing:'Мало данных'};
-let assessmentGroup='all', assessmentVerdict='';
+const assessmentLabels = {
+  effective:'В пределах цели', warning:'Под наблюдением', review:'Требует действия',
+  learning:'Набирает данные', missing:'Нет оценки'
+};
+let assessmentGroup='all', assessmentStatus='9', assessmentVerdict='';
+
+function assessCampaign(r, registry, target) {
+  const end=registry.asOfDay, first=minus(end,6), days=r.days;
+  const result={week:null,month:r.stats28,limit:null};
+  const verdict=(key,reason)=>({...result,key,reason});
+  const valid=v=>Number.isFinite(v)&&v>=0;
+  if(!r.stats28)return verdict('missing','WB не вернул статистику за 28 дней');
+  if(!Array.isArray(days)||!days.length)return verdict('missing','Нет дневной статистики WB');
+  const totals=[0,0,0], dates=new Set(), week={spend:0,orders:0,revenue:0};
+  for(const [day,spend,orders,revenue] of days){
+    if(!day||day<minus(end,27)||day>end||dates.has(day)||![spend,orders,revenue].every(valid))
+      return verdict('missing','Неполная дневная статистика WB');
+    dates.add(day);
+    totals[0]+=spend; totals[1]+=orders; totals[2]+=revenue;
+    if(day>=first){week.spend+=spend;week.orders+=orders;week.revenue+=revenue}
+  }
+  if(['spend','orders','revenue'].some((k,i)=>!valid(r.stats28[k])||Math.abs(totals[i]-r.stats28[k])>(i===1?0:(days.length+1)*0.005+1e-7)))
+    return verdict('missing','Сумма дневных строк расходится с итогом WB');
+  result.week=week;
+  const month=r.stats28, skus=r.skus||[], checks=skus.map(s=>registry.skuChecks?.[s]);
+  // For a bundle use the campaign's own order mix. Never borrow another SKU's price.
+  const check=checks.length===1&&checks[0]>0?checks[0]:month.orders>0?month.revenue/month.orders:null;
+  result.limit=check>0?check*target/100:null;
+  const unified=registryGroup(r)==='unified', over=d=>unified?d>=target:d>target;
+  const recent=days.filter(d=>d[0]>=minus(end,2));
+  if(Number(r.status)===9&&r.started&&r.started.slice(0,10)<minus(end,2)&&recent.length===3&&recent.every(d=>d[4]===0))
+    return verdict('review','Три полных дня подряд без показов');
+  if((week.orders===0)!==(week.revenue===0))return verdict('missing','Заказы и их сумма в WB не согласуются');
+  if(!week.orders){
+    if(!week.spend)return verdict('learning','За неделю расход и заказы равны нулю');
+    if(!result.limit)return verdict('missing','Для расчёта лимита нужен средний чек');
+    const spent=week.spend/result.limit;
+    if(spent>=2)return verdict('review','Без заказов потрачено два лимита или больше');
+    if(spent>=1)return verdict('warning','Без заказов потрачен один лимит');
+    return verdict('learning','Расход ниже лимита на первый заказ');
+  }
+  const ratio=100*week.spend/week.revenue;
+  if(over(ratio)){
+    const priorRevenue=month.revenue-week.revenue;
+    if(week.orders>=2&&priorRevenue>0&&over(100*(month.spend-week.spend)/priorRevenue)&&
+       over(100*week.spend/(week.revenue+(check||week.revenue/week.orders))))
+      return verdict('review','ДРР выше цели за неделю и за предшествующий 21 день');
+    return verdict('warning','ДРР недели выше цели. Проверить после атрибуции');
+  }
+  if(week.orders<2)return verdict('learning','За неделю один заказ');
+  if(registry.preferences.warning_pct!=null&&ratio>=registry.preferences.warning_pct)
+    return verdict('warning','ДРР достигла порога предупреждения');
+  return verdict('effective','Заказы есть, ДРР недели в пределах цели');
+}
 
 function assessmentSummary(){
-  const target=$('assessmentSummary');
-  if(!target)return;
-  if(!data.registry){target.innerHTML='<p class="empty">'+esc(data.registryError||'Загружаем реестр WB…')+'</p>';return}
-  const eligible=data.registry.rows.filter(r=>![7,-1].includes(Number(r.status)));
-  const groups=new Set(['all','CPC','CPM','unified',...eligible.map(registryGroup)]);
-  if(!groups.has(assessmentGroup))assessmentGroup='all';
-  const rows=eligible.filter(r=>assessmentGroup==='all'||registryGroup(r)===assessmentGroup);
-  const buckets={effective:[],warning:[],review:[],missing:[]};
-  for(const row of rows)buckets[campaignVerdict(row)].push(row);
-
-  const end=data.registry.asOfDay;
-  const options=[...groups].map(group=>'<option value="'+esc(group)+'" '+(group===assessmentGroup?'selected':'')+'>'+esc(group==='all'?'Все типы рекламы':groupNames[group]||group)+'</option>').join('');
+  const host=$('assessmentSummary'), registry=data.registry;
+  if(!host)return;
+  if(!registry){host.innerHTML='<p class="empty">'+esc(data.registryError||'Загружаем реестр WB…')+'</p>';return}
+  const statuses={all:'Все статусы',9:'Активные',11:'На паузе',4:'Черновики',7:'Завершённые',8:'Отменяются',[-1]:'Удалённые'};
+  const options=(labels,value)=>Object.entries(labels).map(([k,v])=>'<option value="'+esc(k)+'" '+(k===value?'selected':'')+'>'+esc(v)+'</option>').join('');
+  const rows=registry.rows.filter(r=>(assessmentStatus==='all'||String(r.status)===assessmentStatus)&&(assessmentGroup==='all'||registryGroup(r)===assessmentGroup))
+    .map(r=>({r,a:assessCampaign(r,registry,Math.min(10,limitFor(r.payment.toUpperCase())))}));
+  const buckets=Object.fromEntries(Object.keys(assessmentLabels).map(k=>[k,[]]));
+  for(const row of rows)buckets[row.a.key].push(row);
   const cards=Object.entries(assessmentLabels).map(([key,label])=>{
-    const count=buckets[key].length, share=rows.length?100*count/rows.length:0;
-    return '<button type="button" class="assess-card" data-verdict="'+key+'" aria-controls="assessmentList" aria-expanded="'+(assessmentVerdict===key)+'">'+
-      '<span class="assess-label">'+label+'</span><span class="assess-value"><strong>'+num(count)+'</strong><small>'+ (rows.length?pct(share):'—')+'</small></span>'+
-      '<span class="assess-track" aria-hidden="true"><i style="width:'+share+'%"></i></span></button>';
+    const n=buckets[key].length, share=rows.length?n*100/rows.length:0;
+    return '<button type="button" class="assess-card" data-verdict="'+key+'" aria-controls="assessmentList" aria-expanded="'+(assessmentVerdict===key)+'"><span class="assess-label">'+label+'</span><span class="assess-value"><strong>'+num(n)+'</strong><small>'+pct(share)+'</small></span><span class="assess-track" aria-hidden="true"><i style="width:'+share+'%"></i></span></button>';
   }).join('');
-  let details='';
-  if(assessmentVerdict){
-    const selected=buckets[assessmentVerdict];
-    details=selected.length?table(['Кампания','Статус WB','Расход','Заказы','ДРР'],selected.map(r=>{
-      const s=r.stats28||{}, ratio=s.revenue>0&&s.spend!=null?100*s.spend/s.revenue:null;
-      return '<tr><td class="wrap">'+esc(r.name||'Кампания '+r.id)+'<small>'+esc(r.id)+'</small></td><td>'+esc(registryStatus[r.status]||r.status)+'</td><td>'+rub(s.spend)+'</td><td>'+num(s.orders)+'</td><td>'+pct(ratio)+'</td></tr>';
-    })):'<p class="empty">Кампаний с такой оценкой нет.</p>';
-  }
-  target.innerHTML='<div class="assess-head"><div><h2>Эффективность кампаний за 28 дней</h2><div class="sub">'+date(minus(end,27))+' — '+date(end)+'</div></div>'+
-    '<select aria-label="Тип рекламы для оценки эффективности">'+options+'</select></div>'+
-    '<div class="assess-cards">'+cards+'</div><div class="assess-foot"><span>Кампаний в оценке: <b>'+num(rows.length)+'</b></span><a class="subtle" href="#campaigns">Открыть кампании</a></div>'+
-    '<div id="assessmentList" class="assess-list" '+(assessmentVerdict?'':'hidden')+'>'+details+'</div>';
-  target.querySelector('select').onchange=e=>{
-    assessmentGroup=e.target.value;
-    assessmentSummary();
-    target.querySelector('select').focus({preventScroll:true});
+  const ratio=s=>s?.revenue>0?pct(100*s.spend/s.revenue):'—';
+  const selected=buckets[assessmentVerdict]||[];
+  const details=selected.length?table(['Кампания','Статус WB','Причина','Лимит на заказ','Расход · 7 дн.','Заказы · 7 дн.','ДРР · 7 дн.','ДРР · 28 дн.'],selected.sort((x,y)=>(y.a.week?.spend||0)-(x.a.week?.spend||0)).map(({r,a})=>
+    '<tr><td class="wrap"><button data-registry="'+esc(r.id)+'">'+esc(r.name||r.id)+'</button><small>'+esc(r.id)+'</small></td><td>'+esc(registryStatus[r.status]||r.status)+'</td><td class="wrap">'+esc(a.reason)+'</td><td>'+rub(a.limit)+'</td><td>'+rub(a.week?.spend)+'</td><td>'+num(a.week?.orders)+'</td><td>'+ratio(a.week)+'</td><td>'+ratio(a.month)+'</td></tr>')):'<p class="empty">Кампаний в этой группе нет.</p>';
+  host.innerHTML='<div class="assess-head"><div><h2>Эффективность кампаний за неделю</h2><div class="sub">'+date(minus(registry.asOfDay,6))+' — '+date(registry.asOfDay)+' · сравнение за 28 дней</div></div><div class="tools"><select id="assessmentStatus" aria-label="Статус кампании">'+options(statuses,assessmentStatus)+'</select><select id="assessmentType" aria-label="Тип рекламы">'+options({...groupNames,all:'Все типы рекламы'},assessmentGroup)+'</select></div></div><div class="assess-cards">'+cards+'</div><div class="assess-foot"><span>Кампаний: <b>'+num(rows.length)+'</b></span><a class="subtle" href="#campaigns">Открыть кампании</a></div><div id="assessmentList" class="assess-list" '+(assessmentVerdict?'':'hidden')+'>'+details+'</div>';
+  host.onchange=e=>{
+    if(e.target.id==='assessmentStatus')assessmentStatus=e.target.value;
+    else if(e.target.id==='assessmentType')assessmentGroup=e.target.value;
+    else return;
+    const id=e.target.id;assessmentSummary();$(id).focus({preventScroll:true});
   };
-  target.onclick=e=>{
-    const button=e.target.closest('[data-verdict]');
-    if(!button)return;
-    const key=button.dataset.verdict;
-    assessmentVerdict=assessmentVerdict===key?'':key;
-    assessmentSummary();
-    target.querySelector('[data-verdict="'+key+'"]').focus({preventScroll:true});
+  host.onclick=e=>{
+    const key=e.target.closest('[data-verdict]')?.dataset.verdict;
+    if(!key)return;
+    assessmentVerdict=assessmentVerdict===key?'':key;assessmentSummary();
+    host.querySelector('[data-verdict="'+key+'"]').focus({preventScroll:true});
   };
 }
 function registryPage(){
