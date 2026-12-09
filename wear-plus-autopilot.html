@@ -17,10 +17,10 @@
 .assess-head select{max-width:100%}
 .assess-cards{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px}
 .assess-card{--accent:#13755c;--tint:#f0f8f5;display:grid;align-content:space-between;gap:10px;min-width:0;padding:14px;text-align:left;background:var(--tint);border:1px solid transparent;border-radius:10px;color:var(--ink)}
-.assess-card[data-verdict="warning"]{--accent:#98600c;--tint:#fff7e9}
-.assess-card[data-verdict="review"]{--accent:#ad4634;--tint:#fff2ee}
-.assess-card[data-verdict="learning"]{--accent:#315da3;--tint:#eff4fc}
-.assess-card[data-verdict="missing"]{--accent:#617087;--tint:#f2f4f8}
+.assess-card[data-verdict="warning"],.assess-card[data-board-group="signal"]{--accent:#98600c;--tint:#fff7e9}
+.assess-card[data-verdict="review"],.assess-card[data-board-group="attention"]{--accent:#ad4634;--tint:#fff2ee}
+.assess-card[data-verdict="learning"],.assess-card[data-board-group="learn"],.assess-card[data-board-group="queue"]{--accent:#315da3;--tint:#eff4fc}
+.assess-card[data-verdict="missing"],.assess-card[data-board-group="off"]{--accent:#617087;--tint:#f2f4f8}
 .assess-card:hover,.assess-card[aria-expanded="true"]{border-color:var(--accent)}
 .assess-card:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
 .assess-label{font-size:14px;font-weight:600;overflow-wrap:anywhere}
@@ -438,7 +438,7 @@ async function wireApi(){
 }
 
 // The decision view reads the same authenticated snapshots as the operating console.
-let boardFilter='all', boardQuery='', boardSort='priority';
+let boardGroup='', boardFilter='all', boardQuery='', boardSort='priority';
 const boardGroups={budget:'Низкий бюджет',all:'Все связки',attention:'Требуют разбора',protect:'В пределах цели',signal:'Сигнал для теста',learn:'Наблюдение',queue:'Очередь',off:'Ограничения'};
 const boardOrder=['attention','signal','queue','learn','protect','off'];
 const moneyRatio=s=>Number.isFinite(s?.spend)&&s.spend>=0&&s.revenue>0?100*s.spend/s.revenue:null;
@@ -698,7 +698,7 @@ function renderBoard(){
     '<section class="box home-operating"><div id="homeCoverage">'+homeCoverage(rows)+'</div><div><b>Мониторинг</b><small>'+esc(cycle?'Последний итог '+stamp(cycle.time)+' · Тбилиси':'В доступном журнале нет итога цикла')+(old?' · требуется сверка свежести':'')+'</small><small>Остатки на '+stamp(data.stockAt)+'</small><a class="subtle" href="#journal">Журнал действий →</a></div></section>'+
     '<details class="box home-details" id="homeBreakdown" '+(breakdownOpen?'open':'')+'><summary>Эффективность по кампаниям</summary><section id="assessmentSummary"></section></details>'+
     '<section class="box">'+section('Связки по артикулам','Оценка за 28 закрытых дней · по '+date(reg.asOfDay))+
-    '<div class="board-controls"><input id="boardSearch" class="search" type="search" placeholder="Название, артикул или ID кампании" aria-label="Поиск связки" value="'+esc(boardQuery)+'"><select id="boardFilter" aria-label="Решение">'+boardOptions(boardGroups,boardFilter)+'</select><select id="boardSort" aria-label="Сортировка">'+boardOptions({priority:'По приоритету',orders:'По заказам активной кампании',ratio:'По ДРР активной кампании'},boardSort)+'</select></div><div id="boardList"></div></section>'+
+    '<div class="board-controls"><input id="boardSearch" class="search" type="search" placeholder="Название, артикул или ID кампании" aria-label="Поиск связки" value="'+esc(boardQuery)+'"><select id="boardFilter" aria-label="Бюджет">'+boardOptions({all:'Любой бюджет',budget:'Ниже 1 000 ₽'},boardFilter)+'</select><select id="boardSort" aria-label="Сортировка">'+boardOptions({priority:'По приоритету',orders:'По заказам активной кампании',ratio:'По ДРР активной кампании'},boardSort)+'</select></div><div id="boardGroups" class="assess-cards"></div><div id="boardTotals" class="assess-foot"></div><div id="boardList" class="assess-list"></div></section>'+
     '<div class="board-health"><div><b>Эксперименты со ставкой · предварительная оценка</b><span>Результат теста требует подтверждённых ставок до и после, лимита расхода и сравнения с контрольным товаром.</span></div><a href="#rules">Рабочие стратегии →</a></div>';
   $('homeTrend').ontoggle=e=>{chartOpen=e.target.open;if(chartOpen)drawChart()};
   $('homeBreakdown').ontoggle=e=>{breakdownOpen=e.target.open;if(breakdownOpen)assessmentSummary()};
@@ -708,7 +708,17 @@ function renderBoard(){
   $('homeCoverage').onchange=e=>{coverageType=e.target.value;$('homeCoverage').innerHTML=homeCoverage(rows);$('coverageType').focus({preventScroll:true})};
   const fillBoard=()=>{
     const q=boardQuery.trim().toLowerCase();
-    const view=rows.filter(g=>(boardFilter==='all'||g.decision.key===boardFilter||boardFilter==='budget'&&hasLowBudget(g))&&[g.sku,g.name,...g.pairs.map(p=>p.r.id)].join(' ').toLowerCase().includes(q));
+    const matches=rows.filter(g=>(boardFilter!=='budget'||hasLowBudget(g))&&[g.sku,g.name,...g.pairs.map(p=>p.r.id)].join(' ').toLowerCase().includes(q));
+    const countCampaigns=items=>new Set(items.flatMap(g=>g.pairs.map(p=>String(p.r.id)))).size;
+    $('boardGroups').innerHTML=boardOrder.map(key=>{
+      const items=matches.filter(g=>g.decision.key===key);
+      const share=matches.length?100*items.length/matches.length:0;
+      return '<button type="button" class="assess-card" data-board-group="'+key+'" aria-controls="boardList" aria-expanded="'+(boardGroup===key)+'"><span class="assess-label">'+esc(boardGroups[key])+'</span><span class="assess-value"><strong>'+num(items.length)+'</strong><small>арт.</small></span><small>Кампаний: '+num(countCampaigns(items))+'</small><span class="assess-track" aria-hidden="true"><i style="width:'+share+'%"></i></span></button>';
+    }).join('');
+    $('boardTotals').textContent='Артикулов: '+num(matches.length)+' · Уникальных кампаний: '+num(countCampaigns(matches));
+    const view=boardGroup?matches.filter(g=>g.decision.key===boardGroup):matches;
+    $('boardList').hidden=!boardGroup&&!q;
+    if($('boardList').hidden){$('boardList').innerHTML='';return}
     const value=(g,k)=>{const p=g.active.length===1&&g.active[0].r.skus.length===1?g.active[0]:null;return k==='orders'?p?.month?.orders:p?.ratio};
     view.sort((a,b)=>{
       if(boardSort!=='priority'){const x=value(a,boardSort),y=value(b,boardSort);
@@ -717,10 +727,16 @@ function renderBoard(){
       }
       return boardOrder.indexOf(a.decision.key)-boardOrder.indexOf(b.decision.key)||a.name.localeCompare(b.name,'ru');
     });
-    $('boardList').innerHTML='<p class="board-meta">'+num(view.length)+' из '+num(rows.length)+' артикулов</p>'+(view.length?table(['Артикул','Активный формат','Заказы · 28 дн.','ДРР · 28 дн.','Решение'],view.map(g=>{
+    $('boardList').innerHTML='<p class="board-meta">'+num(view.length)+' из '+num(rows.length)+' артикулов</p>'+(view.length?table(['Артикул','Активный формат','Заказы · 28 дн.','ДРР · 28 дн.','Решение','Кампании'],view.map(g=>{
       const p=g.active.length===1&&g.active[0].r.skus.length===1?g.active[0]:null;
-      return '<tr><td class="wrap"><button data-board-sku="'+esc(g.sku)+'">'+esc(g.name)+'</button><small>WB '+esc(g.sku)+'</small></td><td>'+esc(g.active.map(p=>modelName(p.r)).join(' + ')+(g.excludedActive?(g.active.length?' + ':'')+'Исключённая':'')||'Нет в реестре')+'</td><td>'+num(p?.month?.orders)+'</td><td>'+pct(p?.ratio)+'</td><td class="wrap">'+boardPill(g.decision.key,g.decision.label)+(hasLowBudget(g)?'<small>Бюджет ниже 1 000 ₽ в срезе</small>':'')+'</td></tr>';
+      return '<tr><td class="wrap"><button data-board-sku="'+esc(g.sku)+'">'+esc(g.name)+'</button><small>WB '+esc(g.sku)+'</small></td><td>'+esc(g.active.map(p=>modelName(p.r)).join(' + ')+(g.excludedActive?(g.active.length?' + ':'')+'Исключённая':'')||'Нет в реестре')+'</td><td>'+num(p?.month?.orders)+'</td><td>'+pct(p?.ratio)+'</td><td class="wrap">'+boardPill(g.decision.key,g.decision.label)+(hasLowBudget(g)?'<small>Бюджет ниже 1 000 ₽ в срезе</small>':'')+'</td><td class="wrap">'+(g.pairs.map(({r})=>'<button data-registry="'+esc(r.id)+'">'+esc(r.name||r.id)+'</button><small>'+esc(r.id)+' · '+esc(registryStatus[r.status]||r.status)+'</small>').join('')||'—')+'</td></tr>';
     })):'<p class="empty">Связок по этим условиям нет.</p>');
+  };
+  $('boardGroups').onclick=e=>{
+    const key=e.target.closest('[data-board-group]')?.dataset.boardGroup;
+    if(!key)return;
+    boardGroup=boardGroup===key?'':key;fillBoard();
+    $('boardGroups').querySelector('[data-board-group="'+key+'"]').focus({preventScroll:true});
   };
   $('boardSearch').oninput=e=>{boardQuery=e.target.value;fillBoard()};
   $('boardFilter').onchange=e=>{boardFilter=e.target.value;fillBoard()};
@@ -931,9 +947,13 @@ function nextAgentSlot(minute,now=Date.now()) {
 let queueCategoryFilter='all',queueTab='launch',activityTab='all',agentExpanded=false,activityExpanded=false;
 function agentCard(role,events) {
   const a=agentRoles[role],last=events.find(e=>eventRole(e)===role),check=events.find(e=>eventRole(e)===role&&e.action==='Самопроверка стратегий 1.2');
+  const own=events.filter(e=>eventRole(e)===role);
+  const start=own.find(e=>e.action==='Начало цикла'),end=own.find(e=>e.action==='Итог цикла');
+  const unfinished=start&&(!end||Date.parse(start.time)>Date.parse(end.time));
+  const health=(end?'Последний итог · '+stamp(end.time):'Итог цикла пока не получен')+(unfinished?' · с '+stamp(start.time)+' ожидается новый итог':'');
   return '<article class="agent-card"><div class="agent-top"><span class="agent-symbol">'+icon(a.icon)+'</span><h2>'+a.name+'</h2></div>'+
     '<p class="agent-time">Следующий цикл <time id="agent-slot-'+role+'">'+df(nextAgentSlot(a.minute),{hour:'2-digit',minute:'2-digit'})+'</time></p>'+
-    '<small>'+(last?esc(operationNames[last.action]||last.action)+' · '+stamp(last.time):'Ожидается первая запись этого агента')+'</small><small>'+(check?(check.result==='info'?'Регламент 1.2 проверен':'Самопроверка требует разбора')+' · '+stamp(check.time):'Регламент 1.2 · ожидается самопроверка агента')+'</small></article>';
+    '<small>'+esc(health)+'</small><small>'+(last?esc(operationNames[last.action]||last.action)+' · '+stamp(last.time):'Ожидается первая запись этого агента')+'</small><small>'+(check?(check.result==='info'?'Регламент 1.2 проверен':'Самопроверка требует разбора')+' · '+stamp(check.time):'Регламент 1.2 · ожидается самопроверка агента')+'</small></article>';
 }
 function agentTabs(attr,items,current){
   return '<div class="seg agent-tabs">'+items.map(([v,t])=>'<button type="button" data-'+attr+'="'+v+'" aria-pressed="'+(v===current)+'" class="'+(v===current?'sel':'')+'">'+esc(t)+'</button>').join('')+'</div>';
