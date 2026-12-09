@@ -706,7 +706,7 @@ function pairDialog(g){
       field('Ставка · '+(model==='CPC'?'за клик':'за 1 000 показов'),bid||'Нет сверки')+field('Лимит ставки',p.article?.max_bid!=null?rub(p.article.max_bid):policy?(policy.max_bid!=null?rub(policy.max_bid):'Дополнительный лимит не задан'):'—')+
       field('Бюджет по последней сверке',rub(v?.budget))+rateReview(g,p,field)+
       (v?.today?field('За '+date(v.today)+' · предварительно',num(v.today_orders)+' заказов · '+rub(v.today_spend)+' · ДРР '+pct(v.today_drr)):'')+
-      (o?.reason?'<p class="note"><b>Последний вывод мониторинга.</b> '+esc(o.reason)+'</p>':'')+(o?'<small>Наблюдение '+stamp(o.time)+' · Тбилиси</small>':'')+(v?.budget!=null&&v.budget<1000?'<p class="note">Остаток ниже 1 000 ₽. Причину и суточный счётчик нативного пополнения нужно подтвердить в WB.</p>':'')+
+      (o?.reason?'<details><summary>Наблюдение мониторинга · '+stamp(o.time)+'</summary><p class="note">'+esc(o.reason)+'</p></details>':'')+(o?'<small>Наблюдение '+stamp(o.time)+' · Тбилиси</small>':'')+(Number(r.status)===9&&v?.budget!=null&&v.budget<1000?'<p class="note">Остаток ниже 1 000 ₽. Причину и суточный счётчик нативного пополнения нужно подтвердить в WB.</p>':'')+
       (r.skus.length>1?'<p class="note">Статистика всей кампании по '+r.skus.length+' артикулам.</p>':'')+'</article>';
   }).join('');
   const a=g.articles.CPC||g.articles.CPM,last=data.journal.find(e=>String(e.sku)===g.sku&&e.result==='confirmed'&&(!e.campaign||g.pairs.some(p=>String(p.r.id)===String(e.campaign))));
