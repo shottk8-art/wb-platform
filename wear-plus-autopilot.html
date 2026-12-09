@@ -47,7 +47,9 @@
 .parallel-metrics dd{margin:0;text-align:right}
 
 .board-meta,.board-pair small{color:var(--mute);font-size:13px;line-height:1.5}.board-meta{margin:10px 0 16px}.board-controls,.board-health{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.board-controls{margin:16px 0}.board-controls select{max-width:100%}.board-controls input{flex:1;min-width:180px}.board-health{justify-content:space-between;padding:14px 18px;margin:0 0 18px;border:1px solid var(--line);border-left:3px solid #526dda;border-radius:8px;background:var(--paper)}.board-health>div{flex:1 1 240px}.board-health span{display:block;font-size:13px;margin-top:5px;color:var(--mute)}.board-health a{color:var(--blue);font-size:14px;font-weight:650}.board-pair{padding:15px;margin-top:12px;border:1px solid var(--line);border-radius:10px}.board-pair h3{margin:0}.board-decision{padding:12px 15px;background:#f2f5fc;border-radius:8px}.board-decision p{margin-bottom:0}.board-rules details{border-top:1px solid var(--line);padding:14px 0}.board-rules summary{font-weight:650;cursor:pointer}.board-rules p{max-width:88ch;line-height:1.55;color:var(--mute)}.board-pair .kv{align-items:baseline;gap:12px}.board-pair .kv b{text-align:right}#boardList button{cursor:pointer}#decisionBoard .metrics{margin-bottom:0}@media(max-width:650px){.board-controls>*{width:100%}.board-pair{padding:10px}#decisionBoard .metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.board-pair .kv{flex-wrap:wrap}}
- .home-report .metrics{margin-top:14px}.home-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin:16px 0}.home-grid .box,.home-operating{margin:0;min-width:0}.home-details{margin:12px 0}.home-details summary{cursor:pointer;font-weight:650;padding:2px}.home-details[open] summary{margin-bottom:16px}.home-grid small,.home-operating small{display:block;color:var(--mute);line-height:1.5}.home-inbox article{border-left:3px solid #c47b33;padding:2px 0 4px 12px;margin:14px 0}.home-inbox article b{display:block;margin:5px 0}.home-link{background:transparent;border:0;padding:0;color:#304fc5;font:inherit;font-weight:650;cursor:pointer;text-align:left}.home-link:hover{text-decoration:underline}.home-leader,.home-operating,.home-coverage label{display:flex;justify-content:space-between;align-items:center;gap:12px}.home-leader{padding:9px 0;border-bottom:1px solid var(--line)}.home-leader:last-child{border:0}.home-leader>div:last-child{text-align:right;white-space:nowrap}.home-operating{margin:16px 0;gap:32px}.home-operating>div{flex:1}.home-coverage{display:grid;grid-template-columns:1fr auto;align-items:center;gap:5px 16px}.home-coverage label{justify-content:flex-start;font-weight:650}.home-coverage progress,.home-coverage small{grid-column:1/-1}.home-coverage progress{width:100%;height:8px;accent-color:#375be1}.home-coverage strong{font-size:22px}.home-details .pilot-schedule{margin-top:10px}@media(max-width:760px){.home-grid{grid-template-columns:1fr}.home-operating{align-items:stretch;flex-direction:column;gap:18px}}
+ .home-report .metrics{margin-top:14px}.home-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin:16px 0}.home-grid .box,.home-operating{margin:0;min-width:0}.home-details{margin:12px 0}.home-details summary{cursor:pointer;font-weight:650;padding:2px}.home-details[open] summary{margin-bottom:16px}.home-grid small,.home-operating small{display:block;color:var(--mute);line-height:1.5}.home-inbox article{border-left:3px solid #c47b33;padding:2px 0 4px 12px;margin:14px 0}.home-inbox article b{display:block;margin:5px 0}.home-link{background:transparent;border:0;padding:0;color:#304fc5;font:inherit;font-weight:650;cursor:pointer;text-align:left}.home-link:hover{text-decoration:underline}.home-leader,.home-operating,.home-coverage label{display:flex;justify-content:space-between;align-items:center;gap:12px}.home-leader{padding:9px 0;border-bottom:1px solid var(--line)}.home-leader:last-child{border:0}.home-leader{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);align-items:start}
+.home-leader>div{min-width:0;overflow-wrap:anywhere}.home-leader>div:last-child{text-align:right}
+.home-link{max-width:100%;overflow-wrap:anywhere}.home-leader b{white-space:nowrap}.home-operating{margin:16px 0;gap:32px}.home-operating>div{flex:1}.home-coverage{display:grid;grid-template-columns:1fr auto;align-items:center;gap:5px 16px}.home-coverage label{justify-content:flex-start;font-weight:650}.home-coverage progress,.home-coverage small{grid-column:1/-1}.home-coverage progress{width:100%;height:8px;accent-color:#375be1}.home-coverage strong{font-size:22px}.home-details .pilot-schedule{margin-top:10px}@media(max-width:760px){.home-grid{grid-template-columns:1fr}.home-operating{align-items:stretch;flex-direction:column;gap:18px}}
 </style></head><body>
 <aside><a class="brand" href="/app.html" aria-label="Панель продавца"><img src="/assets/icons/icon-dark.svg?v=20261019-icon1" width="38" height="38" alt=""><b>Панель продавца</b></a><div class="workspace"><i>WB</i><div>Wear Plus<small>Wildberries</small></div></div><nav id="nav"></nav><div class="sidebottom"><span class="pulse"></span><div>Автопилот WB<small>Ежечасная проверка</small></div></div></aside>
 <main><header><div><a class="platform-home" href="/app.html" aria-label="Панель продавца"><img src="/assets/icons/icon-light.svg?v=20261019-icon1" width="26" height="26" alt=""></a><span class="crumb">Wear Plus</span><span class="slash">/</span><b id="crumb">Обзор</b></div><button id="refresh" class="iconbtn" title="Обновить данные" aria-label="Обновить данные"></button></header><div id="offline" role="status"></div><div id="page" aria-live="polite"><h1>Рекламный автопилот</h1><p>Загружаем данные WEAR PLUS…</p></div></main>
@@ -65,7 +67,7 @@ let data=null,period=location.hash==='#campaigns-unified'?28:7,chartType='ratio'
 const route=()=>/^#campaigns-(unified|cpc|cpm|parallel|excluded)$/.test(location.hash)?'campaigns':/^#stock-(cpc|cpm)$/.test(location.hash)?'stock':Object.hasOwn(pages,location.hash.slice(1))?location.hash.slice(1):'decisions';
 function say(t){$('toast').textContent=t;clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('toast').textContent='',3000)}
 function aggregate(rows){const sum=i=>!rows.length||rows.some(r=>r[i]==null)?null:rows.reduce((a,r)=>a+r[i],0);const [spend,orders,revenue,clicks,views]=[2,3,4,5,6].map(sum);return {spend,orders,revenue,clicks,views,ratio:revenue>0&&spend!=null?spend/revenue*100:null}}
-function interval(){let end=data.lastComplete;return {end,start:minus(end,period-1)}}
+function interval(){let end=data.registry?.asOfDay||data.lastComplete;return {end,start:minus(end,period-1)}}
 function rowsFor(id){let {start,end}=interval();return data.daily.filter(r=>r[0]>=start&&r[0]<=end&&(!id||r[1]===id))}
 function coverage(model){let ids=new Set(data.active.filter(c=>c.model===model).map(c=>c.sku));let total=data.products.length,yes=data.products.filter(p=>ids.has(p.sku)).length;return {ids,total,yes,no:total-yes,ratio:total?100*yes/total:0}}
 function title(t,s,buttons=''){return '<div class="title"><div><h1>'+t+'</h1><p class="sub">'+s+'</p></div><div class="tools">'+buttons+'</div></div>'}
@@ -82,10 +84,20 @@ function table(head,rows){return '<div class="tablewrap"><table class="table"><t
 const groupNames={all:'Все',CPC:'CPC',CPM:'CPM · ручная ставка',unified:'Единые'};
 const registryStatus={4:'Черновик',7:'Завершена',8:'Отменяется',9:'Активна',11:'На паузе',[-1]:'Удалена'};
 function registryGroup(r){return r.unified?'unified':r.payment.toUpperCase()}
+function checkedDays(r){
+  return assessCampaign(r,data.registry,10).week?r.days:null;
+}
 function registryStats(r){
-  const daily=aggregate(rowsFor(r.id)), direct=r.stats28;
-  if(period!==28||!direct||data.lastComplete!==data.registry.asOfDay)return daily;
-  return {...daily,...direct,ratio:direct.revenue>0&&direct.spend!=null?100*direct.spend/direct.revenue:null};
+  if(period===28){
+    const s=r.stats28;
+    return s&&['spend','orders','revenue'].every(k=>Number.isFinite(s[k])&&s[k]>=0)?{...s,ratio:moneyRatio(s)}:aggregate([]);
+  }
+  const days=checkedDays(r);
+  if(!days)return aggregate([]);
+  const {start,end}=interval();
+  const rows=days.filter(d=>d[0]>=start&&d[0]<=end);
+  if(!rows.length)return {spend:0,orders:0,revenue:0,ratio:null};
+  return aggregate(rows.map(([day,spend,orders,revenue])=>[day,r.id,spend,orders,revenue]));
 }
 const verdicts = {
   effective: ['Эффективна', 'ok'],
@@ -284,7 +296,8 @@ function parallelCampaignCell(campaigns){
 function registryTable(){
   if(campaignType==='excluded'){
     const q=search.trim().toLowerCase();
-    const rows=(data.excludedCampaigns||[]).filter(r=>[r.name,r.id].join(' ').toLowerCase().includes(q));
+    if(!Array.isArray(data.excludedCampaigns)){$('resultCount').textContent='';$('results').textContent='Список исключений недоступен';return}
+    const rows=data.excludedCampaigns.filter(r=>[r.name,r.id].join(' ').toLowerCase().includes(q));
     $('resultCount').textContent='Кампаний: '+num(rows.length);
     $('results').innerHTML=rows.length?table(['Кампания','Исключена',''],rows.map(r=>'<tr><td class="wrap">'+esc(r.name)+'<small>ID '+esc(r.id)+'</small></td><td>'+stamp(r.at)+'</td><td><button data-restore="'+esc(r.id)+'">Вернуть в работу</button></td></tr>')):'<p class="empty">'+(q?'По запросу ничего не найдено.':'Исключённых кампаний пока нет.')+'</p>';
     return;
@@ -317,7 +330,7 @@ async function loadRegistry() {
   try{const response=await window.supabaseClient.rpc('wear_plus_campaign_registry');if(response.error)throw response.error;
     current.registry=response.data;
   }catch{current.registryError='Реестр WB недоступен. Нажмите «Обновить данные».'}
-  finally{current.registryLoading=false;if(data===current){if(page==='campaigns')registryTable();if(['stock','journal','agents'].includes(page))render();if(page==='decisions')renderBoard()}}
+  finally{current.registryLoading=false;if(data===current){if(page==='campaigns')render();if(['stock','journal','agents'].includes(page))render();if(page==='decisions')renderBoard()}}
 }
 function exclusionControl(id){
   return '<p class="note">Исключение уберёт кампанию из статистики за все периоды и из работы автопилота. Активная реклама и автопополнение WB продолжат действовать по настройкам кабинета.</p>'+
@@ -457,7 +470,10 @@ function boardRows(){
   }
   for(const a of data.articles)group(a.sku).articles[a.model]=a;
   for(const r of data.registry.rows){
-    if(excluded.has(String(r.id)))continue;
+    if(excluded.has(String(r.id))){
+      if(Number(r.status)===9)for(const sku of new Set(r.skus||[]))group(sku).excludedActive=true;
+      continue;
+    }
     for(const sku of new Set(r.skus||[])){
       const g=group(sku);g.pairs.push(summarizePair(r,g.articles[r.payment.toUpperCase()]));
     }
@@ -482,6 +498,7 @@ function boardDecision(g){
   const verdict=(key,label,next)=>({key,label,next});
   const a=g.articles.CPC,p=g.active[0],skuPolicy=p?.article;
   if(data.paused)return verdict('off','Общая пауза','Наблюдение до возобновления управления. Активная реклама может продолжать расход.');
+  if(g.excludedActive)return verdict(g.active.length?'attention':'off','Работает исключённая кампания','Её статус WB блокирует дубли по артикулу. Кампания исключена из управления и расчёта показателей.');
   if(g.active.length>1)return verdict('attention','Пересечение кампаний','Мониторингу сверить защиту, заказы и темп за 28 дней по всем форматам.');
   if(!p){
     
@@ -503,6 +520,7 @@ function boardDecision(g){
   if(obs&&/выбор.{0,18}(карла|владельца)|по решению (карла|владельца)|под наблюдением владельца/i.test(obs.reason||''))return verdict('off','Ручное решение',obs.reason);
   if(snapshot?.budget!=null&&Number(snapshot.budget)===0)return verdict('attention','Бюджет в срезе исчерпан','Мониторингу сверить свежий бюджет, источник и нативное автопополнение в WB.');
   if(p.within)return verdict('protect','Сохранить эффективную кампанию',p.scale?'Есть сигнал роста за 7 дней. Для теста защищённой ставки требуется адресное разрешение.':'Есть заказы за 28 дней и соблюдена цель. Сверить нативное автопополнение.');
+  if(p.r.skus.length>1)return verdict('learn','Сверить все артикулы','Показатели агрегированы по кампании. До изменения нужны атрибуция, допуск и остаток каждого затронутого SKU.');
   if(!p.week||p.target==null)return verdict('learn','Недостаточно данных','Дождаться сверенных дневных итогов WB и индивидуальной цели.');
   if((p.ratio==null||!p.within)&&snapshot?.today_orders>0&&snapshot?.today_drr!=null&&+snapshot.today_drr<=p.target&&snapshot.today===new Date().toLocaleDateString('sv-SE',{timeZone:'Europe/Moscow'}))return verdict('learn','Дождаться закрытия дня','В незавершённом дне уже есть заказы в пределах цели. Дождаться атрибуции.');
   if(p.r.started&&new Date(p.r.started).toLocaleDateString('sv-SE',{timeZone:'Europe/Moscow'})>minus(data.registry.asOfDay,2))return verdict('learn','Обучение на старте','Дождаться двух полных дней работы на одной ставке. Бюджет и остаток проверяются с запуска.');
@@ -523,7 +541,7 @@ function dashboardReport(campaigns,end){
   const start=minus(end,period-1), series=[];
   let dailyCount=0;
   for(const r of campaigns){
-    if(!assessCampaign(r,data.registry,10).week)continue;
+    if(!checkedDays(r))continue;
     dailyCount++;
     for(const [day,spend,orders,revenue] of r.days){
       if(day>=start&&day<=end)series.push([day,r.id,spend,orders,revenue]);
@@ -543,10 +561,10 @@ function queueCategory(t){
 }
 const queueLabels={ready:'Готовы к запуску',money:'Ждут финансирования',hold:'Сохранить решение',check:'Требуют сверки'};
 function fundingRequests(g){
-  if(data.paused||g.active.length||!g.articles.CPC?.enrolled||!(g.articles.CPC.qty>0&&g.articles.CPC.in_stock))return [];
+  if(data.paused||g.excludedActive||g.active.length||!g.articles.CPC?.enrolled||!(g.articles.CPC.qty>0&&g.articles.CPC.in_stock))return [];
   return g.tasks.filter(t=>{
     const campaign=g.pairs.find(p=>String(p.r.id)===String(t.campaign));
-    return queueCategory(t)==='money'&&campaign&&[4,11].includes(Number(campaign.r.status))&&
+    return (!Object.hasOwn(t,'stock_wb')||Number(t.stock_wb)>0)&&queueCategory(t)==='money'&&campaign&&[4,11].includes(Number(campaign.r.status))&&
       !data.journal.some(e=>String(e.campaign)===String(t.campaign)&&Date.parse(e.time)>Date.parse(g.queueAt)&&
       ['planned','confirmed','uncertain'].includes(e.result)&&/deposit|пополн|финансирован/i.test(e.action));
   });
@@ -571,9 +589,18 @@ function coverageSnapshot(model){
   const checked=data.registry.rows.map(r=>r.checked).filter(Boolean).sort().at(-1);
   return {campaigns,active,total:eligible.length,checked};
 }
+function lastQueueCoverage(){
+  const cycle=agentEvents().find(e=>eventRole(e)==='launch'&&e.action==='Итог цикла'&&e.result==='info');
+  if(!cycle)return '';
+  const saved=journalValue(cycle.after)?.cpc_coverage;
+  const match=cycle.reason?.match(/CPC активна у (\d+) из (\d+) допущенных/i);
+  const active=saved?.active??(match?Number(match[1]):null),total=saved?.eligible??(match?Number(match[2]):null);
+  if(!Number.isInteger(active)||!Number.isInteger(total)||active<0||active>total)return '';
+  return 'По сверке очереди ФБО + ФБС: '+num(active)+' / '+num(total)+' · '+stamp(cycle.time);
+}
 function homeCoverage(){
   const model=coverageType,{active,total,checked}=coverageSnapshot(model);
-  return '<div class="home-coverage"><label>Покрытие <select id="coverageType" aria-label="Модель покрытия">'+boardOptions({CPC:'CPC',CPM:'CPM'},model)+'</select></label><strong>'+num(active)+' / '+num(total)+'</strong><progress aria-label="Покрытие рекламы" max="'+(total||1)+'" value="'+active+'"></progress><small>С активной '+model+' среди допущенных в наличии · последняя сверка WB '+stamp(checked)+'</small></div>';
+  return '<div class="home-coverage"><label>Покрытие <select id="coverageType" aria-label="Модель покрытия">'+boardOptions({CPC:'CPC',CPM:'CPM'},model)+'</select></label><strong>'+num(active)+' / '+num(total)+'</strong><progress aria-label="Покрытие рекламы" max="'+(total||1)+'" value="'+active+'"></progress><small>По остаткам панели · кампании WB на '+stamp(checked)+'</small>'+(model==='CPC'&&lastQueueCoverage()?'<small>'+esc(lastQueueCoverage())+'</small>':'')+'</div>';
 }
 function boardPage(){
   return title('Автопилот рекламы','WEAR PLUS · Wildberries',modeBadge()+'<a class="btn" href="#rules">Регламент и управление</a>')+'<div id="decisionBoard" aria-live="polite"></div><details class="box home-details"><summary>Расписание проверок</summary><div id="homeSchedule"></div></details>';
@@ -587,7 +614,7 @@ function renderBoard(){
   const rows=boardRows(),reg=data.registry,campaigns=rowsForBoardPeriod();
   const report=dashboardReport(campaigns,reg.asOfDay),total=report.total;
   const owner=rows.filter(ownerChoice), funds=rows.flatMap(g=>fundingRequests(g).map(t=>({g,t})));
-  const leaders=rows.filter(g=>g.active.length===1&&g.active[0].r.skus.length===1&&g.active[0].within)
+  const leaders=rows.filter(g=>!g.excludedActive&&g.active.length===1&&g.active[0].r.skus.length===1&&g.active[0].within)
     .sort((a,b)=>b.active[0].month.orders-a.active[0].month.orders||a.active[0].ratio-b.active[0].ratio);
   const cycle=agentEvents().find(e=>eventRole(e)==='monitor'&&e.action==='Итог цикла'&&e.result==='info');
   const old=!cycle||Date.now()-Date.parse(cycle.time)>=7200000;
@@ -618,7 +645,7 @@ function renderBoard(){
   const fillBoard=()=>{
     const q=boardQuery.trim().toLowerCase();
     const view=rows.filter(g=>(boardFilter==='all'||g.decision.key===boardFilter||boardFilter==='budget'&&hasLowBudget(g))&&[g.sku,g.name,...g.pairs.map(p=>p.r.id)].join(' ').toLowerCase().includes(q));
-    const value=(g,k)=>{const p=g.active.length===1?g.active[0]:null;return k==='orders'?p?.month?.orders:p?.ratio};
+    const value=(g,k)=>{const p=g.active.length===1&&g.active[0].r.skus.length===1?g.active[0]:null;return k==='orders'?p?.month?.orders:p?.ratio};
     view.sort((a,b)=>{
       if(boardSort!=='priority'){const x=value(a,boardSort),y=value(b,boardSort);
         if(x==null&&y!=null)return 1;if(y==null&&x!=null)return -1;
@@ -627,8 +654,8 @@ function renderBoard(){
       return boardOrder.indexOf(a.decision.key)-boardOrder.indexOf(b.decision.key)||a.name.localeCompare(b.name,'ru');
     });
     $('boardList').innerHTML='<p class="board-meta">'+num(view.length)+' из '+num(rows.length)+' артикулов</p>'+(view.length?table(['Артикул','Активный формат','Заказы · 28 дн.','ДРР · 28 дн.','Решение'],view.map(g=>{
-      const p=g.active.length===1?g.active[0]:null;
-      return '<tr><td class="wrap"><button data-board-sku="'+esc(g.sku)+'">'+esc(g.name)+'</button><small>WB '+esc(g.sku)+'</small></td><td>'+esc(g.active.map(p=>modelName(p.r)).join(' + ')||'Нет в реестре')+'</td><td>'+num(p?.month?.orders)+'</td><td>'+pct(p?.ratio)+'</td><td class="wrap">'+boardPill(g.decision.key,g.decision.label)+(hasLowBudget(g)?'<small>Бюджет ниже 1 000 ₽ в срезе</small>':'')+'</td></tr>';
+      const p=g.active.length===1&&g.active[0].r.skus.length===1?g.active[0]:null;
+      return '<tr><td class="wrap"><button data-board-sku="'+esc(g.sku)+'">'+esc(g.name)+'</button><small>WB '+esc(g.sku)+'</small></td><td>'+esc(g.active.map(p=>modelName(p.r)).join(' + ')+(g.excludedActive?(g.active.length?' + ':'')+'Исключённая':'')||'Нет в реестре')+'</td><td>'+num(p?.month?.orders)+'</td><td>'+pct(p?.ratio)+'</td><td class="wrap">'+boardPill(g.decision.key,g.decision.label)+(hasLowBudget(g)?'<small>Бюджет ниже 1 000 ₽ в срезе</small>':'')+'</td></tr>';
     })):'<p class="empty">Связок по этим условиям нет.</p>');
   };
   $('boardSearch').oninput=e=>{boardQuery=e.target.value;fillBoard()};
@@ -711,7 +738,7 @@ function pairDialog(g){
   }).join('');
   const a=g.articles.CPC||g.articles.CPM,last=data.journal.find(e=>String(e.sku)===g.sku&&e.result==='confirmed'&&(!e.campaign||g.pairs.some(p=>String(p.r.id)===String(e.campaign))));
   dialog(esc(g.name),'<div class="board-decision">'+boardPill(g.decision.key,g.decision.label)+'<p>'+esc(g.decision.next)+'</p></div>'+
-    field('Артикул WB',g.sku)+field('Доступный остаток · ФБО + ФБС',num(a?.qty)+' шт. · '+stamp(data.stockAt))+field('Допустимый расход на тест','Нужны подтверждённый резерв и лимит потерь')+field('Ответственный',g.active.length?'Мониторинг':'Очередь запуска')+
+    field('Артикул WB',g.sku)+field('Остаток по панели',num(a?.qty)+' шт. · '+stamp(data.stockAt))+(g.tasks.some(t=>Object.hasOwn(t,'stock_wb'))?field('ФБО + ФБС по сверке очереди',num(g.tasks.find(t=>Object.hasOwn(t,'stock_wb')).stock_wb)+' шт. · '+stamp(g.queueAt)):'')+field('Допустимый расход на тест','Нужны подтверждённый резерв и лимит потерь')+field('Ответственный',g.active.length||g.excludedActive?'Мониторинг':'Очередь запуска')+
     (last?field('Последнее подтверждённое действие',last.action+' · '+stamp(last.time)):'')+
     (g.tasks.length&&!(g.choice&&Date.parse(g.choice.time)>Date.parse(g.queueAt))?field('Очередь на '+stamp(g.queueAt),g.tasks.map(t=>t.task).join(' · ')):'')+
     '<h3>Сравнение кампаний</h3><p>'+esc(comparisonSummary(g))+'</p>'+ (cards||'<p class="empty">Кампаний в доступном реестре нет.</p>')+'<p class="note">Для подтверждения прироста нужны контрольный товар, зрелая атрибуция и сопоставимые дни работы. Размерный ряд, прибыль, резерв теста и факт автопополнения требуют отдельной сверки.</p>');
@@ -804,7 +831,7 @@ function eventRole(e) {
 function reportQueue(e) {
   try {
     if(e.action==='Очередь задач' && eventRole(e)) {
-      const rows=JSON.parse(e.after);
+      const rows=journalValue(e.after);
       if(!Array.isArray(rows)||!rows.every(r=>r && typeof r.task==='string' && r.task.trim())) return null;
       return rows;
     }
@@ -851,7 +878,7 @@ function queuePanel(events) {
   const rows=(agentExpanded?visible:visible.slice(0,5)).map(r=>{
     const p=products.get(String(r.sku));
     return '<li><div><strong>'+esc(p?.name||r.task)+'</strong><small>'+esc([r.sku&&'WB '+r.sku,r.campaign&&'Кампания '+r.campaign,p&&r.task].filter(Boolean).join(' · '))+'</small></div>'+
-      (p?'<span class="agent-qty">'+num(p.qty)+' шт.</span>':'')+'</li>';
+      (Object.hasOwn(r,'stock_wb')?'<span class="agent-qty">'+(r.stock_wb==null?'WB не сверено':'WB · '+num(r.stock_wb)+' шт.')+'</span>':p?'<span class="agent-qty">Панель · '+num(p.qty)+' шт.</span>':'')+'</li>';
   }).join('');
   return '<section class="box agent-panel">'+section('Очередь задач',s?'Список на '+stamp(s.time):'')+
     agentTabs('queue-role',[['launch','Запуск'],['monitor','Мониторинг']],queueTab)+
@@ -920,16 +947,16 @@ function agentResults(events) {
   const startedToday=new Set(starts.filter(e=>agentDay(e.time)===today).map(e=>e.campaign));
   const firstStart=new Map();
   for(const e of starts)firstStart.set(String(e.campaign),new Date(e.time).toLocaleDateString('sv-SE',{timeZone:'Europe/Moscow'}));
-  const latestCoverage=events.find(e=>e.action==='Сверка покрытия CPC' && e.before && e.after);
-  const coverageText=!excluded.size && latestCoverage && [latestCoverage.before,latestCoverage.after].map(v=>coverageFraction(journalValue(v)));
-  const metrics=data.daily.filter(([day,id])=>firstStart.has(String(id)) && day>firstStart.get(String(id)) && day<=data.lastComplete);
+  const coverageText=lastQueueCoverage();
+  const metrics=data.registry&&Array.isArray(data.excludedCampaigns)?rowsForBoardPeriod().filter(r=>firstStart.has(String(r.id))).flatMap(r=>(checkedDays(r)||[]).filter(d=>d[0]>firstStart.get(String(r.id))).map(([day,spend,orders,revenue])=>[day,r.id,spend,orders,revenue])):[];
   const stats=aggregate(metrics);
   return '<section class="box agent-results">'+section('Результаты запусков','Статистика WB за полные дни после запуска')+
     '<div class="agent-kpis">'+[['Запущено сегодня',num(startedToday.size),'Кампании · Тбилиси'],['Рекламные заказы',num(stats.orders),'По запущенным кампаниям'],['ДРР',pct(stats.ratio),'Расход / сумма заказов']].map(([k,v,n])=>'<div><small>'+k+'</small><b>'+v+'</b><small>'+n+'</small></div>').join('')+'</div>'+
-    (coverageText?.[1]?'<div class="agent-coverage"><span>Покрытие CPC</span><strong>'+esc(coverageText.filter(Boolean).join(' → '))+'</strong><small>'+stamp(latestCoverage.time)+'</small></div>':'')+
-    '<p class="agent-caption">'+(metrics.length?'Есть статистика по '+new Set(metrics.map(r=>r[1])).size+' из '+firstStart.size+' кампаний · по '+date(data.lastComplete):'По запущенным кампаниям пока нет статистики за полный день.')+'</p></section>';
+    (coverageText?'<p class="agent-caption">'+esc(coverageText)+'</p>':'')+
+    '<p class="agent-caption">'+(metrics.length?'Есть статистика по '+new Set(metrics.map(r=>r[1])).size+' из '+firstStart.size+' кампаний · по '+date(data.registry?.asOfDay):'По запущенным кампаниям пока нет статистики за полный день.')+'</p></section>';
 }
 function agentsPage() {
+  if(!Array.isArray(data.excludedCampaigns))return title('Работа агентов','WEAR PLUS')+'<section class="box"><p>Список исключений недоступен. Очередь и показатели ожидают сверки.</p></section>';
   const events=agentEvents();
   return title('Работа агентов','Wildberries · время Тбилиси',modeBadge())+
     '<div class="agent-pair">'+Object.keys(agentRoles).map(k=>agentCard(k,events)).join('')+'</div>'+
@@ -987,7 +1014,7 @@ function typeWorkspace() {
     typeTabs(model)+'<section class="box type-policy">'+section(model+' · '+typeLabels[model],model==='CPC'?'По умолчанию автопилот ведёт товары с остатком.':'По умолчанию автопилот ведёт артикулы действующих CPM. Другие можно включить вручную.','<button class="btn" data-config="'+model+'">'+icon('rules')+'Настройки '+model+'</button>')+
     '<dl class="policy-strip"><div><dt>Цель</dt><dd>'+esc(goalLabels[p.goal])+'</dd></div><div><dt>Целевой ДРР</dt><dd>до '+num(p.target,p.target%1?2:0)+'%</dd></div><div><dt>Максимальная ставка</dt><dd>'+(p.max_bid==null?'Без лимита':num(p.max_bid,2)+' ₽')+'</dd></div></dl>'+
     '<p class="stock-note">В рекламу допускаются только товары с подтверждённым остатком больше нуля. Остатки на '+stamp(data.stockAt)+'.</p></section>'+
-    '<section class="box">'+section('Артикулы '+model,available.length+' в наличии · '+(snapshot?'Покрытие '+model+' '+snapshot.active+' / '+snapshot.total+' допущенных в наличии · последняя сверка WB '+stamp(snapshot.checked):data.registryError||'Ожидается сверка WB'))+
+    '<section class="box">'+section('Артикулы '+model,available.length+' в наличии · '+(snapshot?'Покрытие '+model+' '+snapshot.active+' / '+snapshot.total+' по остаткам панели · кампании WB на '+stamp(snapshot.checked)+(model==='CPC'&&lastQueueCoverage()?' · '+lastQueueCoverage():''):data.registryError||'Ожидается сверка WB'))+
     '<div class="list">'+toolbar([['all','Все артикулы'],['available','В наличии'],['active','В активной '+model],['eligible','Доступны автопилоту'],['off','Автопилот выключен'],['blocked','Нет подтверждённого остатка']],'Артикул WB, название или ID кампании')+'</div><div id="results"></div></section>';
 }
 function articleTable(q) {
