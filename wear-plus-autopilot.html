@@ -1566,7 +1566,7 @@ function pairDialog(g){
     return '<article class="board-pair"><h3>'+esc(modelName(r))+' · '+esc(r.id)+(r.ownerWatch?' · Наблюдение владельца':'')+'</h3><p>'+pill(registryStatus[r.status]||r.status,Number(r.status)===9?'ok':'')+' <small>WB '+stamp(r.checked)+'</small></p>'+
       field('Цель ДРР',p.target==null?'—':(r.unified&&p.target===10?'строго ниже ':'до ')+pct(p.target))+field('Цель управления',goalLabels[p.article?.goal??policy?.goal]||'—')+
       field('7 дней · заказы / расход / ДРР',line(p.week))+field('28 дней · заказы / расход / ДРР',line(p.month))+field('Дни с показами / заказы за такой день',num(p.days)+' / '+(p.days>0&&p.month?.orders!=null?num(p.month.orders/p.days,2):'—'))+
-      field('Ставка · '+(model==='CPC'?'за клик':'за 1 000 показов'),bid||'Нет сверки')+(model==='CPC'?(policy?.max_bid!=null?field('Лимит ставки формата CPC',rub(policy.max_bid)):''):field('Лимит ставки',p.article?.max_bid!=null?rub(p.article.max_bid):policy?(policy.max_bid!=null?rub(policy.max_bid):'Дополнительный лимит не задан'):'—'))+
+      field('Ставка · '+(model==='CPC'?'за клик':'за 1 000 показов'),bid||'Нет сверки')+(model==='CPC'?'':field('Лимит ставки',p.article?.max_bid!=null?rub(p.article.max_bid):policy?(policy.max_bid!=null?rub(policy.max_bid):'Дополнительный лимит не задан'):'—'))+
       field('Бюджет по последней сверке',rub(v?.budget))+rateReview(g,p,field)+
       (v?.today?field('За '+date(v.today)+' · предварительно',num(v.today_orders)+' заказов · '+rub(v.today_spend)+' · ДРР '+pct(v.today_drr)):'')+
       (o?.reason?'<details><summary>Наблюдение мониторинга · '+stamp(o.time)+'</summary><p class="note">'+esc(o.reason)+'</p></details>':'')+(o?'<small>Наблюдение '+stamp(o.time)+' · Тбилиси</small>':'')+(Number(r.status)===9&&v?.budget!=null&&v.budget<1000?'<p class="note">Остаток ниже 1 000 ₽. Причину и суточный счётчик нативного пополнения нужно подтвердить в WB.</p>':'')+
@@ -1583,7 +1583,7 @@ function pairDialog(g){
 function regulation(){
   const parts=[
     ['Допуск и защита',['Перед каждым изменением автопилот проверяет общий режим, исключения, допуск каждой связки, ФБО + ФБС, защиту и незавершённые операции. Ручное решение имеет приоритет. При неизвестном остатке запуск, пополнение и повышение откладываются. При подтверждённом нуле управляемое размещение передают на безопасную остановку.','Защита действует при заказах и суммарном ДРР за 28 закрытых дней в пределах индивидуальной цели до 10%. Для единой верхняя граница строго ниже 10%. После длительной паузы проверяют последний рабочий период. Исключённый активный ID занимает SKU при проверке дублей.']],
-    ['Очередь и выбор формата',['Сначала готовая кампания с бюджетом, затем подходящий черновик или пауза, затем создание. Внутри группы учитывают спрос и доступный запас. На SKU работает один формат. При конфликте мониторинг сверяет защиту, число заказов, дни с показами, заказы в день и суммарный ДРР. При встречных преимуществах сохраняют действующего эффективного лидера.','Перед стартом сверяют причину паузы, минимальную ставку WB, лимит и деньги. Передача мониторингу происходит после независимого статуса 9 с подтверждёнными SKU, ставкой и бюджетом. Общую кампанию меняют только после проверки всех товаров.']],
+    ['Очередь и выбор формата',['Сначала готовая кампания с бюджетом, затем подходящий черновик или пауза, затем создание. Внутри группы учитывают спрос и доступный запас. На SKU работает один формат. При конфликте мониторинг сверяет защиту, число заказов, дни с показами, заказы в день и суммарный ДРР. При встречных преимуществах сохраняют действующего эффективного лидера.','Перед стартом сверяют причину паузы, минимальную ставку WB и доступный бюджет. Передача мониторингу происходит после независимого статуса 9 с подтверждёнными SKU, ставкой и бюджетом. Общую кампанию меняют только после проверки всех товаров.']],
     ['Тест ставки CPC',['В настройках CPC выберите режим теста. В режиме «Только расчёт» автопилот рассчитывает шаг. В рабочем режиме изменение ставки также требует включённого переключателя CPC и допуска к управлению. Правила повышения, снижения и передачи решения владельцу приведены в разделе «Как проходит тест ставки CPC».']],
     ['Экономика и наличие',['Перед изменением ставки мониторинг сверяет ставку WB, бюджет, расход, заказы и целевой ДРР. Для повышения требуется подтверждённый положительный остаток артикула по ФБО и ФБС в сумме. Для расчёта шага учитываются минимальная ставка и шаг WB.']],
     ['CPM и единая',['Для ручной CPM проверяют воронку показ → клик → заказ по каждой измеримой зоне. Ориентир за 1 000 показов равен 1 000 × CTR × конверсия клика × допустимый расход на заказ. У единой общая ставка. При зрелом устойчивом превышении цели у незащищённой ручной CPM проверяют снижение на 10% в измеримой зоне. Повышение ручной CPM и изменение ставки единой автоматически не выполняются.']],
@@ -1713,10 +1713,10 @@ function managementModelRows(){
     rows+=managementRow('Цель и ставка','Базовая цель ДРР берётся из CPM. Для защиты единой кампании ДРР должен быть строго ниже 10%. Ставка задаётся в WB.',
       '<a class="mg-link" href="#campaigns-unified">К кампаниям</a>');
   }else{
-    const cap=policy?.max_bid;
+    const cap=model==='CPM'?policy?.max_bid:null, title=model==='CPC'?'Цель и ДРР':'Цель и ставка';
     const label=policy?[goalLabels[policy.goal],policy.target!=null?'Базовый потолок ДРР '+num(policy.target,policy.target%1?2:0)+'%':null,
-      cap==null?null:'Лимит ставки формата — '+num(cap,cap%1?2:0)+' ₽ '+(model==='CPC'?'за клик':'за 1 000 показов')].filter(Boolean).map(esc).join(' · '):'Настройки типа недоступны. Обновите данные.';
-    rows+=managementRow('Цель и ставка',label,'<button type="button" class="btn" data-config="'+model+'" aria-label="Изменить цель и ставку '+model+'" '+((policy?.revision!=null)?'':'disabled')+'>Изменить</button>');
+      cap==null?null:'Лимит ставки формата — '+num(cap,cap%1?2:0)+' ₽ за 1 000 показов'].filter(Boolean).map(esc).join(' · '):'Настройки типа недоступны. Обновите данные.';
+    rows+=managementRow(title,label,'<button type="button" class="btn" data-config="'+model+'" aria-label="Настроить '+model+'" '+((policy?.revision!=null)?'':'disabled')+'>Изменить</button>');
     rows+=managementRow('Артикулы под управлением',model==='CPC'?'По умолчанию участвуют артикулы в наличии. Допуск можно изменить для каждого.':'По умолчанию участвуют товары из действующих CPM. Другие артикулы можно включить вручную.',
       '<a class="mg-link" href="#stock-'+model.toLowerCase()+'">Выбрать артикулы</a>');
     if(model==='CPC')rows+=cpcLadderRules();
@@ -2129,7 +2129,7 @@ function typeWorkspace() {
   const checkedCoverage=snapshot&&wbTime?' · покрытие '+model+' '+num(active)+' / '+num(enrolled.length):'';
   return title('Артикулы и автопилот','Выберите тип оплаты, задайте цель и укажите, какими артикулами может управлять автопилот.',modeBadge())+
     typeTabs(model)+'<section class="box type-policy">'+section(model+' · '+typeLabels[model],model==='CPC'?'По умолчанию автопилот ведёт товары с остатком.':'По умолчанию автопилот ведёт артикулы действующих CPM. Другие можно включить вручную.','<button class="btn" data-config="'+model+'">'+icon('rules')+'Настройки '+model+'</button>')+
-    '<dl class="policy-strip"><div><dt>Цель</dt><dd>'+esc(goalLabels[p.goal])+'</dd></div><div><dt>Целевой ДРР</dt><dd>до '+num(p.target,p.target%1?2:0)+'%</dd></div><div><dt>Лимит ставки формата</dt><dd>'+(p.max_bid==null?'Без лимита':num(p.max_bid,2)+' ₽')+'</dd></div></dl>'+
+    '<dl class="policy-strip"><div><dt>Цель</dt><dd>'+esc(goalLabels[p.goal])+'</dd></div><div><dt>Целевой ДРР</dt><dd>до '+num(p.target,p.target%1?2:0)+'%</dd></div>'+(model==='CPM'?'<div><dt>Лимит ставки формата</dt><dd>'+(p.max_bid==null?'Без лимита':num(p.max_bid,2)+' ₽')+'</dd></div>':'')+'</dl>'+
     '<p class="stock-note">Доступно к заказу по данным WB (ФБО + ФБС)'+(wbTime?' на '+stamp(wbTime):' · сверка ожидается')+'. Остатки панели на '+stamp(data.stockAt)+'. </p></section>'+
     '<section class="box">'+section('Артикулы '+model,availability+checkedCoverage)+
     '<div class="list">'+toolbar([['all','Все артикулы'],['available','В наличии'],['active','В активной '+model],['eligible','Доступны автопилоту'],['off','Автопилот выключен'],['blocked','Нет подтверждённого остатка']],'Артикул WB, название или ID кампании')+'</div><div id="results"></div></section>';
@@ -2154,18 +2154,20 @@ function articleTable(q) {
 }
 
 function policyDialog(model) {
-  const p=typePolicy(model),unit=model==='CPC'?'за клик':'за 1 000 показов';
+  const p=typePolicy(model),editBid=model==='CPM';
   if(!p||p.revision==null){say('Не удалось загрузить настройки этого формата. Обновите данные.');return}
-  dialog('Цель и ставка · '+esc(model),'<form class="policy-form mg-form" id="policyForm"><label>Цель автопилота<select id="policyGoal">'+Object.entries(goalLabels).map(([v,t])=>'<option value="'+v+'" '+(p.goal===v?'selected':'')+'>'+t+'</option>').join('')+'</select></label>'+
+  dialog((editBid?'Цель и ставка':'Цель и ДРР')+' · '+esc(model),'<form class="policy-form mg-form" id="policyForm"><label>Цель автопилота<select id="policyGoal">'+Object.entries(goalLabels).map(([v,t])=>'<option value="'+v+'" '+(p.goal===v?'selected':'')+'>'+t+'</option>').join('')+'</select></label>'+
     '<label>Целевой ДРР, %<input id="policyTarget" type="number" min="0.01" max="10" step="0.01" value="'+esc(p.target)+'" required></label>'+
-    '<label>Лимит ставки всего формата, ₽ '+unit+'<input id="policyBid" type="number" min="0.01" max="99999999" step="0.01" aria-describedby="policyBidHint" placeholder="Без дополнительного ограничения" value="'+esc(p.max_bid??'')+'"></label>'+
-    '<p class="mg-hint" id="policyBidHint">Поле можно оставить пустым. Если задать лимит для формата, автопилот отложит запуск новой кампании, когда минимальная ставка WB выше этого лимита.</p>'+
+    (editBid?'<label>Лимит ставки всего формата, ₽ за 1 000 показов<input id="policyBid" type="number" min="0.01" max="99999999" step="0.01" aria-describedby="policyBidHint" placeholder="Без дополнительного ограничения" value="'+esc(p.max_bid??'')+'"></label>'+
+    '<p class="mg-hint" id="policyBidHint">Поле можно оставить пустым. Если задать лимит для формата, автопилот отложит запуск новой кампании, когда минимальная ставка WB выше этого лимита.</p>':'')+
     '<div class="mg-related"><button type="button" class="subtle" id="chooseSku">Выбрать артикулы '+esc(model)+'</button><small hidden>Сохраните изменения или верните прежние значения, чтобы перейти к артикулам.</small></div>'+
     '<p id="policyError" role="alert" class="mg-error"></p><div class="dialogfoot"><button class="btn" type="button" id="dismiss">Отмена</button><button class="btn primary" type="submit" id="savePolicy">Сохранить</button></div></form>');
-  const form=$('policyForm'),jump=$('chooseSku');
+  const form=$('policyForm'),jump=$('chooseSku'),bid=$('policyBid');
+  // The policy RPC replaces all values after checking the form revision.
+  const bidValue=()=>bid?(bid.value===''?null:bid.valueAsNumber):p.max_bid??null;
   function update(){
     const changed=$('policyGoal').value!==p.goal||$('policyTarget').valueAsNumber!==Number(p.target)||
-      ($('policyBid').value===''?null:$('policyBid').valueAsNumber)!==(p.max_bid==null?null:Number(p.max_bid));
+      (editBid&&bidValue()!==(p.max_bid==null?null:Number(p.max_bid)));
     jump.disabled=savingPolicy||changed;jump.nextElementSibling.hidden=!changed;
   }
   form.oninput=update;form.onchange=update;
@@ -2178,7 +2180,7 @@ function policyDialog(model) {
   };
   form.onsubmit=async e=>{
     e.preventDefault();if(savingPolicy)return;
-    const values={goal:$('policyGoal').value,target:$('policyTarget').valueAsNumber,max_bid:$('policyBid').value===''?null:$('policyBid').valueAsNumber,policy_revision:p.revision};
+    const values={goal:$('policyGoal').value,target:$('policyTarget').valueAsNumber,max_bid:bidValue(),policy_revision:p.revision};
     jump.disabled=true;
     const inputs=[...form.querySelectorAll('input,select')];inputs.forEach(el=>el.disabled=true);
     try{await savePolicy(model,'model',values)}finally{inputs.forEach(el=>el.disabled=false);if(form.isConnected)update()}
