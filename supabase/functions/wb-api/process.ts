@@ -5,6 +5,7 @@ import { privateShopAllowed } from './daily-access.ts';
 import { aggregateUnitFinance, mergeUnitFinance } from './unit.ts';
 import {PROMO_SHOP,aggregatePromocodes,mergePromocodes} from './promocodes.ts';
 import {financeIntegrity} from './integrity.ts';
+import {LOYALTY_FIELDS,aggregateLoyalty,mergeLoyalty} from './loyalty.ts';
 
 // One durable page per invocation. Cron, not the browser, owns continuation.
 export async function processPage(admin: any, job: any, shopId: string, wbFetch: any) {
@@ -20,7 +21,7 @@ export async function processPage(admin: any, job: any, shopId: string, wbFetch:
     // Smaller durable pages retain the same cursor/money transaction while
     // leaving headroom below the observed ~2-second Edge CPU limit.
     dateFrom: job.date_from, dateTo: `${job.date_to}T23:59:59`, limit: 10000,
-    rrdId: Number(job.cursor_id), period: job.summary?.pilot?.finance_period || 'weekly', fields: shopId===PROMO_SHOP?[...FINANCE_FIELDS,'uuidPromocode']:FINANCE_FIELDS,
+    rrdId: Number(job.cursor_id), period: job.summary?.pilot?.finance_period || 'weekly', fields: shopId===PROMO_SHOP?[...FINANCE_FIELDS,'uuidPromocode',...LOYALTY_FIELDS]:FINANCE_FIELDS,
   });
   const rows = sanitizeRows(response || [],shopId===PROMO_SHOP);
   // Check the raw sequence: deduplication must not hide an out-of-order last row.
@@ -49,6 +50,8 @@ export async function processPage(admin: any, job: any, shopId: string, wbFetch:
     // A malformed optional field leaves this feature unprepared, not false zero.
     try{model.promocodes=mergePromocodes(previousModel?.promocodes,aggregatePromocodes(freshRows,cursor.toString(),{dateFrom:job.date_from,dateTo:job.date_to}));}
     catch{model.promocodes={version:1,cursor_id:cursor.toString(),row_count:model.row_count,covered_rows:0,unallocated_rows:0,buckets:[]};}
+    try{model.loyalty=mergeLoyalty(previousModel?.loyalty,aggregateLoyalty(freshRows,cursor.toString(),{dateFrom:job.date_from,dateTo:job.date_to}),Number(previousModel?.row_count||0));}
+    catch{model.loyalty={version:1,loyalty_id:4414,cursor_id:cursor.toString(),row_count:model.row_count,covered_rows:0,unallocated_rows:0,buckets:[]};}
   }
   if(await privateShopAllowed(admin,shopId,'overview') || await privateShopAllowed(admin,shopId)) {
     model.daily=mergeDailyFinance(previousModel?.daily,

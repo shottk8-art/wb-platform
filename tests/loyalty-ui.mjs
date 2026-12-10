@@ -1,0 +1,20 @@
+import assert from 'node:assert/strict';import vm from 'node:vm';import {readFileSync} from 'node:fs';
+class Element{constructor(){this.value='';this.hidden=false;this.textContent='';this.events={};this.dataset={};this.classList={toggle(){}};this.attrs={};}addEventListener(k,fn){this.events[k]=fn;}setAttribute(k,v){this.attrs[k]=v;}}
+const nodes=new Map(),el=id=>{if(!nodes.has(id))nodes.set(id,new Element());return nodes.get(id);};
+const buttons=['net_qty','net_discount'].map(k=>Object.assign(new Element(),{dataset:{loyaltyMetric:k}}));
+let pending=[],mode='ready',calls=[];
+const ready={status:'ready',totals:{net_qty:3,net_discount:'300.00',sold_qty:4,returned_qty:1,sold_discount:'400.00'},days:[{day:'2026-11-05',net_qty:3,net_discount:'300.00'}]};
+const window={WBApi:{cabinet(action,month,refresh,payload){calls.push({action,month,payload});if(mode==='defer')return new Promise(resolve=>pending.push(resolve));if(mode==='fail')return Promise.reject(new Error('Ошибка связи'));return Promise.resolve(mode==='loading'?{status:'loading',missing_months:['2026-11']}:ready);}},addEventListener(){}};
+const state={window,document:{getElementById:el,querySelectorAll:()=>buttons,addEventListener(){},hidden:false},setTimeout:()=>1,clearTimeout(){},Intl,Date,console};
+vm.createContext(state);vm.runInContext(readFileSync(new URL('../assets/loyalty.js',import.meta.url),'utf8'),state);const api=window.WBLoyalty;
+el('periodSelect').value='2026-11';api.wire();
+const ctx={enabled:true,userId:'owner',shopId:'853b81a0-e0e2-4195-bc80-1cdc362af946'};
+await api.load(ctx);assert.equal(el('loyaltyQty').textContent,'3 шт.');assert.equal(el('loyaltyCost').textContent,'300 ₽');assert.equal(calls[0].payload.from,'2026-11-01');assert.equal(calls[0].payload.to,'2026-11-30');
+await api.load(ctx);assert.equal(calls.length,1,'ready series cached across redraws');
+await api.load({...ctx,shopId:'other-shop'});assert.equal(el('secLoyalty').hidden,true);assert.equal(el('loyaltyQty').textContent,'—');
+mode='defer';const old=api.load({...ctx,refresh:true});assert.equal(el('loyaltyQty').textContent,'—');await api.load({...ctx,shopId:'another-shop'});pending.shift()(ready);await old;assert.equal(el('secLoyalty').hidden,true,'late response cannot paint a different shop');
+window.WBOverviewDates={active:true};el('overviewFrom').value='2026-11-05';el('overviewTo').value='2026-11-06';mode='ready';await api.load({...ctx,refresh:true});assert.equal(calls.at(-1).payload.from,'2026-11-05');assert.equal(calls.at(-1).payload.to,'2026-11-06');
+mode='loading';await api.load({...ctx,refresh:true});assert.equal(el('loyaltyQty').textContent,'—');assert.equal(el('loyaltyChartWrap').hidden,true);assert.match(el('loyaltyState').textContent,/в фоне/);
+mode='fail';await api.load({...ctx,refresh:true});assert.equal(el('loyaltyRetry').hidden,false);assert.equal(el('loyaltyQty').textContent,'—');
+api.reset();assert.equal(el('secLoyalty').hidden,true);
+console.log('Loyalty UI PASS: selected dates, cache, dashes, failures, retries, hidden other shops and late-response isolation.');

@@ -80,6 +80,7 @@ export function sanitizeRows(rows: unknown, includePromo=false) {
     const safe: Record<string, unknown> = {};
     for (const key of FINANCE_FIELDS) if (key in row) safe[key] = row[key];
     if(includePromo && 'uuidPromocode' in row)safe.uuidPromocode=row.uuidPromocode;
+    if(includePromo)for(const key of ['loyaltyId','loyaltyDiscount'])if(key in row)safe[key]=row[key];
     safe.rrdId = String(id);
     unique.set(String(id), safe);
   }

@@ -1,0 +1,19 @@
+#secLoyalty[hidden],#loyaltyChartWrap[hidden]{display:none!important}
+.loyalty-card{padding:20px;min-width:0}
+.loyalty-heading{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:16px}
+.loyalty-heading h2{font-size:15px;margin:0;font-weight:600}
+.loyalty-heading .hint{margin-left:auto}
+.loyalty-metrics{display:flex;align-items:stretch;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+.loyalty-metrics button{display:flex;flex-direction:column;align-items:flex-start;gap:7px;min-width:190px;padding:12px 16px;border:1px solid var(--line);border-radius:12px;background:transparent;color:var(--ink);text-align:left;transition:background .2s ease-out,border-color .2s ease-out}
+.loyalty-metrics button:hover{background:var(--surface-2,var(--bg))}
+.loyalty-metrics button.active{background:var(--surface-2,var(--bg));border-color:var(--accent)}
+.loyalty-metrics button>span{font-size:13px;color:var(--ink-mute)}
+.loyalty-metrics strong{font-size:22px;line-height:1.2;font-weight:600;font-variant-numeric:tabular-nums}
+.loyalty-metrics button:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+.loyalty-details,.loyalty-state{font-size:13px;color:var(--ink-mute);line-height:1.55;margin:8px 0}
+.loyalty-state:empty{display:none}
+.loyalty-chart{height:250px;position:relative;min-width:0}
+.loyalty-card .trend-period-summary{font-size:12px}
+.loyalty-card .trend-tooltip dl>div:last-child{display:none}
+@media(max-width:600px){.loyalty-card{padding:16px}.loyalty-heading .hint{margin-left:0;width:100%}.loyalty-metrics{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}.loyalty-metrics button{min-width:0;padding:12px}.loyalty-metrics strong{font-size:22px}.loyalty-chart{height:220px}}
+@media(prefers-reduced-motion:reduce){.loyalty-metrics button{transition:none}}

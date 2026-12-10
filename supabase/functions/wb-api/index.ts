@@ -14,6 +14,7 @@ import { stocksAction, processStocks, queueForecastRecovery } from './stocks.ts'
 import { readMediaHistoryResponse } from './media.ts';
 import {deferRequest,retrySeconds} from './rate-limit.ts';
 import {processPromoPage,promoAction} from './promocodes.ts';
+import {loyaltyAction} from './loyalty.ts';
 
 const CONNECTION_COLUMNS = "seller_id,seller_name,expires_at,checked_at,next_request_at";
 const JOB_COLUMNS = "id,date_from,date_to,cursor_id,status,summary,row_count,error_message,updated_at";
@@ -138,6 +139,7 @@ Deno.serve(async (req) => {
       return json(await operatorAction(admin,shop,auth.user.id,body));
     }
     await requireSections(admin,auth.user.id,actionSections(body.action));
+    if(['loyalty_read','loyalty_prepare'].includes(body.action))return json(await loyaltyAction(admin,shopId,body));
     if(body.action==='overview_dates')return json(await readOverviewDates(admin,shopId,body));
     if(body.action==='manual_expenses_save')return json(await saveManualExpenseDates(admin,shopId,body));
     if(['daily','daily_start','unit','ozon_months'].includes(body.action)) {

@@ -1,9 +1,10 @@
 import {ApiError,cents,rub,validatePeriod,validateKey,pageCursor,sanitizeRows} from './core.ts';
 import {deferRequest} from './rate-limit.ts';
+import {LOYALTY_FIELDS,aggregateLoyalty,mergeLoyalty} from './loyalty.ts';
 
 export const PROMO_SHOP='853b81a0-e0e2-4195-bc80-1cdc362af946';
 export const PROMO_OWNER='bbb002c4-cd7a-490d-b9c0-72aed5424261';
-export const PROMO_FIELDS=['rrdId','sellerOperName','docTypeName','quantity','retailPriceWithDisc','retailAmount','rrDate','uuidPromocode'];
+export const PROMO_FIELDS=['rrdId','sellerOperName','docTypeName','quantity','retailPriceWithDisc','retailAmount','rrDate','uuidPromocode',...LOYALTY_FIELDS];
 const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const lower=(v:any)=>String(v??'').trim().toLowerCase();
 const month=(date:string)=>date.slice(0,7)+'-01';
@@ -209,6 +210,8 @@ export async function processPromoPage(admin:any,job:any,fetcher:any){
       dateFrom:job.date_from,dateTo:job.date_to+'T23:59:59',rrdId:Number(job.cursor_id),limit:50000,period:job.finance_period,fields:PROMO_FIELDS});
     const cursor=pageCursor(raw||[],String(job.cursor_id)),rows=sanitizeRows(raw||[],true).filter((r:any)=>BigInt(String(r.rrdId))>BigInt(job.cursor_id));
     const model=mergePromocodes(job.model,aggregatePromocodes(rows,cursor,{dateFrom:job.date_from,dateTo:job.date_to}));
+    try{model.loyalty=mergeLoyalty(job.model?.loyalty,aggregateLoyalty(rows,cursor,{dateFrom:job.date_from,dateTo:job.date_to}),Number(job.row_count||0));}
+    catch{model.loyalty={version:1,loyalty_id:4414,cursor_id:cursor,row_count:model.row_count,covered_rows:0,unallocated_rows:0,buckets:[]};}
     if(!raw?.length&&(model.covered_rows!==model.row_count||model.unallocated_rows))throw new ApiError(400,'WB не вернул полные ID или даты промокодов. Последний полный снимок сохранён');
     if(!raw?.length&&model.buckets.some((b:any)=>b.sold_realized_amount==null||b.returned_realized_amount==null))throw new ApiError(400,'WB не вернул суммы «Вайлдберриз реализовал» по всем промокодам. Последний полный снимок сохранён');
     const {data:committed,error}=await admin.rpc('wb_promo_commit_page',{p_job_id:job.id,p_lease:job.lease_token,p_expected_cursor:String(job.cursor_id),p_expected_rows:Number(job.row_count),p_model:model,p_complete:!raw?.length});

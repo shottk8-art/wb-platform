@@ -32,6 +32,7 @@
 <link rel="stylesheet" href="/assets/stocks.css?v=20261208-stock-estimate1">
 <link rel="stylesheet" href="/assets/date-range.css?v=20261119-period2">
 <link rel="stylesheet" href="/assets/overview-dates.css?v=20261210-dates1">
+<link rel="stylesheet" href="/assets/loyalty.css?v=20261210-loyalty1">
 <link rel="stylesheet" href="/assets/ozon-ads.css?v=20261204-ozon-ads1">
 </head>
 <body class="corbel">
@@ -469,6 +470,18 @@
       </div>
     </section>
 
+    <section class="section app-view" id="secLoyalty" data-view="overview" hidden aria-labelledby="loyaltyTitle">
+      <div class="card daily-chart-card loyalty-card">
+        <div class="loyalty-heading daily-chart-heading"><h2 id="loyaltyTitle">Скидка лояльности · ID 4414</h2><span class="metric-help"><button class="help-button" type="button" aria-label="Как считается скидка лояльности" aria-expanded="false" aria-controls="loyaltyHelpText"><svg class="icon icon-sm" aria-hidden="true"><use href="#icon-help"/></svg></button><span class="help-popover" id="loyaltyHelpText" role="tooltip">Только скидка ID 4414. Финансовые отчёты отражают выкупленные товары, а не все оформленные заказы. Даты — даты операций отчёта. Возвраты уменьшают количество и сумму скидок. Сумма скидок рассчитана по каждой строке: цена с согласованной скидкой × процент / (100 − процент) × количество, с округлением до копеек. Комиссия за опцию входит в общую комиссию WB и здесь отдельно не выделена. Скидка уже учтена в цене продажи и повторно не вычитается из прибыли.</span></span><span class="hint" id="loyaltyPeriod"></span></div>
+        <div class="loyalty-metrics" role="group" aria-label="Показатель скидки лояльности">
+          <button type="button" data-loyalty-metric="net_qty" class="active" aria-pressed="true"><span>Выкупили со скидкой</span><strong id="loyaltyQty">—</strong></button>
+          <button type="button" data-loyalty-metric="net_discount" aria-pressed="false"><span>Сумма скидок</span><strong id="loyaltyCost">—</strong></button>
+        </div>
+        <p class="loyalty-details" id="loyaltyDetails"></p><p class="loyalty-state" id="loyaltyState" role="status" aria-live="polite"></p><button type="button" class="ghost small" id="loyaltyRetry" hidden>Повторить загрузку</button>
+        <div class="loyalty-chart" id="loyaltyChartWrap" hidden><canvas id="loyaltyChart" role="img" aria-describedby="loyaltyValues"></canvas></div><div class="sr-only" id="loyaltyValues"></div>
+      </div>
+    </section>
+
     <section class="section app-view" id="secAiAnalysis" data-view="overview">
       <div class="section-head"><h2>AI-анализ результатов</h2><span class="hint">выводы, риски и следующие шаги по выбранному магазину, месяцу и площадке</span></div>
       <div class="card ai-analysis-card" id="aiAnalysisCard" data-state="idle">
@@ -753,6 +766,7 @@
 <script src="/assets/dashboard.js?v=20261210-dates1"></script>
 <script src="/assets/period-range.js?v=20261210-dates1"></script>
 <script src="/assets/overview-dates.js?v=20261210-dates1"></script>
+<script src="/assets/loyalty.js?v=20261210-loyalty1"></script>
 <script src="/assets/manual-expenses.js?v=20261210-dates1"></script>
 <script src="/assets/analysis.js?v=20261012-api-ai1"></script>
 <script src="/assets/wb-api.js?v=20261206-logistics1"></script>
@@ -848,6 +862,7 @@
       return;
     }
     activeView = view;
+    window.WBLoyalty?.pause(view!=='overview');
     window.WBOzonAds?.setContext({shopId:shop?.id,shopName:shop?.name,active:view==='reports'&&reportMarketplace==='ozon'&&sectionAllowed('reports')});
     window.WBDaily?.setContext({userId:session?.user?.id,shopId:shop?.id,active:view==='daily'});
     window.WBStock?.setContext({userId:session?.user?.id,shopId:shop?.id,owner:isOwner(),overview:view==='overview'&&overviewScope!=='ozon'&&sectionAllowed('overview'),active:view==='stocks'});
@@ -1205,6 +1220,7 @@
   }
 
   function beginOverviewLoad() {
+    window.WBLoyalty?.reset();
     profitNotice.reset();clearProfitCostFilter();
     apiDisplayedPeriod = null;
     currentTrend = [];
@@ -1224,6 +1240,7 @@
 
   async function reloadOverview() {
     if(!sectionAllowed('overview'))return;
+    window.WBLoyalty?.invalidate();
     const request = ++dashboardRequest;
     beginOverviewLoad();
     try {
@@ -1250,6 +1267,7 @@
   }
 
   function resetShopDisplay() {
+    window.WBLoyalty?.reset();
     window.WBOzonAds?.reset();
     window.WBDaily?.setContext({userId:session?.user?.id,shopId:null,active:false});
     window.WBStock?.setContext({userId:session?.user?.id,shopId:null,active:false});
@@ -1299,6 +1317,7 @@
     const sel = document.getElementById("periodSelect");
     const marketplaces = overviewMarketplaces();
     const displayMarketplace = overviewScope;
+    window.WBLoyalty?.load({shopId:shop.id,userId:session?.user?.id,enabled:sectionAllowed('overview')&&displayMarketplace!=='ozon'&&usesApiData()});
     let loadError = '';
     try {
       if(window.WBOverviewDates?.active) return await renderDatePeriod(request,selectedShop,displayMarketplace);
@@ -1987,6 +2006,7 @@
 
     window.WBRange.wire(()=>renderCurrentPeriod(true),updateOverviewSource);
     window.WBOverviewDates.wire(()=>renderCurrentPeriod(true),updateOverviewSource);
+    window.WBLoyalty.wire();
     document.getElementById("periodSelect").addEventListener("change", () => {window.WBRange.clamp();renderCurrentPeriod(true);});
     document.querySelectorAll('[data-chart-style]').forEach(button=>button.addEventListener('click',()=>{
       window.WBShell.chartStyle=button.dataset.chartStyle;
