@@ -34,8 +34,8 @@
   function state(message,busy){el('secLoyalty').setAttribute('aria-busy',String(busy));el('loyaltyState').textContent=message;el('loyaltyChartWrap').hidden=true;el('loyaltyDetails').textContent='';el('loyaltyRetry').hidden=busy;for(const id of ['loyaltyQty','loyaltyCost'])el(id).textContent='—';}
   function paint(){
     if(result.status!=='ready'){
-      const months=result.missing_months.join(', '),failed=result.status==='error';
-      state(failed?`Не удалось загрузить историю за ${months}. Повторите загрузку.`:`Загружаем историю скидки за ${months}. Загрузка продолжится в фоне.`,!failed);
+      const months=result.missing_months.join(', '),busy=result.status==='loading';
+      state(busy?`Загружаем историю скидки за ${months}. Загрузка продолжится в фоне.`:result.status==='error'?`Не удалось загрузить историю за ${months}. Повторите загрузку.`:`История за ${months} ещё не подготовлена. Повторите загрузку позже.`,busy);
       return;
     }
     el('secLoyalty').setAttribute('aria-busy','false');el('loyaltyState').textContent=result.totals.sold_qty||result.totals.returned_qty?'':'За выбранный период в отчётах нет выкупов и возвратов со скидкой ID 4414.';

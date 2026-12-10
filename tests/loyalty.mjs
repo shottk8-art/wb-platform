@@ -24,6 +24,7 @@ const r=collectLoyalty([saved],p);assert.equal(r.status,'ready');assert.equal(r.
 assert.equal(collectLoyalty([saved],{dateFrom:'2026-11-06',dateTo:'2026-11-07'}).totals.net_qty,0);
 assert.equal(collectLoyalty([{...saved,model:null}],p).status,'needs_preparation','legacy absence is unknown, never zero');
 assert.equal(collectLoyalty([{...saved,model:{...m,covered_rows:4}}],p).status,'error');
+assert.equal(collectLoyalty([{...saved,source:'finance',model:{...m,covered_rows:4}}],p).status,'needs_preparation','a pre-release mid-flight finance snapshot triggers one historical preparation');
 assert.equal(collectLoyalty([{...saved,row_count:6}],p).status,'error','cursor/row coverage must match');
 assert.equal(collectLoyalty([saved,{...saved,created_at:'2026-12-02',status:'loading',model:null}],p).status,'ready','keep last complete coverage while refreshing');
 assert.equal(collectLoyalty([saved],{dateFrom:'2026-10-31',dateTo:p.dateTo}).totals,null,'never present a partial selected period as a total');

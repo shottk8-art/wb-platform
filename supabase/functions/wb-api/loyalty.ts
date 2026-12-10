@@ -53,7 +53,7 @@ export function collectLoyalty(jobs:any[],p:any):LoyaltyResult{
     const finish=[last(start),p.dateTo].sort()[0],candidates=jobs.filter(j=>j.date_from===start&&j.date_to>=finish).sort((a,b)=>b.created_at.localeCompare(a.created_at));
     const saved=candidates.find(valid),pending=candidates.find(j=>j.status==='loading');
     if(saved){selected.push(saved);if(!fetched||saved.updated_at<fetched)fetched=saved.updated_at;}
-    else {missing.push(start.slice(0,7));if(pending)loading.push(start.slice(0,7));else if(candidates[0]?.status==='error'||candidates.some(j=>j.status==='complete'&&j.model?.version===1))errors.push(start.slice(0,7));}
+    else {missing.push(start.slice(0,7));if(pending)loading.push(start.slice(0,7));else if(candidates.some(j=>j.source!=='finance'&&(j.status==='error'||j.status==='complete'&&j.model?.version===1)))errors.push(start.slice(0,7));}
   }
   if(missing.length)return {status:loading.length?'loading':errors.length?'error':'needs_preparation',period:p,loyalty_id:LOYALTY_ID,missing_months:missing,loading_months:loading,error_months:errors,fetched_at:fetched,totals:null,days:[]};
   const byDay=new Map<string,any>();for(const j of selected)for(const b of j.model.buckets)if(b.day>=p.dateFrom&&b.day<=p.dateTo)byDay.set(b.day,b);
@@ -78,7 +78,7 @@ export async function loyaltyAction(admin:any,shopId:string,body:any){
       admin.from('wb_promo_jobs').select('date_from,date_to,status,row_count,cursor_id,created_at,updated_at,model:model->loyalty').eq('shop_id',shopId).gte('date_from',month(p.dateFrom)).lte('date_from',month(p.dateTo)).order('created_at',{ascending:false})
     ]);
     if(regular.error||backfill.error)throw new ApiError(500,'Не удалось прочитать скидку лояльности. Повторите загрузку');
-    return collectLoyalty([...(regular.data||[]),...(backfill.data||[])],p);
+    return collectLoyalty([...(regular.data||[]).map((j:any)=>({...j,source:'finance'})),...(backfill.data||[]).map((j:any)=>({...j,source:'history'}))],p);
   }
   let result=await read();
   if(body.action==='loyalty_prepare'){
