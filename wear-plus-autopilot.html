@@ -386,6 +386,125 @@ function functionRuntimeSummary(p){
   };
   return row('queue','Очередь')+row('monitor','Мониторинг');
 }
+
+async function openGrowthSettings(event){
+  const button=event.currentTarget;
+  if(button.disabled)return;
+  button.disabled=true;
+  let choices;
+  try{
+    const response=await window.supabaseClient.rpc('wear_plus_campaign_registry');
+    if(response.error)throw response.error;
+    if(!button.isConnected||!$('modal').open)return;
+    if(!Array.isArray(response.data?.rows)||!Array.isArray(data.excludedCampaigns))throw Error('Не удалось сверить список доступных кампаний.');
+    const excluded=new Set(data.excludedCampaigns.map(x=>String(x.campaign_id??x.id??x)));
+    choices=response.data.rows.filter(r=>String(r.payment).toLowerCase()==='cpc'&&[9,11].includes(Number(r.status))&&r.skus?.length===1&&!excluded.has(String(r.id)))
+      .sort((a,b)=>Number(a.status)-Number(b.status));
+  }catch(err){say(err.message);return}finally{button.disabled=false}
+  if(!choices.length){say('Действующих или приостановленных CPC с одним артикулом нет.');return}
+  $('modal').close();
+  dialog('Тесты CPC','<div class="policy-form"><label>Кампания и артикул<select id="growthCampaign">'+choices.map(r=>'<option value="'+esc(String(r.id))+'">'+esc(r.name||r.id)+' · WB '+esc(String(r.skus[0]))+(Number(r.status)===11?' · на паузе':'')+'</option>').join('')+'</select></label><section id="growthBody" aria-live="polite"></section></div>');
+  const picker=$('growthCampaign'),body=$('growthBody');
+  let serial=0;
+  async function load(){
+    const token=++serial,r=choices.find(x=>String(x.id)===picker.value);
+    body.textContent='Загрузка…';
+    if(!r)return;
+    try{
+      const identity={p_campaign:String(r.id),p_sku:String(r.skus[0])};
+      const [limits,review]=await Promise.all([
+        window.supabaseClient.rpc('wear_plus_growth_limits',identity),
+        window.supabaseClient.rpc('wear_plus_growth_review',identity)
+      ]);
+      if(serial!==token||!body.isConnected)return;
+      const reviewPanel=document.createElement('section');
+      body.replaceChildren(reviewPanel);
+      if(review.error){reviewPanel.textContent='Проверка текущего теста недоступна: '+review.error.message}
+      else if(review.data?.open){
+        const entry=review.data;
+        const rate=value=>value!=null&&Number.isFinite(Number(value))?(Number(value)/100).toLocaleString('ru-RU')+' ₽':'нет свежей сверки';
+        const places={search:'поиск',recommendations:'рекомендации',combined:'единая зона'};
+        const headline=document.createElement('h3');headline.textContent='Открытый тест ставки';reviewPanel.append(headline);
+        const info=document.createElement('p');
+        info.textContent='До теста '+rate(entry.base_kopecks)+' · на тесте '+rate(entry.test_kopecks)+' · в WB '+rate(entry.actual_kopecks)+'. '+
+          (places[entry.placement]?'Зона: '+places[entry.placement]+'. ':'')+'Ответственный за выход: '+(entry.exit_owner||'не указан')+'.';
+        reviewPanel.append(info);
+        const stage=document.createElement('p');stage.textContent=entry.stage?.reason||'Ожидается первая контрольная сверка.';
+        reviewPanel.append(stage);
+        const actions=document.createElement('div');actions.className='tools';reviewPanel.append(actions);
+        const errorText=document.createElement('p');errorText.setAttribute('role','alert');reviewPanel.append(errorText);
+        const options=[
+          ['ack_exit','Принять задачу выхода',entry.needs_exit&&!entry.acknowledged],
+          ['close_at_base','Завершить на подтверждённой базовой ставке',entry.can_close_baseline],
+          ['close_growth','Принять результат и завершить тест',entry.can_close_growth]
+        ];
+        if(entry.acknowledged){const ack=document.createElement('p');ack.textContent='Задача выхода принята.';reviewPanel.append(ack)}
+        for(const [resolution,title,available] of options){
+          if(!available)continue;
+          const btn=document.createElement('button');btn.type='button';btn.className='btn';btn.textContent=title;
+          btn.onclick=async()=>{
+            if(btn.disabled)return;
+            for(const el of actions.querySelectorAll('button'))el.disabled=true;
+            picker.disabled=true;
+            try{
+              const result=await window.supabaseClient.rpc('wear_plus_growth_review',{...identity,p_intent:entry.intent,p_resolution:resolution});
+              if(result.error)throw result.error;
+              if(body.isConnected)await load();
+            }catch(err){errorText.textContent=err.message}
+            finally{picker.disabled=false;for(const el of actions.querySelectorAll('button'))el.disabled=false}
+          };
+          actions.append(btn);
+        }
+      }
+      if(limits.error){const failure=document.createElement('p');failure.textContent='Лимиты недоступны: '+limits.error.message;body.append(failure);return}
+      const v=limits.data;
+      if(Number(r.status)!==9&&!v.enabled){
+        if(!review.data?.open&&!review.error){const note=document.createElement('p');note.textContent='Для этой кампании на паузе нет открытого теста.';body.append(note)}
+        return;
+      }
+      const form=document.createElement('form');form.className='policy-form';
+      form.innerHTML='<label><span><input type="checkbox" style="width:auto" name="enabled"> Разрешить один тест в пределах указанного риска</span></label>'+
+        '<fieldset><label>Контрольный артикул WB<input name="control" inputmode="numeric" pattern="[1-9][0-9]{0,17}"></label>'+
+        '<label>Потолок ставки, ₽ за клик<input type="number" step=".01" min=".01" name="bid"></label>'+
+        '<label>Допустимая стоимость заказа, ₽<input type="number" step=".01" min=".01" name="order"></label>'+
+        '<label>Лимит потерь на тест, ₽<input type="number" step=".01" min=".01" name="loss"></label>'+
+        '<label>Резерв бюджета сверх прогнозного расхода, ₽<input type="number" step=".01" min=".01" name="reserve"></label>'+
+        '<label>Ходовые размеры WB и прогноз спроса, шт. в сутки<textarea name="sizes" rows="3" placeholder="ID размера: шт. в сутки, по одной строке"></textarea></label>'+
+        '<label>Действует до конца дня по Москве<input type="date" name="expires"></label>'+
+        '<label>Ответственный за остановку теста и возврат к базе<input name="owner" minlength="2" maxlength="120"></label></fieldset>'+
+        '<p role="alert"></p><div class="dialogfoot"><button type="button" class="btn">Закрыть</button><button type="submit" class="btn primary">Сохранить</button></div>';
+      body.append(form);
+      const e=form.elements,roles={control:'control_sku',bid:'economic_bid_cap',order:'order_cost_rub',loss:'loss_rub',reserve:'reserve_rub',owner:'exit_owner'};
+      for(const [key,column] of Object.entries(roles))e[key].value=v[column]??'';
+      e.enabled.checked=!!v.enabled;
+      e.sizes.value=Object.entries(v.size_daily_units||{}).map(([id,q])=>id+': '+q).join('\n');
+      e.expires.value=v.expires_at?new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Moscow'}).format(new Date(v.expires_at)):'';
+      const setState=()=>{form.querySelector('fieldset').disabled=!e.enabled.checked;for(const input of form.querySelectorAll('fieldset input,fieldset textarea'))input.required=e.enabled.checked};
+      e.enabled.onchange=setState;setState();
+      form.querySelector('[type=button]').onclick=()=>$('modal').close();
+      form.onsubmit=async event=>{
+        event.preventDefault();const btn=form.querySelector('[type=submit]');if(btn.disabled)return;btn.disabled=true;picker.disabled=true;
+        try{
+          const values={enabled:e.enabled.checked};
+          if(values.enabled){
+            for(const [key,column] of Object.entries(roles))values[column]=e[key].type==='number'?e[key].valueAsNumber:e[key].value.trim();
+            const sizes={};
+            for(const line of e.sizes.value.trim().split(/\r?\n/)){
+              const pair=line.match(/^\s*([1-9]\d{0,17})\s*:\s*(\d+(?:[.,]\d+)?)\s*$/);
+              if(!pair||+pair[2].replace(',','.')<=0||Object.hasOwn(sizes,pair[1]))throw Error('Укажите каждый ID размера один раз и положительный спрос через двоеточие.');
+              sizes[pair[1]]=Number(pair[2].replace(',','.'));
+            }
+            values.size_daily_units=sizes;values.expires_at=e.expires.value+'T23:59:59+03:00';
+          }
+          const {error}=await window.supabaseClient.rpc('wear_plus_growth_limits',{...identity,p_values:values,p_revision:v.revision});
+          if(error)throw error;if(body.isConnected)$('modal').close();say('Лимиты теста сохранены');
+        }catch(err){form.querySelector('[role=alert]').textContent=err.message}finally{btn.disabled=false;picker.disabled=false}
+      };
+    }catch(err){if(token===serial&&body.isConnected)body.textContent=err.message}
+  }
+  picker.onchange=load;void load();
+}
+
 async function openFunctionSettings(model){
   dialog('Функции · '+esc(groupNames[model]),'<p id="functionLoading" role="status">Загрузка настроек…</p>');
   const loading=$('functionLoading');
@@ -407,7 +526,12 @@ async function openFunctionSettings(model){
     fields.elements.monitor.checked=p.monitor_enabled;
     fields.elements.ceiling.value=p.drr_ceiling??'';
     loading.replaceWith(fields);
-    fields.querySelector('[type=button]').onclick=()=>$('modal').close();
+    if(model==='CPC'){
+      const growth=document.createElement('button');growth.type='button';growth.className='btn';
+      growth.textContent='Тесты и лимиты по артикулу';growth.onclick=openGrowthSettings;
+      fields.querySelector('.dialogfoot').before(growth);
+    }
+    fields.querySelector('.dialogfoot [type=button]').onclick=()=>$('modal').close();
     fields.onsubmit=async e=>{
       e.preventDefault();
       const submit=fields.querySelector('[type=submit]');if(submit.disabled)return;submit.disabled=true;
