@@ -44,7 +44,7 @@
     el('loyaltyDetails').textContent=`Выкупы: ${num.format(result.totals.sold_qty)} шт. · Возвраты: ${num.format(result.totals.returned_qty)} шт. · Скидки до возвратов: ${num.format(Number(result.totals.sold_discount))} ₽`;
     draw();
   }
-  function schedule(){clearTimeout(timer);if(result?.status==='loading'&&!paused&&!document.hidden)timer=setTimeout(()=>load({...context,refresh:true,prepare:false}),15000);}
+  function schedule(){clearTimeout(timer);if(result?.status==='loading'&&!paused&&!document.hidden)timer=setTimeout(()=>load({...context,refresh:true,prepare:false}),60000);}
   async function load(input){
     const period=input.from?{from:input.from,to:input.to}:range();
     if(!input.enabled||input.shopId!==shop||!input.userId||!period){reset();return;}
