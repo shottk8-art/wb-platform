@@ -945,7 +945,7 @@ function ownerInboxSections(owner,funds,skuButton){
     if(e.result==='confirmed'&&selected&&(/Оператор|Владелец/i.test(e.actor)||/ручн/i.test(e.action)))history.push({at:e.time,html:'<article><b>Выбор кампании · подтверждён</b><small>Кампания '+esc(selected)+(e.sku?' · WB '+esc(e.sku):'')+' · '+stamp(e.time)+'</small></article>'});
   }
   history.sort((a,b)=>(Date.parse(b.at)||0)-(Date.parse(a.at)||0));
-  return '<section class="box home-inbox">'+section('Нужно твоё решение','')+
+  return '<section class="box home-inbox">'+section('Нужно твоё решение','Порог для запроса на проверку автопополнения активной кампании — остаток бюджета ниже 500 ₽.')+
     '<div id="ownerPending"><h3>Требуют действия <span>'+(fresh&&funding?num(count):count?num(count)+' или больше':'—')+'</span></h3>'+unavailable+
     (count?'<div class="owner-requests">'+openRows+'</div>' :fresh&&funding?'<p>Открытых запросов нет.</p>':'')+'</div>'+
     (manual.length?'<div id="ownerManual"><h3>Одобрены · требуют действия в WB ('+num(manual.length)+')</h3>'+manualCards+'</div>':'')+
