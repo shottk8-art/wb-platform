@@ -708,8 +708,9 @@ function renderBoard(){
   $('homeCoverage').onchange=e=>{coverageType=e.target.value;$('homeCoverage').innerHTML=homeCoverage(rows);$('coverageType').focus({preventScroll:true})};
   const fillBoard=()=>{
     const q=boardQuery.trim().toLowerCase();
-    const matches=rows.filter(g=>(boardFilter!=='budget'||hasLowBudget(g))&&[g.sku,g.name,...g.pairs.map(p=>p.r.id)].join(' ').toLowerCase().includes(q));
-    const countCampaigns=items=>new Set(items.flatMap(g=>g.pairs.map(p=>String(p.r.id)))).size;
+    const visiblePairs=g=>reg.preferences?.include_finished ? g.pairs : g.pairs.filter(({r})=>![7,-1].includes(Number(r.status)));
+    const matches=rows.filter(g=>(boardFilter!=='budget'||hasLowBudget(g))&&[g.sku,g.name,...visiblePairs(g).map(p=>p.r.id)].join(' ').toLowerCase().includes(q));
+    const countCampaigns=items=>new Set(items.flatMap(g=>visiblePairs(g).map(p=>String(p.r.id)))).size;
     $('boardGroups').innerHTML=boardOrder.map(key=>{
       const items=matches.filter(g=>g.decision.key===key);
       const share=matches.length?100*items.length/matches.length:0;
@@ -729,7 +730,7 @@ function renderBoard(){
     });
     $('boardList').innerHTML='<p class="board-meta">'+num(view.length)+' из '+num(rows.length)+' артикулов</p>'+(view.length?table(['Артикул','Активный формат','Заказы · 28 дн.','ДРР · 28 дн.','Решение','Кампании'],view.map(g=>{
       const p=g.active.length===1&&g.active[0].r.skus.length===1?g.active[0]:null;
-      return '<tr><td class="wrap"><button data-board-sku="'+esc(g.sku)+'">'+esc(g.name)+'</button><small>WB '+esc(g.sku)+'</small></td><td>'+esc(g.active.map(p=>modelName(p.r)).join(' + ')+(g.excludedActive?(g.active.length?' + ':'')+'Исключённая':'')||'Нет в реестре')+'</td><td>'+num(p?.month?.orders)+'</td><td>'+pct(p?.ratio)+'</td><td class="wrap">'+boardPill(g.decision.key,g.decision.label)+(hasLowBudget(g)?'<small>Бюджет ниже 1 000 ₽ в срезе</small>':'')+'</td><td class="wrap">'+(g.pairs.map(({r})=>'<button data-registry="'+esc(r.id)+'">'+esc(r.name||r.id)+'</button><small>'+esc(r.id)+' · '+esc(registryStatus[r.status]||r.status)+'</small>').join('')||'—')+'</td></tr>';
+      return '<tr><td class="wrap"><button data-board-sku="'+esc(g.sku)+'">'+esc(g.name)+'</button><small>WB '+esc(g.sku)+'</small></td><td>'+esc(g.active.map(p=>modelName(p.r)).join(' + ')+(g.excludedActive?(g.active.length?' + ':'')+'Исключённая':'')||'Нет в реестре')+'</td><td>'+num(p?.month?.orders)+'</td><td>'+pct(p?.ratio)+'</td><td class="wrap">'+boardPill(g.decision.key,g.decision.label)+(hasLowBudget(g)?'<small>Бюджет ниже 1 000 ₽ в срезе</small>':'')+'</td><td class="wrap">'+(visiblePairs(g).map(({r})=>'<button data-registry="'+esc(r.id)+'">'+esc(r.name||r.id)+'</button><small>'+esc(r.id)+' · '+esc(registryStatus[r.status]||r.status)+'</small>').join('')||'—')+'</td></tr>';
     })):'<p class="empty">Связок по этим условиям нет.</p>');
   };
   $('boardGroups').onclick=e=>{
