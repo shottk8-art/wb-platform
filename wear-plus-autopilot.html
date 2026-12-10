@@ -1772,15 +1772,22 @@ function bindBidSwitch(){
   if(!host)return;
   const model=managementModel,label=host.querySelector('label'),input=label.querySelector('input');
   const state=label.querySelector('[data-bid-state]'),status=host.querySelector('[role=status]'),retry=host.querySelector('[data-bid-read]');
+  const exit=model==='CPC'?document.querySelector('#mgCpcExitMode'):null;
   let saved;
   function paint(record,message=''){
     if(!host.isConnected)return;
     saved=record;label.hidden=false;input.disabled=!record.supported;input.checked=record.enabled;
     state.textContent=record.supported?(record.enabled?'Включено':'Выключено'):'Недоступно';
+    if(exit){
+      const known=record.test_limit_action===null||record.test_limit_action==='owner_review_at_current_bid';
+      exit.disabled=!known;
+      exit.value=record.test_limit_action==='owner_review_at_current_bid'?'review':'preview';
+    }
     status.textContent=message;retry.hidden=true;
   }
   async function read(message=''){
     if(!host.isConnected)return;
+    if(exit)exit.disabled=true;
     label.hidden=true;input.disabled=true;retry.hidden=true;status.textContent='Проверяем настройку…';
     try{
       const pending=pendingBidSettings.get(model);
@@ -1795,6 +1802,7 @@ function bindBidSwitch(){
   input.onchange=async()=>{
     if(!saved?.supported||input.disabled||pendingBidSettings.has(model))return;
     const enabled=input.checked;
+    if(exit)exit.disabled=true;
     input.checked=saved.enabled;input.disabled=true;status.textContent='Сохраняем…';
     const write=bidSetting({p_model:model,p_enabled:enabled,p_revision:saved.revision});
     pendingBidSettings.set(model,write);
@@ -1808,12 +1816,31 @@ function bindBidSwitch(){
       if(pendingBidSettings.get(model)===write)pendingBidSettings.delete(model);
     }
   };
+  if(exit)exit.onchange=async()=>{
+    if(!saved||exit.disabled||pendingBidSettings.has(model))return;
+    const enable=exit.value==='review';
+    exit.value=saved.test_limit_action==='owner_review_at_current_bid'?'review':'preview';
+    exit.disabled=true;input.disabled=true;status.textContent='Сохраняем режим теста…';
+    const write=(async()=>{
+      const result=await window.supabaseClient.rpc('wear_plus_cpc_limit_action',{p_keep_running:enable,p_revision:saved.revision});
+      if(result.error)throw result.error;
+      const current=await bidSetting({p_model:model});
+      if(current.test_limit_action!==(enable?'owner_review_at_current_bid':null))throw Error('Режим изменён в другом окне');
+      return current;
+    })();
+    pendingBidSettings.set(model,write);
+    try{paint(await write,'Режим теста сохранён.');}
+    catch{if(host.isConnected)await read('Проверьте сохранённый режим теста.');}
+    finally{if(pendingBidSettings.get(model)===write)pendingBidSettings.delete(model);}
+  };
   void read();
 }
 
 
 function cpcLadderRules(){
-  return '<details class="mg-cpc-ladder"><summary>Как проходит тест ставки CPC</summary><dl>'+
+  return '<div class="mg-row"><div><h3><label for="mgCpcExitMode">Режим теста CPC</label></h3><p id="mgCpcExitHint">В рабочем режиме при расходе от 1 000 ₽ тест передаётся владельцу. Кампания продолжит работать на последней ставке.</p></div>'+
+    '<select id="mgCpcExitMode" aria-describedby="mgCpcExitHint" disabled><option value="preview">Только расчёт</option><option value="review">Изменять ставку до лимита</option></select></div>'+
+    '<details class="mg-cpc-ladder"><summary>Как проходит тест ставки CPC</summary><dl>'+
     '<div><dt>Без заказов</dt><dd>Шаг +10%. Следующий шаг возможен, если за 24 часа на подтверждённой ставке заказов по-прежнему нет.</dd></div>'+
     '<div><dt>Есть заказы</dt><dd>При ДРР ниже цели артикула возможен шаг +10%. Следующая проверка — через три полных дня. Цель ограничена 10%. При равенстве ставку сохраняют.</dd></div>'+
     '<div><dt>Эффективная кампания</dt><dd>Повышение возможно только при ДРР строго ниже 5% и ниже индивидуальной цели. При 5% ставку сохраняют.</dd></div>'+
