@@ -59,6 +59,14 @@
 .budget-flag.exhausted{color:#8d231d;background:#ffe6e2;border-color:#e6a399}
 tr.budget-low>td:first-child{box-shadow:inset 3px 0 #b3700e;background:#fffbf2}
 @media(max-width:640px){.budget-watch{align-items:flex-start;flex-direction:column}}
+
+#ownerPending h3,#ownerManual h3{display:flex;align-items:center;gap:8px;margin:12px 0 8px;font-size:1rem}
+#ownerPending h3 span{padding:2px 8px;border-radius:12px;background:#fff0cf;color:#714300;font-size:.8rem}
+#ownerManual{margin-top:16px;border-top:1px solid var(--line)}
+.owner-requests{max-height:34rem;overflow:auto;overscroll-behavior:contain}
+.home-inbox .owner-note{font-size:.83rem;line-height:1.5;color:var(--mute);margin:8px 0}
+#ownerCompleted{padding-top:12px;border-top:1px solid var(--line)}
+#ownerCompleted article{border-color:var(--line)}
 </style></head><body>
 <aside><a class="brand" href="/app.html" aria-label="Панель продавца"><img src="/assets/icons/icon-dark.svg?v=20261019-icon1" width="38" height="38" alt=""><b>Панель продавца</b></a><div class="workspace"><i>WB</i><div>Wear Plus<small>Wildberries</small></div></div><nav id="nav"></nav><div class="sidebottom"><span class="pulse"></span><div>Автопилот WB<small>Ежечасная проверка</small></div></div></aside>
 <main><header><div><a class="platform-home" href="/app.html" aria-label="Панель продавца"><img src="/assets/icons/icon-light.svg?v=20261019-icon1" width="26" height="26" alt=""></a><span class="crumb">Wear Plus</span><span class="slash">/</span><b id="crumb">Обзор</b></div><button id="refresh" class="iconbtn" title="Обновить данные" aria-label="Обновить данные"></button></header><div id="offline" role="status"></div><div id="page" aria-live="polite"><h1>Рекламный автопилот</h1><p>Загружаем данные WEAR PLUS…</p></div></main>
@@ -879,13 +887,103 @@ function fundingStatus(d){
   if(Date.parse(d.expires)<=Date.now())return 'Срок разрешения истёк';
   return d.received?'Одобрено · агент получил':'Одобрено · передано в очередь';
 }
-function fundingHistory(){
-  const list=data.funding?.decisions;
-  if(!list?.length)return '';
-  return '<details class="home-details"><summary>Решения по финансированию · '+num(list.length)+'</summary>'+list.map(d=>
-    '<article><b>'+esc(fundingStatus(d))+'</b><small>WB '+esc(d.sku)+' · кампания '+esc(d.campaign)+' · '+stamp(d.at)+'</small>'+
-    (d.expires?'<small>1 000 ₽ · разрешение до '+stamp(d.expires)+' по Тбилиси</small>':'')+
-    (d.reason?'<small>'+esc(d.reason)+'</small>':'')+'</article>').join('')+'</details>';
+let ownerReplyBusy=false,ownerHistoryOpen=false;
+async function readOwnerInbox(){
+  try{
+    const {data:inbox,error}=await window.supabaseClient.rpc('wear_plus_owner_inbox');
+    return !error&&Array.isArray(inbox?.requests)&&Array.isArray(inbox?.decisions)?inbox:null;
+  }catch{return null}
+}
+function ownerCampaign(r){
+  const row=data.registry?.rows.find(c=>String(c.id)===String(r.campaign));
+  const model=r.model==='unified'?'Единая':String(r.model||'');
+  const name=row?.name||model;
+  const link=row?'<button type="button" class="home-link" data-registry="'+esc(r.campaign)+'">'+esc(r.campaign)+'</button>':esc(r.campaign);
+  const skus=Array.isArray(r.skus)&&r.skus.length?r.skus:r.sku?[r.sku]:[];
+  return '<small>'+esc(name)+(name?' · ':'')+'кампания '+link+(skus.length?' · WB '+esc(skus.join(', ')):'')+'</small>';
+}
+function ownerDecisionStatus(d){
+  if(!d.choice)return 'Запрос снят';
+  if(d.choice==='reject')return 'Отклонено';
+  if(d.outcome==='owner_checked')return 'Одобрено · проверено владельцем в WB';
+  if(d.outcome==='manual_required')return 'Одобрено · требуется действие в WB';
+  if(d.outcome==='closed')return 'Одобрено · задача закрыта';
+  return 'Одобрено · ожидает сверки WB';
+}
+function ownerNativeStep(r){
+  return r.mode==='native_setup'?'Проверьте настройку в кабинете WB. Если она выключена и кампания по-прежнему допущена, включите пополнение на 1 000 ₽ при остатке ниже 1 000 ₽, до двух раз в сутки.':
+    'Проверьте в кабинете WB остаток, настройку автопополнения и число пополнений за сутки. Разрешена только проверка.';
+}
+function ownerBudgetRequest(r,fresh){
+  const balance=typeof r.budget_rub==='number'&&Number.isFinite(r.budget_rub)?budgetAmount(r.budget_rub):'ожидает сверки';
+  const attrs=' data-request="'+esc(r.id)+'"'+(ownerReplyBusy||!fresh?' disabled':'');
+  const title=r.mode==='native_setup'?'Проверить и при необходимости включить автопополнение WB':'Проверить автопополнение WB';
+  return '<article><b>'+title+'</b>'+ownerCampaign(r)+
+    '<small>Остаток '+esc(balance)+(r.observed_at?' · '+stamp(r.observed_at)+' (Тбилиси)':'')+'</small>'+
+    '<div class="fund-actions"><button type="button" class="btn primary" data-owner-choice="approve"'+attrs+'>Одобрить</button>'+
+    '<button type="button" class="btn" data-owner-choice="reject"'+attrs+'>Отклонить</button></div></article>';
+}
+function ownerInboxSections(owner,funds,skuButton){
+  const inbox=data.ownerInbox,requests=inbox?.requests||[],funding=data.funding;
+  const fresh=inbox?.fresh===true;
+  const count=owner.length+funds.length+requests.length;
+  const manual=(inbox?.decisions||[]).filter(d=>d.choice==='approve'&&d.outcome==='manual_required');
+  const manualCards=manual.map(d=>'<article><b>'+esc(d.mode==='native_setup'?'Настроить автопополнение WB':'Проверить в кабинете WB')+'</b>'+ownerCampaign(d)+'<small>'+esc(ownerNativeStep(d))+'</small>'+
+    '<div class="fund-actions"><button type="button" class="btn" data-owner-choice="checked_in_wb" data-request="'+esc(d.id)+'"'+(ownerReplyBusy||!fresh?' disabled':'')+'>Я проверил в WB</button></div><small>Отметка владельца о ручной проверке.</small></article>').join('');
+  const openRows=owner.map(g=>'<article>'+skuButton(g)+'<b>После внешнего изменения работают '+esc(g.active.map(p=>modelName(p.r)).join(' + '))+'. Подтвердить прежний выбор?</b><small>'+esc(ownerChoice(g).task)+'</small></article>').join('')+
+    funds.map(({g,t})=>'<article>'+skuButton(g)+'<b>Запрос на первичное финансирование</b><small>'+esc(t.task)+'</small><small>Кампания '+esc(t.campaign)+' · очередь '+stamp(g.queueAt)+'</small>'+fundingControls(g,t)+'</article>').join('')+
+    (requests.length?'<p class="owner-note">Одобрение создаёт задачу для ручной работы в кабинете WB. Перевод средств этой кнопкой не выполняется.</p>':'')+
+    requests.map(r=>ownerBudgetRequest(r,fresh)).join('');
+  const unavailable=(!inbox?'<p class="owner-note">Запросы по автопополнению недоступны. Обновите данные.</p>':!fresh?'<p class="owner-note">Сверка автопополнения устарела или неполна. Актуальный список ожидает подтверждения.</p>':'')+
+    (!funding?'<p class="owner-note">Решения по первичному финансированию недоступны. Обновите данные.</p>':'');
+  const history=(funding?.decisions||[]).map(d=>({at:d.at,html:'<article><b>Первичное финансирование · '+(d.choice==='approve'?'одобрено':'отклонено')+'</b><small>Кампания '+esc(d.campaign)+' · WB '+esc(d.sku)+' · '+stamp(d.at)+'</small><small>'+esc(fundingStatus(d))+'</small>'+
+    (d.expires&&d.choice==='approve'?'<small>1 000 ₽ · разрешение до '+stamp(d.expires)+' по Тбилиси</small>':'')+(d.reason?'<small>'+esc(d.reason)+'</small>':'')+'</article>'}));
+  for(const d of inbox?.decisions||[])history.push({at:d.checked_at||d.at,html:'<article><b>Автопополнение · '+esc(ownerDecisionStatus(d))+'</b>'+ownerCampaign(d)+'<small>'+stamp(d.at)+' (Тбилиси)</small>'+
+    (d.outcome==='owner_checked'?'<small>Ручная отметка владельца'+(d.checked_at?' · '+stamp(d.checked_at)+' (Тбилиси)':'')+'. Независимое подтверждение настройки от WB отсутствует.</small>':'')+(d.reason?'<small>'+esc(d.reason)+'</small>':'')+'</article>'});
+  for(const e of data.journal||[]){
+    const selected=journalValue(e.after)?.selected_campaign;
+    if(e.result==='confirmed'&&selected&&(/Оператор|Владелец/i.test(e.actor)||/ручн/i.test(e.action)))history.push({at:e.time,html:'<article><b>Выбор кампании · подтверждён</b><small>Кампания '+esc(selected)+(e.sku?' · WB '+esc(e.sku):'')+' · '+stamp(e.time)+'</small></article>'});
+  }
+  history.sort((a,b)=>(Date.parse(b.at)||0)-(Date.parse(a.at)||0));
+  return '<section class="box home-inbox">'+section('Нужно твоё решение','')+
+    '<div id="ownerPending"><h3>Требуют действия <span>'+(fresh&&funding?num(count):count?num(count)+' или больше':'—')+'</span></h3>'+unavailable+
+    (count?'<div class="owner-requests">'+openRows+'</div>' :fresh&&funding?'<p>Открытых запросов нет.</p>':'')+'</div>'+
+    (manual.length?'<div id="ownerManual"><h3>Одобрены · требуют действия в WB ('+num(manual.length)+')</h3>'+manualCards+'</div>':'')+
+    '<div id="fundNotice" role="status"></div><details class="home-details" id="ownerCompleted"'+(ownerHistoryOpen?' open':'')+'><summary>Завершённые решения · '+num(history.length)+'</summary>'+
+    (history.length?history.map(x=>x.html).join(''):'<p>В доступной истории пока нет решений.</p>')+'</details>'+
+    '<a class="subtle" href="#agents">Задачи агентов →</a></section>';
+}
+async function decideOwnerRequest(button){
+  if(ownerReplyBusy||fundingBusy)return;
+  const {ownerChoice:choice,request:id}=button.dataset;
+  const inbox=data?.ownerInbox;
+  if(!inbox?.fresh)return;
+  const found=choice==='checked_in_wb'?inbox.decisions.some(d=>String(d.id)===id&&d.choice==='approve'&&d.outcome==='manual_required'):
+    ['approve','reject'].includes(choice)&&inbox.requests.some(r=>String(r.id)===id);
+  if(!found)return;
+  ownerReplyBusy=true;
+  document.querySelectorAll('[data-owner-choice],[data-funding]').forEach(b=>b.disabled=true);
+  $('fundNotice').textContent='Сохраняем решение…';
+  let errorMessage='',message;
+  try{
+    const result=await window.supabaseClient.rpc('wear_plus_decide_owner_request',{p_id:id,p_choice:choice});
+    if(result.error)errorMessage=result.error.message;
+  }catch{errorMessage='Нет ответа сервера.'}
+  try{
+    if(refreshJob)await refreshJob;
+    const fresh=await readOwnerInbox();
+    if(data)data.ownerInbox=fresh;
+    const stored=fresh?.decisions.find(r=>String(r.id)===id);
+    if(stored&&!(choice==='checked_in_wb'&&stored.outcome==='manual_required'))message=ownerDecisionStatus(stored)+' · кампания '+stored.campaign;
+    else if(stored)message=errorMessage?'Отметку о проверке сохранить не удалось. '+errorMessage:'Отметка о проверке пока не подтверждена. Обновите пульт.';
+    else if(!fresh)message='Результат ответа пока неизвестен. Обновите пульт для сверки.';
+    else if(!fresh.requests.some(r=>String(r.id)===id))message='Запрос уже закрыт или утратил актуальность. Список обновлён.';
+    else message=errorMessage?'Сохранить решение не удалось. '+errorMessage:'Ответ владельца пока не подтверждён. Обновите данные.';
+  }finally{
+    ownerReplyBusy=false;
+    if(page==='decisions'&&data){renderBoard();if($('fundNotice'))$('fundNotice').textContent=message}
+    say(message);
+  }
 }
 function fundingControls(g,t){
   const req=fundingMatch(data.funding?.requests,g.sku,t.campaign);
@@ -898,7 +996,7 @@ function fundingControls(g,t){
     (stale?'<small>Для одобрения нужна свежая сверка очереди.</small>':'');
 }
 async function decideFunding(button){
-  if(fundingBusy)return;
+  if(fundingBusy||ownerReplyBusy)return;
   fundingBusy=true;
   const {funding:choice,queue,sku,id}=button.dataset;
   const note=$('fundNotice');
@@ -1011,12 +1109,7 @@ function renderBoard(){
     '<p class="board-meta">Доступна статистика по '+num(report.count)+' из '+num(campaigns.length)+' кампаний реестра · исключённые ID вне расчёта.</p>'+
     '<details class="box home-details" id="homeTrend" '+(chartOpen?'open':'')+'><summary>Динамика по дням</summary><div class="sectionhead"><span class="sub">Дневная разбивка по '+num(report.dailyCount)+' кампаниям</span><div class="seg">'+[['ratio','ДРР'],['spend','Расход'],['orders','Заказы']].map(([k,l])=>'<button data-chart="'+k+'" aria-pressed="'+(k===chartType)+'" class="'+(k===chartType?'sel':'')+'">'+l+'</button>').join('')+'</div></div><div id="chart"></div></details></section>'+
     budgetOverview()+
-    '<div class="home-grid"><section class="box home-inbox">'+section('Нужно твоё решение',owner.length||funds.length?'По последним сверкам WB и очереди':'')+
-    (owner.length?owner.map(g=>'<article>'+skuButton(g)+'<b>После внешнего изменения работают '+esc(g.active.map(p=>modelName(p.r)).join(' + '))+'. Подтвердить прежний выбор?</b><small>'+esc(ownerChoice(g).task)+'</small></article>').join(''):'')+
-    funds.map(({g,t})=>'<article>'+skuButton(g)+'<b>Запрос на первичное финансирование</b><small>'+esc(t.task)+'</small><small>Кампания '+esc(t.campaign)+' · очередь '+stamp(g.queueAt)+'</small>'+fundingControls(g,t)+'</article>').join('')+
-    (!data.funding?'<p>Не удалось сверить ответы владельца. Обновите данные.</p>':'')+
-    (data.funding&&!owner.length&&!funds.length?'<p>Открытых запросов на выбор формата или первичное финансирование в последней сверке нет.</p>':'')+
-    '<div id="fundNotice" role="status"></div>'+fundingHistory()+'<a class="subtle" href="#agents">Задачи агентов →</a></section>'+
+    '<div class="home-grid">'+ownerInboxSections(owner,funds,skuButton)+
     '<section class="box">'+section('Лидеры по заказам','Активные связки в пределах цели · 28 закрытых дней')+
     (leaders.length?leaders.slice(0,3).map(g=>'<div class="home-leader"><div>'+skuButton(g)+'<small>'+esc(modelName(g.active[0].r))+(g.active[0].r.ownerWatch?' · Наблюдение владельца':'')+'</small></div><div><b>'+num(g.active[0].month.orders)+' зак.</b><small>ДРР '+pct(g.active[0].ratio)+'</small><small>'+ (g.active[0].days>0?num(g.active[0].month.orders/g.active[0].days,2)+' заказа / день показов':'Темп не сверён')+'</small></div></div>').join(''):'<p>Пока нет подтверждённых связок в пределах цели.</p>')+'</section></div>'+
     '<section class="box home-operating"><div id="homeCoverage">'+homeCoverage(rows)+'</div><div><b>Мониторинг</b><small>'+esc(cycle?(journalValue(cycle.after)?.complete===false?'Неполная сверка ':'Последний итог ')+stamp(cycle.time)+' · Тбилиси':'В доступном журнале нет итога цикла')+(old?' · требуется сверка свежести':'')+'</small><small>'+esc(stockTimes())+'</small><a class="subtle" href="#journal">Журнал действий →</a></div></section>'+
@@ -1024,6 +1117,7 @@ function renderBoard(){
     '<section class="box">'+section('Связки по артикулам','Оценка за 28 закрытых дней · по '+date(reg.asOfDay))+
     '<div class="board-controls"><input id="boardSearch" class="search" type="search" placeholder="Название, артикул или ID кампании" aria-label="Поиск связки" value="'+esc(boardQuery)+'"><select id="boardFilter" aria-label="Бюджет">'+boardOptions({all:'Любой бюджет',budget:'Ниже 1 000 ₽'},boardFilter)+'</select><select id="boardSort" aria-label="Сортировка">'+boardOptions({priority:'По приоритету',orders:'По заказам активной кампании',ratio:'По ДРР активной кампании'},boardSort)+'</select></div><div id="boardGroups" class="assess-cards"></div><div id="boardTotals" class="assess-foot"></div><div id="boardList" class="assess-list" tabindex="-1"></div></section>'+
     '<div class="board-health"><div><b>Эксперименты со ставкой · предварительная оценка</b><span>Результат теста требует подтверждённых ставок до и после, лимита расхода и сравнения с контрольным товаром.</span></div><a href="#rules">Рабочие стратегии →</a></div>';
+  $('ownerCompleted').ontoggle=e=>{if(e.target.isConnected)ownerHistoryOpen=e.target.open};
   $('homeTrend').ontoggle=e=>{chartOpen=e.target.open;if(chartOpen)drawChart()};
   $('homeBreakdown').ontoggle=e=>{breakdownOpen=e.target.open;if(breakdownOpen)assessmentSummary()};
   if(chartOpen)drawChart();
@@ -1075,7 +1169,7 @@ function renderBoard(){
     fillBoard();$('boardList').focus();$('boardList').scrollIntoView({block:'start'});
   };
   $('boardSort').onchange=e=>{boardSort=e.target.value;fillBoard()};
-  host.onclick=e=>{const button=e.target.closest('[data-funding]');if(button){void decideFunding(button);return}const key=e.target.closest('[data-board-sku]')?.dataset.boardSku;if(key)pairDialog(rows.find(g=>g.sku===key))};fillBoard();
+  host.onclick=e=>{const ownerButton=e.target.closest('[data-owner-choice]');if(ownerButton){void decideOwnerRequest(ownerButton);return}const button=e.target.closest('[data-funding]');if(button){void decideFunding(button);return}const key=e.target.closest('[data-board-sku]')?.dataset.boardSku;if(key)pairDialog(rows.find(g=>g.sku===key))};fillBoard();
 }
 function rowsForBoardPeriod(){
   const excluded=new Set(data.excludedCampaigns.map(x=>String(x.id)));
@@ -1521,8 +1615,8 @@ function refresh(){
   if(!refreshJob)refreshJob=refreshPanel().finally(()=>{refreshJob=null});
   return refreshJob;
 }
-async function refreshPanel(){$('refresh').classList.add('busy');try{const [state,inbox,health]=await Promise.all([call('/api/state'),readFundingInbox(),readFunctionHealth()]);data={...state,funding:inbox,functionHealth:health};$('offline').textContent='';render()}catch(e){$('offline').textContent='Не удалось обновить данные. '+e.message+'. Нажмите «Обновить данные».';if(e.login||e.forbidden){data=null;$('nav').innerHTML='';$('offline').textContent='';$('page').innerHTML='<div class="title"><h1>Рекламный автопилот</h1></div><section class="box"><h2>'+esc(e.message)+'</h2><p>Откройте кабинет под учётной записью администратора. Вернитесь на эту вкладку и обновите данные.</p><a class="btn primary" href="/index.html" target="_blank" rel="noopener">Открыть вход в кабинет</a></section>'}else if(!data)$('page').innerHTML='<h1>Обзор рекламы</h1>'}finally{$('refresh').classList.remove('busy')}}
-document.addEventListener('click',e=>{const c=e.target.closest('[data-camp]'),b=e.target.closest('[data-chart]');if(c)detail(c.dataset.camp);if(b){chartType=b.dataset.chart;drawChart();for(const btn of b.parentElement.querySelectorAll('[data-chart]')){btn.classList.toggle('sel',btn===b);btn.setAttribute('aria-pressed',String(btn===b))}}});window.addEventListener('hashchange',render);let resize;window.addEventListener('resize',()=>{clearTimeout(resize);resize=setTimeout(drawChart,100)});$('refresh').innerHTML=icon('refresh');$('refresh').onclick=refresh;refresh();function refreshVisiblePanel(){if(data&&!fundingBusy&&!apiSaving&&!$('wbPromoToken')?.value&&!document.hidden&&!$('modal').open&&!document.querySelector('.agent-feed details[open]')&&!['INPUT','SELECT','TEXTAREA'].includes(document.activeElement?.tagName))refresh()}
+async function refreshPanel(){$('refresh').classList.add('busy');try{const [state,inbox,health,ownerInbox]=await Promise.all([call('/api/state'),readFundingInbox(),readFunctionHealth(),readOwnerInbox()]);data={...state,funding:inbox,functionHealth:health,ownerInbox};$('offline').textContent='';render()}catch(e){$('offline').textContent='Не удалось обновить данные. '+e.message+'. Нажмите «Обновить данные».';if(e.login||e.forbidden){data=null;$('nav').innerHTML='';$('offline').textContent='';$('page').innerHTML='<div class="title"><h1>Рекламный автопилот</h1></div><section class="box"><h2>'+esc(e.message)+'</h2><p>Откройте кабинет под учётной записью администратора. Вернитесь на эту вкладку и обновите данные.</p><a class="btn primary" href="/index.html" target="_blank" rel="noopener">Открыть вход в кабинет</a></section>'}else if(!data)$('page').innerHTML='<h1>Обзор рекламы</h1>'}finally{$('refresh').classList.remove('busy')}}
+document.addEventListener('click',e=>{const c=e.target.closest('[data-camp]'),b=e.target.closest('[data-chart]');if(c)detail(c.dataset.camp);if(b){chartType=b.dataset.chart;drawChart();for(const btn of b.parentElement.querySelectorAll('[data-chart]')){btn.classList.toggle('sel',btn===b);btn.setAttribute('aria-pressed',String(btn===b))}}});window.addEventListener('hashchange',render);let resize;window.addEventListener('resize',()=>{clearTimeout(resize);resize=setTimeout(drawChart,100)});$('refresh').innerHTML=icon('refresh');$('refresh').onclick=refresh;refresh();function refreshVisiblePanel(){if(data&&!fundingBusy&&!ownerReplyBusy&&!apiSaving&&!$('wbPromoToken')?.value&&!document.hidden&&!$('modal').open&&!document.querySelector('.agent-feed details[open]')&&!['INPUT','SELECT','TEXTAREA'].includes(document.activeElement?.tagName))refresh()}
 setInterval(refreshVisiblePanel,60000);
 document.addEventListener('visibilitychange',refreshVisiblePanel);
 </script></body></html>
