@@ -27,7 +27,7 @@ const a=r.products.find(p=>p.article.trim().toLowerCase()==='a'),b=r.products.fi
 assert.equal(a.sales,'100.00');assert.equal(a.quantity,1);assert.equal(a.net_profit,'41.00');
 assert.equal(a.expenses.find(e=>e.key==='cogs').amount,'20.00','returns restore cost');
 assert.equal(b.expenses.find(e=>e.key==='media').amount,'15.00');assert.equal(b.expenses.find(e=>e.key==='internal').amount,'5.00');
-assert.equal(b.net_profit,'262.50');
+assert.equal(b.net_profit,'262.00','loyalty discount compensation is reference-only');
 for(const p of r.products){
  assert.equal(cents(p.sales)-p.expenses.reduce((n,e)=>n+cents(e.amount),0n),cents(p.net_profit));
  assert.equal(cents(p.total_expenses),p.expenses.reduce((n,e)=>n+cents(e.amount),0n));

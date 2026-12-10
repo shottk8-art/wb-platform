@@ -2,7 +2,7 @@ import { ApiError, cents, rub, validatePeriod, validateShopId } from './core.ts'
 import { aggregateFinanceRows, mergeFinanceModels, readCabinet, readCostPrices, cabinetPeriod } from './cabinet.ts';
 import { articleKey, hasCostPrice } from './articles.ts';
 import { articleAdvertising, clipArticleAdvertising } from './article-ads.ts';
-import { advertising, economy } from './economy.ts';
+import { advertising, economy, loyaltyCosts } from './economy.ts';
 import { operationDay } from './daily.ts';
 
 // Stored once per daily model. Codec v1 uses [day,key,rows,quantity,money]
@@ -177,7 +177,7 @@ function ledger(finance:any) {
     ['acceptance','Приёмка',finance.paidAcceptance],['penalty','Штрафы',finance.penalty],
     ['deductions','Прочие удержания',rub(f('deduction')-f('advertisingDeductions'))],
     ['corrections','Корректировка вознаграждения',finance.additionalPayment],
-    ['loyalty','Отзывы и лояльность',rub(f('cashbackAmount')+f('cashbackCommissionChange')-f('cashbackDiscount'))],
+    ['loyalty','Отзывы и лояльность',loyaltyCosts(finance)],
     ['internal','Внутренняя реклама в финансовом отчёте',rub(f('advertisingDeductions')-f('wbMediaDeductions'))],
     ['media','WB Медиа в финансовом отчёте',finance.wbMediaDeductions],
   ].map(([key,label,amount])=>({key,label,amount}));

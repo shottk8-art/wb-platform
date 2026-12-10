@@ -1,5 +1,13 @@
 import { cents, rub } from './core.ts';
 
+export const ECONOMY_REVISION='wb-payout-v2-loyalty-reference';
+
+// Cashback paid by the seller and its fee are actual costs, including signed
+// refunds. cashbackDiscount is a source reference, not another income entry.
+export function loyaltyCosts(finance:any) {
+  return rub(cents(finance.cashbackAmount)+cents(finance.cashbackCommissionChange));
+}
+
 // WB advertising cashback is promotional credit, not money paid by the seller.
 // https://dev.wildberries.ru/news/146 and https://cmp.wildberries.ru/cashback
 export function advertising(totals: any = {}) {
@@ -19,9 +27,10 @@ export function economy(finance: any, cogs: string | null, settings: any, media:
   const f = (key: string) => cents(finance[key]);
   // forPay already includes commissions/acquiring and sale corrections.
   // Rebill logistics is a WB commission allocation, not another seller expense.
-  // Payout formula: official WB "Еженедельные отчёты реализации" instruction.
+  // Reconciled to WB weekly report controls. cashbackDiscount is already
+  // accounted for in WB's settlement; adding it again overstates the payout.
   const payout = f('forPay') - f('deliveryService') - f('paidStorage') - f('paidAcceptance')
-    - f('penalty') - f('deduction') - f('additionalPayment') - f('cashbackAmount') - f('cashbackCommissionChange') + f('cashbackDiscount');
+    - f('penalty') - f('deduction') - f('additionalPayment') - cents(loyaltyCosts(finance));
   const advertisingDeductions = f('advertisingDeductions');
   const advertisingTotal = media == null ? null : cents(ads.paid) + cents(media) + cents(settings.external_promotion_expenses);
   // Percent is represented as hundredths of a percent; round tax once to kopecks.
@@ -36,7 +45,7 @@ export function economy(finance: any, cogs: string | null, settings: any, media:
   if (ads.unknown.length || undated) reasons.push('Есть неизвестные типы или даты рекламных списаний');
   if (tax == null) reasons.push('Стоимость выкупленных товаров ещё не получена. Обновите месяц.');
   const profit = reasons.length ? null : rub(payout + advertisingDeductions - cents(cogs) - tax! - advertisingTotal! - cents(settings.operational_expenses));
-  return { payout: rub(payout), tax: tax == null ? null : rub(tax), internal_ads: ads.paid, promo: ads.bonus,
+  return { calculation_revision:ECONOMY_REVISION,payout: rub(payout), tax: tax == null ? null : rub(tax), internal_ads: ads.paid, promo: ads.bonus,
     advertising_total: advertisingTotal == null ? null : rub(advertisingTotal),
     advertising_already_withheld: rub(advertisingDeductions), net_profit: profit, missing: reasons,
     drr_orders: complete && !ads.unknown.length && !undated && advertisingTotal != null && cents(orders) > 0n ? Number(advertisingTotal) / Number(cents(orders)) * 100 : null,

@@ -1,5 +1,5 @@
 import { ApiError, cents, rub, summarize, validateKey, validatePeriod, validateShopId } from './core.ts';
-import { advertising, economy } from './economy.ts';
+import { advertising, economy, ECONOMY_REVISION } from './economy.ts';
 import { articleKey, costCatalogue, hasCostPrice } from './articles.ts';
 import {deferRequest} from './rate-limit.ts';
 import { campaignDebits, campaignStats } from './article-ads.ts';
@@ -484,7 +484,7 @@ export async function readCabinetStatus(admin: any, shopId: string) {
   const jobs = (data || []).map((j:any)=>({id:j.id,date_from:j.date_from,date_to:j.date_to,status:j.status,row_count:j.row_count,stage:j.stage}));
   return {history_loading:jobs.some((j:any)=>j.status==='loading'),
     jobs,
-    revision:JSON.stringify((data || []).map((j:any)=>[j.id,j.date_from,j.date_to,j.status,j.stage,'seller-sales-v2',j.status === 'complete' ? j.sales_covered ?? null : null])
+    revision:JSON.stringify((data || []).map((j:any)=>[j.id,j.date_from,j.date_to,j.status,j.stage,'seller-sales-v2',ECONOMY_REVISION,j.status === 'complete' ? j.sales_covered ?? null : null])
       .sort((a:any,b:any)=>a[0].localeCompare(b[0])))};
 }
 

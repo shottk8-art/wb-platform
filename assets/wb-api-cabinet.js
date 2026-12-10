@@ -46,7 +46,7 @@
       ['К перечислению за товар',money(f?.forPay)],['Логистика',money(f?.deliveryService)],['Хранение',money(f?.paidStorage)],
       ['Приёмка',money(f?.paidAcceptance)],['Штрафы',money(f?.penalty)],['Прочие удержания',money(f?.deduction)],
       ['Корректировка вознаграждения WB',money(f?.additionalPayment)],['Баллы за отзывы и лояльность, нетто',money(f?.cashbackAmount)],
-      ['Комиссия лояльности',money(f?.cashbackCommissionChange)],['Компенсация скидки лояльности',money(f?.cashbackDiscount)],
+      ['Комиссия лояльности',money(f?.cashbackCommissionChange)],['Компенсация скидки лояльности (справочно)',money(f?.cashbackDiscount)],
       ['Реклама в удержаниях (без повторного вычета)',money(f?.advertisingDeductions)],
     ]);
     const ads = sources.ads?.status === 'downloaded' ? sources.ads.totals : null;

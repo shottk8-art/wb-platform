@@ -1,6 +1,6 @@
 import { ApiError, cents, rub } from './core.ts';
 import { aggregateFinanceRows, readCabinet, cabinetPeriod } from './cabinet.ts';
-import { advertising, economy } from './economy.ts';
+import { advertising, economy, loyaltyCosts } from './economy.ts';
 import { articleKey, hasCostPrice } from './articles.ts';
 
 // Dates with no offset are WB's Moscow calendar dates. Offset timestamps are
@@ -118,7 +118,7 @@ export function calculateDaily(cabinet:any,daily:any,adsDaily:any) {
       ['acceptance','Приёмка',bucket.totals.paidAcceptance],['penalty','Штрафы',bucket.totals.penalty],
       ['deductions','Прочие удержания',rub(f('deduction')-f('advertisingDeductions'))],
       ['corrections','Корректировка вознаграждения',bucket.totals.additionalPayment],
-      ['loyalty','Отзывы и лояльность',rub(f('cashbackAmount')+f('cashbackCommissionChange')-f('cashbackDiscount'))],
+      ['loyalty','Отзывы и лояльность',loyaltyCosts(bucket.totals)],
       ['cogs','Себестоимость',cogs.amount],['tax','Налог',e!.tax],
       ['internal','Внутренняя реклама',ads.paid],['media','WB Медиа',media],
     ].map(([key,label,amount])=>({key,label,amount,allocated:key==='media' && !financialMedia}));

@@ -19,7 +19,7 @@ export function apiMetrics(cabinet: any) {
     margin_percent:profit==null || sales==null ? null : sales ? profit/sales*100 : 0,
     ad_share_of_sales:known(e.drr_sales),ad_share_of_orders:known(e.drr_orders),
     additional_payment:known(f.additionalPayment),loyalty_points:known(f.cashbackAmount),loyalty_commission:known(f.cashbackCommissionChange),
-    loyalty_discount:known(f.cashbackDiscount),advertising_already_withheld:known(e.advertising_already_withheld),
+    loyalty_discount_reference:known(f.cashbackDiscount),advertising_already_withheld:known(e.advertising_already_withheld),
   };
 }
 

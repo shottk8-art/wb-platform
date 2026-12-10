@@ -6,6 +6,7 @@ import {articleKey,costCatalogue} from '../supabase/functions/wb-api/articles.ts
 import {num,calculate,combine,readPages,apiMetrics,apiProducts} from '../supabase/functions/analyze-results/calculations.ts';
 import {readCabinet,aggregateFinanceRows} from '../supabase/functions/wb-api/cabinet.ts';
 import {authorizeShop} from '../supabase/functions/wb-api/access.ts';
+import {ECONOMY_REVISION} from '../supabase/functions/wb-api/economy.ts';
 
 // Exercise the real handler without credentials or paid OpenAI requests.
 const shopId='00000000-0000-4000-8000-000000000001';
@@ -49,7 +50,7 @@ const source=readFileSync(new URL('../supabase/functions/analyze-results/index.t
 vm.runInNewContext(stripTypeScriptTypes(source),{
   Deno:{serve(fn){handler=fn},env:{get:()=> 'fixture-only'}},
   createClient:()=>({auth:{getUser:async()=>({data:{user:{id:username==='karlshott'?'platform-owner':'another-user',user_metadata:{telegram_username:spoofUsername?'karlshott':username}}}})},from:query,rpc:async(name)=>{assert.equal(name,'app_section_allowed');return {data:username==='karlshott',error:null}}}),
-  articleKey,costCatalogue,num,calculate,combine,readPages,apiMetrics,apiProducts,readCabinet,authorizeShop,
+  articleKey,costCatalogue,num,calculate,combine,readPages,apiMetrics,apiProducts,readCabinet,authorizeShop,ECONOMY_REVISION,
   crypto:{subtle:{digest:async(algorithm,bytes)=>{capturedInput=JSON.parse(new TextDecoder().decode(bytes));return crypto.subtle.digest(algorithm,bytes)}}},
   fetch:async(url,options)=>{assert.ok(mockAi,'External AI must not run without the local response fixture');assert.equal(url,'https://api.openai.com/v1/responses');paidRequests++;const input=JSON.parse(JSON.parse(options.body).input);assert.deepEqual(input,capturedInput);return new Response(JSON.stringify({output:[{content:[{type:'output_text',text:JSON.stringify({summary:'local fixture',health:'neutral',insights:[],actions:[],caveats:[]})}]}]}),{status:200})},
   TextEncoder,Uint8Array,Response,console,

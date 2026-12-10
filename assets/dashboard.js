@@ -270,7 +270,7 @@
       ['Комиссия Wildberries',commission],['Стоимость доставки',rep.delivery_cost],['Стоимость хранения',rep.storage_cost],
       ['Штрафы',rep.fines],['Операции при приёмке',rep.acceptance_ops],['Прочие удержания',rep.other_fees],
       ['Корректировка вознаграждения WB',n(f.additionalPayment)],['Баллы за отзывы и лояльность',n(f.cashbackAmount)],
-      ['Комиссия лояльности',n(f.cashbackCommissionChange)],['Компенсация скидки лояльности',f.cashbackDiscount == null ? null : -n(f.cashbackDiscount)],
+      ['Комиссия лояльности',n(f.cashbackCommissionChange)],
       ['Реклама уже в удержаниях',n(e.advertising_already_withheld)==null ? c.finance ? -(n(f.advertisingDeductions) || 0) : null : -n(e.advertising_already_withheld)],
       ['WB Продвижение',rep.ads_spend],['WB Media',rep.wb_media_spend],['Операционные расходы',rep.operational_expenses],
       ['Внешнее продвижение',rep.external_promotion_expenses],['Налог',tax],['Себестоимость товара',cogs],
