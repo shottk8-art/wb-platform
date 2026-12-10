@@ -367,6 +367,25 @@ function functionButton(model){
   if(!['CPC','CPM','unified'].includes(model))return '';
   return '<button type="button" class="btn" data-function-model="'+model+'">Функции · '+(model==='unified'?'Единые':model)+'</button>';
 }
+function functionRuntimeSummary(p){
+  const names={
+    prepare:'создание черновика',start:'запуск',fund_once:'первичное пополнение',
+    lower_10:'снижение ставки на 10%',raise_10:'повышение ставки на 10%',raise_15:'повышение ставки на 15%',
+    pause_stock:'пауза при нулевом остатке',pause_drr:'пауза при перерасходе'
+  };
+  const row=(role,title)=>{
+    const state=p.runtime?.[role];
+    let label;
+    if(p[role+'_enabled']===false)label='Выключена настройкой типа';
+    else if(!state || typeof state.live!=='boolean' || !Array.isArray(state.actions))label='Статус исполнителя неизвестен';
+    else if(!state.live)label='Теневой расчёт';
+    else if(!state.actions.length)label='Только наблюдение';
+    else if(p.paused)label='Общая пауза · отправка в WB приостановлена';
+    else label='Может отправить в WB: '+state.actions.map(action=>names[action]||action).join(', ');
+    return '<div class="kv"><span>'+title+'</span><b>'+esc(label)+'</b></div>';
+  };
+  return row('queue','Очередь')+row('monitor','Мониторинг');
+}
 async function openFunctionSettings(model){
   dialog('Функции · '+esc(groupNames[model]),'<p id="functionLoading" role="status">Загрузка настроек…</p>');
   const loading=$('functionLoading');
@@ -377,7 +396,7 @@ async function openFunctionSettings(model){
     const fields=document.createElement('form');
     fields.className='policy-form';
     const stage={list:'сверка реестра',wb:'остатки ФБО',seller:'остатки ФБС',budget:'бюджеты',today:'статистика за сегодня',closed:'статистика за 28 дней',evaluate:'расчёт решений',complete:'сверка завершена',blocked:'сверка отложена'};
-    fields.innerHTML='<p>Теневой режим. Функции рассчитывают решения, а команды в WB отправляют действующие агенты.</p>'+
+    fields.innerHTML=functionRuntimeSummary(p)+
       '<label><span><input name="queue" type="checkbox" style="width:auto"> Очередь</span></label>'+
       '<label><span><input name="monitor" type="checkbox" style="width:auto"> Мониторинг</span></label>'+
       '<label>Дополнительный потолок ДРР, %<input name="ceiling" type="number" min="0.01" max="10" step="0.01" placeholder="По настройкам типа"></label>'+
