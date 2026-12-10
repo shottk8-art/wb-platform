@@ -206,6 +206,99 @@ body,button,select,input{font-variant-numeric:tabular-nums}button:focus-visible,
   html{scroll-padding-top:64px}
 }
 @media(prefers-reduced-motion:reduce){#refresh.busy svg{animation:none}}
+.mg-page{max-width:1200px;margin:0 auto}
+.mg-page h2,.mg-page h3,.mg-page p{margin:0}
+.mg-page .title .sub{margin:5px 0 0}
+.mg-page h2{font-size:18px;line-height:1.35;font-weight:700;letter-spacing:-.02em}
+.mg-page h3,.mg-disclosure>summary{font-size:15px;line-height:1.4;font-weight:650;color:var(--ink)}
+.mg-page .box{padding:22px 26px;margin:0 0 16px}
+.mg-mode,.mg-mode-title,.mg-row{display:flex;align-items:center;justify-content:space-between;gap:18px}
+.mg-mode-title{justify-content:flex-start;gap:10px;flex-wrap:wrap}
+.mg-mode p,.mg-row p,.mg-detail-body,.mg-page summary .pill{font-size:13px;line-height:1.55}
+.mg-row p,.mg-mode p{margin-top:4px;color:var(--mute)}
+.mg-detail-body{color:var(--mute)}
+.mg-page .api-connection{margin-bottom:0}
+.mg-page .btn{min-height:39px;flex:none}
+.mg-page .btn:disabled{cursor:not-allowed}
+.mg-formats{display:flex;align-items:stretch;border:0;padding:0;margin:16px 0 5px;gap:7px;min-width:0}
+.mg-formats label{min-width:0;flex:1;position:relative;cursor:pointer}
+.mg-formats input{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.mg-formats label>span{display:flex;flex-direction:column;justify-content:center;gap:2px;height:100%;min-height:59px;padding:8px 14px;border-radius:9px;border:1px solid var(--line);background:#fff}
+.mg-formats strong{font-size:14px;line-height:1.4}
+.mg-formats small{font-size:12px;line-height:1.4;color:var(--mute)}
+.mg-formats label:hover>span{background:#f5f7fb}
+.mg-formats input:checked+span{background:#eef2ff;border-color:#8296ee;box-shadow:inset 0 0 0 1px #8296ee;color:#2944ac}
+.mg-formats input:checked+span small{color:#475a91}
+.mg-formats input:focus-visible+span{outline:3px solid var(--blue);outline-offset:2px}
+.mg-row{padding:15px 0;min-height:63px}
+.mg-row>div{min-width:0}
+.mg-row+.mg-row,.mg-disclosure{border-top:1px solid var(--line)}
+.mg-settings .mg-row:last-child{padding-bottom:0}
+.mg-link{display:inline-flex;align-items:center;justify-content:center;min-height:38px;flex:none;font:inherit;font-weight:600;font-size:13px;color:#2d49b6;text-decoration:none;padding:3px 2px;border:0;background:none}
+.mg-link:hover{text-decoration:underline}
+.mg-disclosure>summary{min-height:53px;display:flex;align-items:center;gap:12px;list-style:none;cursor:pointer;padding:10px 2px}
+.mg-disclosure>summary::-webkit-details-marker{display:none}
+.mg-disclosure>summary:after{content:'';display:block;width:8px;height:8px;flex:none;border:solid currentColor;border-width:0 1.5px 1.5px 0;transform:rotate(45deg);margin:-4px 5px 0 auto;color:#4e607c}
+.mg-disclosure[open]>summary:after{transform:rotate(225deg);margin-top:5px}
+.mg-disclosure>summary:hover,.mg-disclosure summary:focus-visible{color:#2944ac}
+.mg-common.box{padding-bottom:5px}
+.mg-detail-body{padding:0 0 18px;overflow-wrap:anywhere}
+.mg-detail-body p{margin:7px 0}
+.mg-detail-body .tools{flex-wrap:wrap}
+.mg-detail-body input{min-width:0}
+.mg-detail-body .api-input input{width:100%}
+.mg-detail-body .api-input{max-width:780px}
+.mg-detail-body .api-input .btn{flex-shrink:0}
+.mg-detail-body [hidden]{display:none}
+.mg-disclosure>summary .pill{font-size:12px;line-height:1.3}
+.mg-budget{margin:4px 0 12px;display:grid;gap:10px}
+.mg-budget>div{display:grid;grid-template-columns:110px minmax(0,1fr);gap:12px}
+.mg-budget dt{font-weight:650;color:var(--ink)}.mg-budget dd{margin:0}
+.mg-page .board-rules details{padding:9px 0}.mg-page .board-rules summary{min-height:28px}
+.mg-page .board-rules p{max-width:80ch}
+@media(max-width:650px){
+  .mg-page .box{padding:16px}
+  .mg-page .mg-common{padding-bottom:3px}
+  .mg-mode{align-items:flex-start;flex-direction:column;gap:10px}
+  .mg-mode-title{gap:7px}
+  .mg-formats{gap:4px;margin-top:12px}
+  .mg-formats label>span{align-items:center;padding:6px 4px;min-height:44px}
+  .mg-formats small{display:none}
+  .mg-row{align-items:flex-start;flex-wrap:wrap;gap:7px;padding:13px 0}
+  .mg-row>div{flex:1 0 100%}
+  .mg-page .btn,.mg-page .mg-link{min-height:44px}
+  .mg-page .mg-link{justify-content:flex-start}
+  .mg-disclosure>summary{min-height:51px;gap:8px}
+  .mg-disclosure>summary .pill{max-width:46%}
+  .mg-budget>div{grid-template-columns:1fr;gap:2px}
+}
+
+.mg-chosen-format{display:none}@media(max-width:650px){.mg-page .mg-chosen-format{display:block;font-size:13px;color:var(--mute);margin:6px 0}}
+
+/* Native form controls inside the WEAR PLUS settings dialogs. */
+#modal .mg-form{margin-top:16px;min-width:0}
+#modal .mg-form label{display:grid;gap:6px;margin:14px 0 0;text-align:start}
+#modal .mg-form input:not([type=checkbox]),#modal .mg-form select,#modal .mg-form textarea{width:100%;min-width:0;max-width:100%;min-height:40px;margin:0;font-size:14px;font-weight:400}
+#modal .mg-form input:not([type=checkbox]),#modal .mg-form textarea{background:var(--paper);color:var(--ink)}
+#modal .mg-form fieldset{margin:0;padding:0;min-width:0;border:0}
+#modal .mg-form legend{padding:0;font-size:14px;font-weight:650}
+#modal .mg-form .mg-check{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:14px;align-items:center;margin:0;padding:13px 0;cursor:pointer;border-bottom:1px solid var(--line)}
+#modal .mg-check input[type=checkbox]{appearance:auto;width:18px;height:18px;margin:0;padding:0;accent-color:var(--blue);cursor:pointer}
+#modal .mg-form small,#modal .mg-form .mg-hint{display:block;font-size:13px;font-weight:400;line-height:1.45;color:var(--mute);margin:5px 0 0}
+#modal .mg-check b{font-weight:600}
+#modal .mg-form .mg-related{margin-top:17px}
+#modal .mg-related .subtle{padding:3px 0}
+#modal .mg-related .subtle:disabled{color:var(--mute);cursor:default}
+#modal .mg-form [hidden]{display:none!important}
+#modal .mg-disclosure{margin-top:16px;border-block:1px solid var(--line);padding:11px 0}
+#modal .mg-disclosure summary{cursor:pointer;font-size:14px;font-weight:600}
+#modal .mg-runtime-row{margin-top:12px;font-size:13px}
+#modal .mg-runtime-row p{margin:3px 0 0}
+#modal .mg-error{color:var(--red);margin:12px 0 0}
+#modal .mg-error:empty{display:none}
+#modal .mg-form .dialogfoot{margin-top:18px;flex-wrap:wrap}
+#modal .mg-form .mg-limits{padding-top:10px;margin-top:14px}
+#modal .mg-limits:disabled{opacity:.65}
 </style></head><body>
 <aside><a class="brand" href="/app.html" aria-label="Панель продавца"><img src="/assets/icons/icon-light.svg?v=20261019-icon1" width="38" height="38" alt=""><b>Панель продавца</b></a><div class="workspace"><i>WB</i><div>Wear Plus<small>Wildberries</small></div></div><div id="desktopRoutes"><nav id="nav" aria-label="Разделы WEAR PLUS"></nav></div><div class="sidebottom"><span class="pulse"></span><div>Автопилот WB<small>Ежечасная проверка</small></div></div></aside>
 <main><header><div class="route-controls"><a class="platform-home" href="/app.html" aria-label="Панель продавца"><img src="/assets/icons/icon-light.svg?v=20261019-icon1" width="26" height="26" alt=""></a><span class="crumb">Wear Plus</span><span class="slash">/</span><b id="crumb">Обзор</b><button type="button" id="routeMenuButton" hidden aria-expanded="false" aria-controls="routePanel">Разделы</button><div id="routePanel" hidden></div></div><button id="refresh" class="iconbtn" title="Обновить данные" aria-label="Обновить данные"></button></header><div id="offline" role="status"></div><div id="page" aria-live="polite"><h1>Рекламный автопилот</h1><p>Загружаем данные WEAR PLUS…</p></div></main>
@@ -615,43 +708,46 @@ function functionButton(model){
   if(!['CPC','CPM','unified'].includes(model))return '';
   return '<button type="button" class="btn" data-function-model="'+model+'">Функции · '+(model==='unified'?'Единые':model)+'</button>';
 }
+
 function functionRuntimeSummary(p){
-  const names={
-    prepare:'создание черновика',start:'запуск',fund_once:'первичное пополнение',
-    lower_10:'снижение ставки на 10%',raise_10:'повышение ставки на 10%',raise_15:'повышение ставки на 15%',
-    pause_stock:'пауза при нулевом остатке',pause_drr:'пауза при перерасходе'
-  };
+  const names={prepare:'создать черновик',start:'запустить кампанию',fund_once:'провести согласованное первичное пополнение',lower_10:'снизить ставку на 10%',raise_10:'повысить ставку на 10%',raise_15:'повысить ставку на 15%',pause_stock:'поставить на паузу при нулевом остатке',pause_drr:'поставить на паузу при перерасходе'};
   const row=(role,title)=>{
     const state=p.runtime?.[role];
     let label;
-    if(p[role+'_enabled']===false)label='Выключена настройкой типа';
-    else if(!state || typeof state.live!=='boolean' || !Array.isArray(state.actions))label='Статус исполнителя неизвестен';
-    else if(!state.live)label='Теневой расчёт';
-    else if(!state.actions.length)label='Только наблюдение';
-    else if(p.paused)label='Общая пауза · отправка в WB приостановлена';
-    else label='Может отправить в WB: '+state.actions.map(action=>names[action]||action).join(', ');
-    return '<div class="kv"><span>'+title+'</span><b>'+esc(label)+'</b></div>';
+    if(p[role+'_enabled']===false)label='Выключено для этого формата.';
+    else if(!state||typeof state.live!=='boolean'||!Array.isArray(state.actions))label='Состояние функции неизвестно.';
+    else if(!state.live)label='Теневой режим. Функция только рассчитывает решения.';
+    else if(!state.actions.length)label='Наблюдение и сверка данных.';
+    else if(p.paused===true)label='Общая пауза. Отправка действий в WB приостановлена.';
+    else if(p.paused!==false)label='Общий режим управления не подтверждён.';
+    else label='При выполнении условий функция может '+state.actions.map(action=>names[action]||action).join(', ')+'.';
+    return '<div class="mg-runtime-row"><b>'+title+'</b><p>'+esc(label)+'</p></div>';
   };
   return row('queue','Очередь')+row('monitor','Мониторинг');
 }
 
 async function openGrowthSettings(event){
-  const button=event.currentTarget;
-  if(button.disabled)return;
-  button.disabled=true;
+  const button=event.currentTarget,modal=$('modal');
+  if(button.disabled||modal.open&&!modal.contains(button))return;
+  if(modal.open)modal.close();
+  dialog('Тесты ставок CPC','<p id="growthLoading" role="status">Загружаем список кампаний…</p>');
+  const loading=$('growthLoading');
   let choices;
   try{
     const response=await window.supabaseClient.rpc('wear_plus_campaign_registry');
     if(response.error)throw response.error;
-    if(!button.isConnected||!$('modal').open)return;
+    if(!loading.isConnected||!modal.open)return;
     if(!Array.isArray(response.data?.rows)||!Array.isArray(data.excludedCampaigns))throw Error('Не удалось сверить список доступных кампаний.');
     const excluded=new Set(data.excludedCampaigns.map(x=>String(x.campaign_id??x.id??x)));
     choices=response.data.rows.filter(r=>String(r.payment).toLowerCase()==='cpc'&&[9,11].includes(Number(r.status))&&r.skus?.length===1&&!excluded.has(String(r.id)))
       .sort((a,b)=>Number(a.status)-Number(b.status));
-  }catch(err){say(err.message);return}finally{button.disabled=false}
-  if(!choices.length){say('Действующих или приостановленных CPC с одним артикулом нет.');return}
-  $('modal').close();
-  dialog('Тесты CPC','<div class="policy-form"><label>Кампания и артикул<select id="growthCampaign">'+choices.map(r=>'<option value="'+esc(String(r.id))+'">'+esc(r.name||r.id)+' · WB '+esc(String(r.skus[0]))+(Number(r.status)===11?' · на паузе':'')+'</option>').join('')+'</select></label><section id="growthBody" aria-live="polite"></section></div>');
+  }catch(err){
+    if(loading.isConnected&&modal.open){loading.textContent=err.message;const retry=document.createElement('button');retry.type='button';retry.className='btn';retry.textContent='Повторить';retry.onclick=openGrowthSettings;loading.after(retry)}
+    return;
+  }
+  if(!choices.length){loading.textContent='Действующих или приостановленных CPC с одним артикулом нет.';return}
+  modal.close();
+  dialog('Тесты ставок CPC','<div class="policy-form mg-form"><label>Кампания и артикул<select id="growthCampaign">'+choices.map(r=>'<option value="'+esc(String(r.id))+'">'+esc(r.name||r.id)+' · WB '+esc(String(r.skus[0]))+(Number(r.status)===11?' · на паузе':'')+'</option>').join('')+'</select></label><section id="growthBody" aria-live="polite"></section></div>');
   const picker=$('growthCampaign'),body=$('growthBody');
   let serial=0;
   async function load(){
@@ -710,9 +806,9 @@ async function openGrowthSettings(event){
         if(!review.data?.open&&!review.error){const note=document.createElement('p');note.textContent='Для этой кампании на паузе нет открытого теста.';body.append(note)}
         return;
       }
-      const form=document.createElement('form');form.className='policy-form';
-      form.innerHTML='<label><span><input type="checkbox" style="width:auto" name="enabled"> Разрешить один тест в пределах указанного риска</span></label>'+
-        '<fieldset><label>Контрольный артикул WB<input name="control" inputmode="numeric" pattern="[1-9][0-9]{0,17}"></label>'+
+      const form=document.createElement('form');form.className='policy-form mg-form';
+      form.innerHTML='<label class="mg-check"><span><b>Разрешить один тест ставки</b><small>Действует для выбранной кампании в пределах указанных ниже лимитов.</small></span><input type="checkbox" name="enabled"></label>'+
+        '<fieldset class="mg-limits"><legend>Условия теста</legend><label>Контрольный артикул WB<input name="control" inputmode="numeric" pattern="[1-9][0-9]{0,17}"></label>'+
         '<label>Потолок ставки, ₽ за клик<input type="number" step=".01" min=".01" name="bid"></label>'+
         '<label>Допустимая стоимость заказа, ₽<input type="number" step=".01" min=".01" name="order"></label>'+
         '<label>Лимит потерь на тест, ₽<input type="number" step=".01" min=".01" name="loss"></label>'+
@@ -753,61 +849,94 @@ async function openGrowthSettings(event){
   picker.onchange=load;void load();
 }
 
+
 async function openFunctionSettings(model){
-  dialog('Функции · '+esc(groupNames[model]),'<p id="functionLoading" role="status">Загрузка настроек…</p>');
+  dialog('Автоматизация · '+esc(groupNames[model]),'<p id="functionLoading" role="status">Загружаем настройки формата…</p>');
   const loading=$('functionLoading');
   try{
     const [{data:p,error},health]=await Promise.all([window.supabaseClient.rpc('wear_plus_function_settings',{p_model:model}),readFunctionHealth()]);
-    if(error)throw error;
     if(loading!==$('functionLoading')||!$('modal').open)return;
+    if(error)throw error;
+    if(!p||p.revision==null||typeof p.queue_enabled!=='boolean'||typeof p.monitor_enabled!=='boolean')throw Error('Сервер вернул неполные настройки. Закройте окно и откройте его ещё раз.');
     const fields=document.createElement('form');
-    fields.className='policy-form';
-    const stage={list:'сверка реестра',wb:'остатки ФБО',seller:'остатки ФБС',budget:'бюджеты',today:'статистика за сегодня',closed:'статистика за 28 дней',evaluate:'расчёт решений',complete:'сверка завершена',blocked:'сверка отложена'};
-    fields.innerHTML=functionRuntimeSummary(p)+
-      '<label><span><input name="queue" type="checkbox" style="width:auto"> Очередь</span></label>'+
-      '<label><span><input name="monitor" type="checkbox" style="width:auto"> Мониторинг</span></label>'+
-      '<label>Дополнительный потолок ДРР, %<input name="ceiling" type="number" min="0.01" max="10" step="0.01" placeholder="По настройкам типа"></label>'+
-      '<p class="sub">Действующая цель ДРР '+esc(p.target)+'%. '+(p.paused?'Включена общая пауза. ':'')+'Полный сбор '+stamp(health?.last_complete?.finished_at)+' · '+esc(p.count)+' решений. Состояние на '+stamp(p.checked_at)+' · '+esc(stage[p.stage]||'ожидание')+'.</p>'+
-      (p.issue?'<p>'+esc(p.issue)+'</p>':'')+
-      '<p role="alert"></p><div class="dialogfoot"><button type="button" class="btn">Закрыть</button><button type="submit" class="btn primary">Сохранить</button></div>';
-    fields.elements.queue.checked=p.queue_enabled;
-    fields.elements.monitor.checked=p.monitor_enabled;
-    fields.elements.ceiling.value=p.drr_ceiling??'';
+    fields.className='policy-form mg-form';
+    fields.innerHTML=
+      '<fieldset class="mg-roles"><legend>Какие функции включены</legend>'+
+      '<label class="mg-check"><span><b>Очередь запуска</b><small>Проверяет артикулы без активной рекламы и готовит подходящие кампании к запуску.</small></span><input name="queue" type="checkbox"></label>'+
+      '<label class="mg-check"><span><b>Мониторинг кампаний</b><small>Проверяет действующие кампании, их бюджет, расход и заказы.</small></span><input name="monitor" type="checkbox"></label></fieldset>'+
+      '<label>Дополнительный потолок ДРР, %<input name="ceiling" type="number" min="0.01" max="10" step="0.01" placeholder="Без дополнительного ограничения" aria-describedby="functionCeilingHint"></label>'+
+      '<p class="mg-hint" id="functionCeilingHint">Можно задать более строгий предел для функций этого формата. '+(p.target==null?'':'Действующий потолок для формата — '+esc(Number(p.target).toLocaleString('ru-RU',{maximumFractionDigits:2}))+'%.')+'</p>'+
+      '<details class="mg-disclosure"><summary>Доступные действия в WB</summary>'+functionRuntimeSummary(p)+
+      '<p class="mg-hint">Полная сверка: '+(health?.last_complete?.finished_at?esc(stamp(health.last_complete.finished_at)):'нет данных')+'.</p>'+
+      (p.issue?'<p>'+esc(p.issue)+'</p>':'')+'</details>'+
+      (model==='CPC'?'<div class="mg-related"><button type="button" id="growthJump" class="subtle">Тесты ставок и лимиты по артикулу</button><small hidden>Сохраните изменения или верните прежние значения, чтобы открыть тесты.</small></div>':'')+
+      '<p role="alert" class="mg-error"></p><div class="dialogfoot"><button type="button" class="btn">Отмена</button><button type="submit" class="btn primary">Сохранить</button></div>';
+    const e=fields.elements;
+    e.queue.checked=p.queue_enabled;e.monitor.checked=p.monitor_enabled;e.ceiling.value=p.drr_ceiling??'';
     loading.replaceWith(fields);
-    if(model==='CPC'){
-      const growth=document.createElement('button');growth.type='button';growth.className='btn';
-      growth.textContent='Тесты и лимиты по артикулу';growth.onclick=openGrowthSettings;
-      fields.querySelector('.dialogfoot').before(growth);
+    const growth=fields.querySelector('#growthJump');
+    const cancel=fields.querySelector('.dialogfoot [type=button]'),submit=fields.querySelector('[type=submit]');
+    let saving=false;
+    const changed=()=>e.queue.checked!==p.queue_enabled||e.monitor.checked!==p.monitor_enabled||
+      (e.ceiling.value===''?null:e.ceiling.valueAsNumber)!==(p.drr_ceiling==null?null:Number(p.drr_ceiling));
+    function update(){
+      if(growth){growth.disabled=saving||changed();growth.nextElementSibling.hidden=!changed()}
     }
-    fields.querySelector('.dialogfoot [type=button]').onclick=()=>$('modal').close();
-    fields.onsubmit=async e=>{
-      e.preventDefault();
-      const submit=fields.querySelector('[type=submit]');if(submit.disabled)return;submit.disabled=true;
+    if(growth)growth.onclick=openGrowthSettings;
+    fields.oninput=update;fields.onchange=update;cancel.onclick=()=>$('modal').close();
+    fields.onsubmit=async event=>{
+      event.preventDefault();
+      if(saving)return;
+      const modal=$('modal'),close=$('x'),lock=ev=>ev.preventDefault(),alert=fields.querySelector('[role=alert]');
+      saving=true;submit.disabled=cancel.disabled=close.disabled=true;e.queue.disabled=e.monitor.disabled=e.ceiling.disabled=true;
+      modal.addEventListener('cancel',lock);alert.textContent='';submit.textContent='Сохраняем…';update();
       try{
-        const {error}=await window.supabaseClient.rpc('wear_plus_function_settings',{p_model:model,p_queue:fields.elements.queue.checked,p_monitor:fields.elements.monitor.checked,p_ceiling:fields.elements.ceiling.value===''?null:fields.elements.ceiling.valueAsNumber,p_revision:p.revision});
+        const {error}=await window.supabaseClient.rpc('wear_plus_function_settings',{p_model:model,p_queue:e.queue.checked,p_monitor:e.monitor.checked,p_ceiling:e.ceiling.value===''?null:e.ceiling.valueAsNumber,p_revision:p.revision});
         if(error)throw error;
-        if(fields.isConnected)$('modal').close();say('Настройки функций сохранены');
-      }catch(err){fields.querySelector('[role=alert]').textContent=err.message}finally{submit.disabled=false}
+        if(fields.isConnected&&modal.open)modal.close();
+        say('Настройки автоматизации сохранены');
+        if(page==='rules')void readManagementFunctions();
+      }catch(err){alert.textContent=err.message}
+      finally{saving=false;modal.removeEventListener('cancel',lock);submit.disabled=cancel.disabled=close.disabled=false;e.queue.disabled=e.monitor.disabled=e.ceiling.disabled=false;submit.textContent='Сохранить';update()}
     };
-  }catch(err){if(loading.isConnected)loading.textContent=err.message}
+  }catch(err){if(loading.isConnected)loading.textContent='Не удалось загрузить настройки. '+err.message}
 }
 document.addEventListener('click',e=>{const button=e.target.closest('[data-function-model]');if(button)openFunctionSettings(button.dataset.functionModel)});
 
-function observationSettings(){
-  const pref=data.registry?.preferences;if(!pref){say('Сначала загрузите реестр WB');return}
-  dialog('Настройки единых кампаний','<p>Оценка за 28 дней учитывает рекламные заказы и ДРР. Порог предупреждения общий для всех типов рекламы.</p>'+
-    '<div class="kv"><span>Период оценки</span><b>28 полных дней</b></div><div class="kv"><span>Эффективная кампания</span><b>ДРР ниже 10%</b></div><p class="note">При ДРР от 10% агент отмечает кампанию для разбора. При выборе кампании по артикулу учитывается также число заказов.</p>'+
-    '<form id="obsForm" class="policy-form"><label>Раннее предупреждение при ДРР, %<input type="number" id="obsWarning" min="0.01" max="9.99" step="0.01" placeholder="Выключено" value="'+esc(pref.warning_pct??'')+'"></label>'+
-    '<label><span><input type="checkbox" id="obsFinished" style="width:auto" '+(pref.include_finished?'checked':'')+'> Показывать завершённые кампании в группе</span></label><p id="obsError" role="alert"></p><div class="dialogfoot"><button class="btn" type="button" id="obsCancel">Отмена</button><button class="btn primary" type="submit">Сохранить</button></div></form>');
+
+async function observationSettings(){
+  const modal=$('modal');
+  dialog('Предупреждения и отображение','<p id="obsLoading" role="status">Загружаем настройки наблюдения…</p>');
+  const loading=$('obsLoading');
+  let pref;
+  try{
+    const {data:result,error}=await window.supabaseClient.rpc('wear_plus_observation_settings');
+    if(error)throw error;
+    if(result?.revision==null||typeof result.include_finished!=='boolean')throw Error('Сервер вернул неполные настройки');
+    if(!loading.isConnected||!modal.open)return;
+    pref=result;
+  }catch(err){
+    if(loading.isConnected&&modal.open){
+      loading.textContent='Не удалось загрузить настройки. '+err.message;
+      const retry=document.createElement('button');retry.type='button';retry.className='btn';retry.textContent='Повторить';
+      retry.onclick=()=>{modal.close();void observationSettings()};loading.after(retry);
+    }
+    return;
+  }
+  loading.outerHTML='<form id="obsForm" class="policy-form mg-form"><label>Предупреждать при ДРР от, %<input type="number" id="obsWarning" min="0.01" max="9.99" step="0.01" placeholder="Предупреждение выключено" aria-describedby="obsWarningHint" value="'+esc(pref.warning_pct??'')+'"></label>'+
+    '<p class="mg-hint" id="obsWarningHint">Общий порог для защищённых кампаний всех форматов. От указанного значения до 10% в журнале появляется раннее предупреждение при переходе порога.</p>'+
+    '<label class="mg-check"><span><b>Показывать завершённые кампании</b><small>В группе единых кампаний и в списках по артикулу. История за выбранный период участвует в расчётах.</small></span><input type="checkbox" id="obsFinished" '+(pref.include_finished?'checked':'')+'></label>'+
+    '<p id="obsError" role="alert" class="mg-error"></p><div class="dialogfoot"><button class="btn" type="button" id="obsCancel">Отмена</button><button class="btn primary" type="submit">Сохранить</button></div></form>';
   $('obsCancel').onclick=()=>$('modal').close();
   $('obsForm').onsubmit=async e=>{
     e.preventDefault();const form=e.currentTarget,submit=form.querySelector('[type=submit]');
-    if(submit.disabled)return; submit.disabled=true;
-    const current=data.registry;
+    if(submit.disabled)return;submit.disabled=true;
+    const close=$('x'),cancel=$('obsCancel'),lock=ev=>ev.preventDefault(),warning=$('obsWarning'),finished=$('obsFinished');
+    close.disabled=cancel.disabled=warning.disabled=finished.disabled=true;modal.addEventListener('cancel',lock);
     try{const {data:updated,error}=await window.supabaseClient.rpc('wear_plus_observation_settings',{p_save:true,p_revision:pref.revision,p_warning:$('obsWarning').value===''?null:$('obsWarning').valueAsNumber,p_finished:$('obsFinished').checked});
-      if(error)throw error;current.preferences=updated;
-      if(form===$('obsForm'))$('modal').close(); if(page==='campaigns')registryTable(); say('Настройки наблюдения сохранены');
-    }catch(err){if(form===$('obsForm'))$('obsError').textContent=err.message}finally{submit.disabled=false}
+      if(error)throw error;if(data.registry)data.registry.preferences=updated;
+      if(form===$('obsForm')&&$('modal').open)$('modal').close();if(page==='campaigns')registryTable();say('Настройки наблюдения сохранены');
+    }catch(err){if(form===$('obsForm'))$('obsError').textContent=err.message}finally{modal.removeEventListener('cancel',lock);close.disabled=cancel.disabled=warning.disabled=finished.disabled=submit.disabled=false}
   };
 }
 document.addEventListener('click',e=>{const b=e.target.closest('[data-registry],[data-observation]');if(!b)return;if(b.dataset.registry)registryDetails(b.dataset.registry);else observationSettings()});
@@ -830,9 +959,9 @@ function filteredEvents(){let q=search.trim().toLowerCase();return data.journal.
 function fill(){if(!$('results'))return;if(page==='stock'){$('results').innerHTML=articleTable(search.trim().toLowerCase());return}if(page==='campaigns'){registryTable();if(campaignType!=='excluded')void loadRegistry();return}let head,rows;{head=['Время / автор','Действие','До','После','Причина','Результат'];rows=filteredEvents().map(e=>'<tr><td>'+stamp(e.time)+'<small>'+esc(e.actor)+'</small></td><td class="wrap">'+esc(e.action)+'<small>'+esc([e.campaign&&'ID '+e.campaign,e.sku&&'WB '+e.sku].filter(Boolean).join(' · '))+'</small></td><td class="wrap">'+journalCell(e,e.before)+'</td><td class="wrap">'+(e.action==='Очередь задач'?esc(num(reportQueue(e)?.length)+' задач'):journalCell(e,e.after))+'</td><td class="wrap">'+esc(readableReason(e))+'</td><td>'+pill(status[e.result],e.result==='confirmed'?'ok':e.result==='blocked'||e.result==='uncertain'?'bad':'blue')+'</td></tr>')}$('resultCount').textContent='Строк: '+rows.length;$('results').innerHTML=table(head,rows)}
 let apiSaving=false;
 function apiCard(){
- return '<section class="box api-connection"><div class="sectionhead"><div><h2>Ключ WB API</h2><p class="sub">Продвижение и аналитика · WEAR PLUS</p></div><span id="apiState" role="status" class="pill">Проверяем подключение…</span></div>'+
+ return '<details class="mg-disclosure api-connection" data-management-section="connection"><summary>Подключение WB <span id="apiState" role="status" class="pill">Проверяем…</span></summary><div class="mg-detail-body">'+
  '<form id="apiForm" autocomplete="off"><label for="wbPromoToken">Токен Wildberries</label><div class="api-input"><input id="wbPromoToken" type="password" autocomplete="new-password" spellcheck="false" autocapitalize="none" placeholder="Вставьте токен WB" required><button type="submit" class="btn primary" id="apiSave">Проверить и сохранить</button></div><p class="note">В настройках токена WB выберите «Продвижение» и «Аналитика» и снимите отметку «Только чтение». Ключ хранится на сервере в зашифрованном виде.</p></form>'+
- '<div class="tools"><span id="apiInfo" class="note"></span><button id="apiRemove" class="subtle" type="button" hidden>Отключить ключ</button></div><p id="apiMessage" role="status"></p></section>';
+ '<div class="tools"><span id="apiInfo" class="note"></span><button id="apiRemove" class="subtle" type="button" hidden>Отключить ключ</button></div><p id="apiMessage" role="status"></p></div></details>';
 }
 function paintApi(s){
  const state=$('apiState');if(!state)return;
@@ -1531,23 +1660,105 @@ function pairDialog(g){
 
 function regulation(){
   const parts=[
-    ['Допуск и защита',['Перед каждой записью оба агента перечитывают общий режим, исключения, допуск каждой связки, ФБО + ФБС, защиту и незавершённые операции. Ручное решение имеет приоритет. При неизвестном остатке запуск, пополнение и повышение откладываются. При подтверждённом нуле управляемое размещение передают на безопасную остановку.','Защита действует при заказах и суммарном ДРР за 28 закрытых дней в пределах индивидуальной цели до 10%. Для единой верхняя граница строго ниже 10%. После длительной паузы проверяют последний рабочий период. Исключённый активный ID занимает SKU при проверке дублей.']],
+    ['Допуск и защита',['Перед каждым изменением автопилот проверяет общий режим, исключения, допуск каждой связки, ФБО + ФБС, защиту и незавершённые операции. Ручное решение имеет приоритет. При неизвестном остатке запуск, пополнение и повышение откладываются. При подтверждённом нуле управляемое размещение передают на безопасную остановку.','Защита действует при заказах и суммарном ДРР за 28 закрытых дней в пределах индивидуальной цели до 10%. Для единой верхняя граница строго ниже 10%. После длительной паузы проверяют последний рабочий период. Исключённый активный ID занимает SKU при проверке дублей.']],
     ['Очередь и выбор формата',['Сначала готовая кампания с бюджетом, затем подходящий черновик или пауза, затем создание. Внутри группы учитывают спрос и доступный запас. На SKU работает один формат. При конфликте мониторинг сверяет защиту, число заказов, дни с показами, заказы в день и суммарный ДРР. При встречных преимуществах сохраняют действующего эффективного лидера.','Перед стартом сверяют причину паузы, минимальную ставку WB, лимит и деньги. Передача мониторингу происходит после независимого статуса 9 с подтверждёнными SKU, ставкой и бюджетом. Общую кампанию меняют только после проверки всех товаров.']],
-    ['Ставка CPC',['Отсчёт начинается после подтверждения ставки и статуса 9. Два полных сопоставимых дня по Москве, без дня запуска. При цели «заказы», менее 100 показов и 5 кликов суммарно, подтверждённом спросе и достаточном бюджете рассматривают один тест +15%. Через два полных дня проверяют рост и показов, и кликов. Без роста кликов возвращаются к базе и разбирают CTR.','Для теста +10% нужны ≥3 заказа в ≥2 даты за 7 закрытых дней и ДРР ≤70% индивидуальной цели. Проверяют устойчивость без крупнейшего заказа или самого доходного дня. В диапазоне от 70% цели до самой цели ставку удерживают. При цели «эффективность» рост ради охвата закрыт.','Зрелое устойчивое превышение цели у незащищённой CPC допускает оценку снижения на 10% и сверку через 3–7 дней. На минимуме оценивают паузу. Клики без заказов требуют контроля потерь, зрелости данных и проверки карточки.']],
-    ['Экономика и наличие',['Допустимая реклама на заказ ограничена меньшей из двух сумм — средний рекламный чек × целевой ДРР и ожидаемый вклад после переменных расходов за вычетом сохраняемой прибыли. Для CPC учитывают консервативную конверсию клика в заказ, лимит ставки, минимум и шаг WB.','Сверяют ходовые размеры и запас на весь тест плюс минимум три дня наблюдения. Один тест на SKU в одной измеримой зоне. До начала фиксируют базу, цену, спрос, контрольный товар, разрешение и выход. Защищённой кампании нужен отдельный допуск на эксперимент.']],
+    ['Ставка CPC',['Отсчёт начинается после подтверждения ставки и статуса 9. Два полных сопоставимых дня по Москве, без дня запуска. При цели «Рост заказов», менее 100 показов и менее 5 кликов суммарно за два дня, подтверждённом спросе и достаточном бюджете рассматривают один тест +15%. Через два полных дня проверяют рост и показов, и кликов. Если хотя бы один из двух показателей не вырос, проверяют разрешение на возврат к базовой ставке.','Для теста +10% нужны ≥3 заказа в ≥2 даты за 7 закрытых дней и ДРР ≤70% индивидуальной цели. Проверяют устойчивость без крупнейшего заказа или самого доходного дня. При ДРР выше 70% цели и до самой цели включительно ставку удерживают. При цели «эффективность» рост ради охвата закрыт.','Зрелое устойчивое превышение цели у незащищённой CPC допускает оценку снижения на 10% и сверку через 3–7 дней. На минимуме оценивают паузу. Клики без заказов требуют контроля потерь, зрелости данных и проверки карточки.']],
+    ['Экономика и наличие',['Допустимая реклама на заказ ограничена меньшей из двух сумм — средний рекламный чек × целевой ДРР и ожидаемый вклад после переменных расходов за вычетом сохраняемой прибыли. Для CPC учитывают консервативную конверсию клика в заказ, лимит ставки, минимум и шаг WB.','Сверяют ходовые размеры и запас на весь тест плюс минимум три дня наблюдения. Один тест на SKU в одной измеримой зоне. До начала фиксируют базу, цену, спрос, контрольный товар, разрешение и выход. Для защищённых эффективных кампаний ставка сохраняется.']],
     ['CPM и единая',['Для ручной CPM проверяют воронку показ → клик → заказ по каждой измеримой зоне. Ориентир за 1 000 показов равен 1 000 × CTR × конверсия клика × допустимый расход на заказ. У единой общая ставка. При зрелом устойчивом превышении цели у незащищённой ручной CPM проверяют снижение на 10% в измеримой зоне. Повышение ручной CPM и изменение ставки единой автоматически не выполняются.']],
     ['Бюджет и риск остановки',['Первичное финансирование ведёт очередь по действующему разовому разрешению. Перед переводом сверяют источник, потребность, срок, предыдущую операцию и движение WB. Принятый или неопределённый платёж резервирует лимит до сверки.','У действующих эффективных кампаний мониторинг проверяет встроенное автопополнение WB при остатке строго ниже 1 000 ₽, по 1 000 ₽ максимум дважды в сутки. Для причины остановки проверяют настройку, источник и число срабатываний. Если этих данных нет, причина остаётся неизвестной.','Прогноз времени до исчерпания рассчитывают по расходу за сопоставимые активные часы. Сигнал риска — менее двух циклов до исчерпания. Низкий остаток сам по себе даёт основание перепроверить бюджет.']],
     ['Исполнение и восстановление',['Команда идёт через общий шлюз с одним ключом бизнес-операции и блокировкой затронутых SKU. Принятый запрос ожидает независимой сверки статуса, ставки или движения денег. При отсрочке учитывают retry_at. План, приём WB и подтверждение хранят раздельно.','После двух пропущенных циклов новые тесты откладывают. При восстановлении вначале сверяют платежи с неизвестным исходом, просроченные тесты и ручные изменения. Глобальная пауза запрещает новые команды. Ранее отправленные операции, активные показы и нативное финансирование могут продолжаться.']],
     ['Эксперимент и критерий победы',['Рабочие стратегии применяются ко всем допущенным связкам WEAR PLUS. Для каждой связки учитываются цель, модель оплаты, фактическая ставка, экономика и доступный остаток. Первичное финансирование требует отдельного действующего решения. Перед шагом из резерва вычитают фактический расход и ожидаемые траты до проверки и остановки.','Сопоставляют темп рекламных и всех заказов с контрольным SKU, цену, остаток и акции. Предельный ДРР — прирост расхода / положительный прирост суммы заказов × 100%. Ставку сохраняют при росте заказов, соблюдении общего и предельного ДРР и сохранении экономики.','Контроль после 3, 7 и 14 полных дней учитывает позднюю атрибуцию. При неопределённости тест завершают на согласованной базе. Более поздняя ручная ставка или отзыв разрешения требуют решения владельца перед откатом.']]
   ];
-  return '<section class="box board-rules">'+section('Рабочий регламент 1.2','Весь допущенный ассортимент WEAR PLUS · очередь запуска и мониторинг')+parts.map(([h,ps])=>'<details><summary>'+esc(h)+'</summary>'+ps.map(p=>'<p>'+esc(p)+'</p>').join('')+'</details>').join('')+'</section>';
+  return '<details class="mg-disclosure" data-management-section="strategies"><summary>Как автопилот принимает решения</summary><div class="mg-detail-body board-rules"><p>Рабочий регламент 1.2</p>'+parts.map(([h,ps])=>'<details><summary>'+esc(h)+'</summary>'+ps.map(p=>'<p>'+esc(p)+'</p>').join('')+'</details>').join('')+'</div></details>';
 }
 
+let managementModel='CPC';
+let managementRead=0;
+const managementFormats={CPC:'Оплата за клик',CPM:'За 1 000 показов, ручная ставка',unified:'За 1 000 показов, единая ставка'};
+const openManagementSections=new Set();
+
+function managementRow(heading,description,action){
+  return '<div class="mg-row"><div><h3>'+heading+'</h3><p>'+description+'</p></div>'+action+'</div>';
+}
+function managementModelRows(){
+  const model=managementModel,unified=model==='unified';
+  const policy=data.policies?.find(p=>p.model===model);
+  let rows=managementRow('Действия автопилота','<span id="managementRuntime" role="status">Проверяем разрешения…</span>',
+    '<button class="btn" type="button" data-function-model="'+model+'" aria-label="Настроить действия автопилота для '+(unified?'единых кампаний':model)+'">Настроить</button>');
+  if(unified){
+    rows+=managementRow('Цель и ставка','Базовая цель ДРР берётся из CPM. Для защиты единой кампании ДРР должен быть строго ниже 10%. Ставка задаётся в WB.',
+      '<a class="mg-link" href="#campaigns-unified">К кампаниям</a>');
+  }else{
+    const cap=policy?.max_bid;
+    const label=policy?[goalLabels[policy.goal],policy.target!=null?'Базовый потолок ДРР '+num(policy.target,policy.target%1?2:0)+'%':null,
+      cap==null?'Без дополнительного лимита ставки':'Ставка до '+num(cap,cap%1?2:0)+' ₽ '+(model==='CPC'?'за клик':'за 1 000 показов')].filter(Boolean).map(esc).join(' · '):'Настройки типа недоступны. Обновите данные.';
+    rows+=managementRow('Цель и ставка',label,'<button type="button" class="btn" data-config="'+model+'" aria-label="Изменить цель и ставку '+model+'" '+((policy?.revision!=null)?'':'disabled')+'>Изменить</button>');
+    rows+=managementRow('Артикулы под управлением',model==='CPC'?'По умолчанию участвуют артикулы в наличии. Допуск можно изменить для каждого.':'По умолчанию участвуют товары из действующих CPM. Другие артикулы можно включить вручную.',
+      '<a class="mg-link" href="#stock-'+model.toLowerCase()+'">Выбрать артикулы</a>');
+    if(model==='CPC')rows+=managementRow('Тесты ставок','Контрольный артикул, допустимые потери и результат теста.',
+      '<button type="button" class="mg-link" id="managementGrowth">Открыть тесты</button>');
+  }
+  return '<p class="mg-chosen-format">'+managementFormats[model]+'</p>'+rows;
+}
+async function readManagementFunctions(){
+  const host=$('managementRuntime');
+  if(!host)return;
+  const model=managementModel,ticket=++managementRead;
+  try{
+    const {data:p,error}=await window.supabaseClient.rpc('wear_plus_function_settings',{p_model:model});
+    if(error||!p)throw Error();
+    if(!host.isConnected||ticket!==managementRead)return;
+    const label=role=>{
+      const state=p.runtime?.[role],enabled=p[role+'_enabled'];
+      if(enabled===false)return 'выключен'+(role==='queue'?'а':'');
+      if(enabled!==true||typeof state?.live!=='boolean')return 'нет данных';
+      if(!state.live)return 'теневой режим';
+      if(!Array.isArray(state.actions))return 'нет данных';
+      if(!state.actions.length)return 'только наблюдение';
+      if(p.paused===true)return 'общая пауза';
+      return p.paused===false?'рабочий режим':'режим не сверён';
+    };
+    host.textContent='Очередь запуска — '+label('queue')+' · Мониторинг — '+label('monitor')+
+      (p.target!=null?' · Действующий потолок ДРР '+Number(p.target).toLocaleString('ru-RU')+'%':'');
+  }catch{if(host.isConnected&&ticket===managementRead)host.textContent='Разрешения недоступны. Повторите проверку через «Обновить».'}
+}
+function wireManagement(){
+  const host=$('management');if(!host)return;
+  const bindGrowth=()=>{const b=$('managementGrowth');if(b)b.onclick=openGrowthSettings};
+  bindGrowth();
+  host.querySelector('.mg-formats').onchange=e=>{
+    if(!Object.hasOwn(managementFormats,e.target.value))return;
+    managementModel=e.target.value;
+    $('managementModelRows').innerHTML=managementModelRows();
+    bindGrowth();void readManagementFunctions();
+  };
+  for(const section of host.querySelectorAll('details[data-management-section]')){
+    section.open=openManagementSections.has(section.dataset.managementSection);
+    section.ontoggle=()=>{if(section.isConnected){
+      if(section.open)openManagementSections.add(section.dataset.managementSection);
+      else openManagementSections.delete(section.dataset.managementSection);
+    }};
+  }
+  void readManagementFunctions();void wireApi();
+}
 function rules(){
+  const known=typeof data.paused==='boolean';
+  const mode=known?(data.paused?'Сверки и сбор статистики продолжаются. Новые изменения в WB приостановлены.':'Автопилот может выполнять действия, разрешённые для каждого типа кампаний.'):'Обновите данные, чтобы проверить общий режим.';
   const native=data.journal.find(e=>/нативн.*автопополн|автопополн.*нативн/i.test(e.action)&&e.reason);
-  const capacity='<section class="box">'+section('Нативное автопополнение WB','Последняя запись мониторинга')+
-    (native?'<b>'+esc(status[native.result]||native.result)+' · '+stamp(native.time)+'</b><p>'+esc(readableReason(native))+'</p>':'<p>Подтверждение настройки в доступном журнале отсутствует.</p>')+'<a href="#journal">Журнал проверок →</a></section>';
-  return title('Управление','WEAR PLUS · полномочия автопилота')+'<div class="grid">'+'<section class="box">'+section('Режим автопилота')+'<p>'+modeBadge()+'</p><p class="sub">'+(data.paused?'Автопилот собирает статистику. Изменения в WB приостановлены.':'Автопилот может менять рекламу в рамках заданных правил.')+'</p><p><button class="btn '+(data.paused?'primary':'')+'" id="changeMode">'+(data.paused?'Возобновить изменения':'Приостановить изменения')+'</button></p><p class="note">При общей паузе активные кампании и нативное автопополнение WB могут продолжать расход. Уже отправленная операция может завершиться.</p></section>'+' '+capacity+'</div><div class="tools type-jump">'+typeLink('CPC','Настройки CPC')+typeLink('CPM','Настройки CPM')+['CPC','CPM','unified'].map(functionButton).join('')+'</div>'+regulation()+apiCard();
+  const formats=Object.entries(managementFormats).map(([k,desc])=>'<label><input type="radio" name="mg-format" id="mg-format-'+k+'" value="'+k+'" '+(managementModel===k?'checked':'')+'><span><strong>'+(k==='unified'?'Единые':k)+'</strong><small>'+esc(desc)+'</small></span></label>').join('');
+  return '<div class="mg-page" id="management">'+title('Управление','Настройки рекламного автопилота WEAR PLUS')+
+    '<section class="mg-mode box"><div><div class="mg-mode-title"><h2>Общий режим</h2>'+modeBadge()+'</div><p>'+mode+'</p></div>'+
+    '<button id="changeMode" type="button" class="btn" '+(known?'':'disabled')+'>'+(known?(data.paused?'Возобновить изменения':'Приостановить изменения'):'Режим не сверён')+'</button></section>'+
+    '<section class="mg-settings box"><h2 id="managementModels">Настройки по типу кампаний</h2><fieldset class="mg-formats" aria-labelledby="managementModels">'+formats+'</fieldset>'+
+    '<div id="managementModelRows">'+managementModelRows()+'</div></section>'+
+    '<section class="mg-common box"><h2>Общие настройки и справка</h2>'+
+    managementRow('Предупреждения и отображение','Порог предупреждения по ДРР и видимость завершённых кампаний.','<button type="button" class="btn" data-observation aria-label="Изменить предупреждения и отображение">Изменить</button>')+
+    apiCard()+
+    '<details class="mg-disclosure" data-management-section="budget"><summary>Бюджет и автопополнение WB</summary><div class="mg-detail-body"><dl class="mg-budget">'+
+    '<div><dt>Ниже 500 ₽</dt><dd>После полной сверки запрос на проверку может появиться в разделе «Нужно твоё решение».</dd></div>'+
+    '<div><dt>Ниже 1 000 ₽</dt><dd>Порог проверки низкого бюджета. Для эффективных кампаний правило автопополнения WB — по 1 000 ₽ до двух раз в сутки.</dd></div></dl>'+
+    (native?'<p><b>Последняя запись мониторинга · '+stamp(native.time)+'</b><br>'+esc(readableReason(native))+'</p>':'<p>В журнале пока нет подтверждения настройки автопополнения.</p>')+
+    '<a class="mg-link" href="#journal">Открыть журнал</a></div></details>'+regulation()+'</section></div>';
 }
 const runtimeStages={list:'сверка реестра',wb:'остатки ФБО',seller:'остатки ФБС',budget:'бюджеты',today:'заказы и расход за сегодня',closed:'статистика за 28 дней',evaluate:'расчёт решений',complete:'сбор завершён',blocked:'сверка отложена'};
 function stageName(stage){return runtimeStages[stage]||stage||'стадия неизвестна'}
@@ -1830,15 +2041,15 @@ function render(){if(!data)return;
   const focused=document.activeElement, sameRoute=location.hash===activeRouteHash;
   const keepHeading=sameRoute&&focused?.matches('#page h1');
   const focusedType=sameRoute?focused?.closest('.type-tabs a')?.hash:null;
-  const focusedControl=sameRoute&&['query','filter','range'].includes(focused?.id)?focused.id:null;
+  const focusedControl=sameRoute&&(['query','filter','range'].includes(focused?.id)||focused?.name==='mg-format')?focused.id:null;
   const selection=focusedControl==='query'?[focused.selectionStart,focused.selectionEnd]:null;
-  readTypeHash();let next=route();if(next!==page||!sameRoute){search='';filter=next==='campaigns'&&['all','CPC','CPM','unified'].includes(campaignType)?'9':'all';page=next;activeRouteHash=location.hash;if(campaignType==='unified'&&page==='campaigns')period=28}document.title=pages[page]+' · Wear Plus · Панель продавца';$('crumb').textContent=pages[page];renderPanelNavigation();$('page').innerHTML=page==='decisions'?boardPage():page==='agents'?agentsPage():page==='rules'?rules():page==='stock'?typeWorkspace():listPage();showPilotSchedule();drawChart();fill();if(['stock','journal','agents'].includes(page))void loadRegistry();if(page==='decisions'){renderBoard();void loadRegistry()}if(page!=='decisions'&&$('range'))$('range').onchange=e=>{period=Number(e.target.value);render()};if($('query'))$('query').oninput=e=>{search=e.target.value;fill()};if($('filter'))$('filter').onchange=e=>{filter=e.target.value;fill()};if($('export'))$('export').onclick=download;if($('changeMode'))$('changeMode').onclick=modeDialog;if(page==='rules')void wireApi();
+  readTypeHash();let next=route();if(next!==page||!sameRoute){search='';filter=next==='campaigns'&&['all','CPC','CPM','unified'].includes(campaignType)?'9':'all';page=next;activeRouteHash=location.hash;if(campaignType==='unified'&&page==='campaigns')period=28}document.title=pages[page]+' · Wear Plus · Панель продавца';$('crumb').textContent=pages[page];renderPanelNavigation();$('page').innerHTML=page==='decisions'?boardPage():page==='agents'?agentsPage():page==='rules'?rules():page==='stock'?typeWorkspace():listPage();showPilotSchedule();drawChart();fill();if(['stock','journal','agents'].includes(page))void loadRegistry();if(page==='decisions'){renderBoard();void loadRegistry()}if(page!=='decisions'&&$('range'))$('range').onchange=e=>{period=Number(e.target.value);render()};if($('query'))$('query').oninput=e=>{search=e.target.value;fill()};if($('filter'))$('filter').onchange=e=>{filter=e.target.value;fill()};if($('export'))$('export').onclick=download;if($('changeMode'))$('changeMode').onclick=modeDialog;if(page==='rules')wireManagement();
   const restore=focusedType?Array.from($('page').querySelectorAll('.type-tabs a')).find(link=>link.hash===focusedType):focusedControl?$(focusedControl):null;
   if(restore){restore.focus({preventScroll:true});if(selection&&selection[0]!=null)restore.setSelectionRange(...selection)}
   else if(keepHeading){const heading=$('page').querySelector('h1');if(heading){heading.tabIndex=-1;heading.focus({preventScroll:true})}}
 }
 function dialog(head,body){$('dialogcontent').innerHTML='<div class="sectionhead"><h2 id="panelDialogTitle">'+head+'</h2><button class="iconbtn" id="x" aria-label="Закрыть">'+icon('close')+'</button></div>'+body;$('modal').showModal();$('x').onclick=()=>$('modal').close()}
-function modeDialog(){const paused=!data.paused;dialog(paused?'Приостановить изменения?':'Возобновить изменения?','<p>'+(paused?'Автопилот продолжит проверки и будет вести журнал.':'Автопилот сможет снова менять ставки и запускать кампании по правилам WEAR PLUS.')+'</p><form id="modeForm"><label>Причина для журнала<textarea maxlength="500" required id="reason" rows="3"></textarea></label><div class="dialogfoot"><button type="button" class="btn" id="cancel">Отмена</button><button class="btn primary" id="apply">Подтвердить</button></div><p role="alert" id="formError"></p></form>');$('cancel').onclick=()=>$('modal').close();$('modeForm').onsubmit=async e=>{e.preventDefault();$('apply').disabled=true;try{await call('/api/mode',{paused,reason:$('reason').value});$('modal').close();await refresh();say('Режим сохранён в журнале')}catch(err){$('formError').textContent=err.message}finally{if($('apply'))$('apply').disabled=false}}}
+function modeDialog(){if(typeof data?.paused!=='boolean')return;const paused=!data.paused;dialog(paused?'Приостановить изменения?':'Возобновить изменения?','<p>'+(paused?'Автопилот продолжит сверки и ведение журнала. Действующие кампании и автопополнение WB могут продолжать расход. Уже отправленные операции могут завершиться.':'Автопилот снова сможет выполнять действия, разрешённые для каждого типа кампаний и артикула.')+'</p><form id="modeForm"><label>Причина для журнала<textarea maxlength="500" required id="reason" rows="3"></textarea></label><div class="dialogfoot"><button type="button" class="btn" id="cancel">Отмена</button><button class="btn primary" id="apply">Подтвердить</button></div><p role="alert" id="formError"></p></form>');$('cancel').onclick=()=>$('modal').close();$('modeForm').onsubmit=async e=>{e.preventDefault();$('apply').disabled=true;try{await call('/api/mode',{paused,reason:$('reason').value});$('modal').close();await refresh();say('Режим сохранён в журнале')}catch(err){$('formError').textContent=err.message}finally{if($('apply'))$('apply').disabled=false}}}
 function detail(id){const c=campaigns().find(c=>c.id===id);if(!c)return;const a=c.stats;dialog(esc(c.name),'<p>ID '+id+' · '+periodLabel()+'</p>'+[['Статус по реестру',c.model?'Активна · '+c.model:'Вне активного списка'],['Артикулы WB',c.skus.join(', ')||'—'],['Расход',rub(a.spend)],['Рекламные заказы',num(a.orders)],['Сумма заказов',rub(a.revenue)],['ДРР',pct(a.ratio)],['Клики / показы',num(a.clicks)+' / '+num(a.views)]].map(([k,v])=>'<div class="kv"><span>'+k+'</span><b>'+esc(v)+'</b></div>').join('')+'<p>'+rating(a,c.model)+'</p><a class="btn" href="https://cmp.wildberries.ru/campaigns/edit/'+id+'" target="_blank" rel="noopener">Открыть кампанию в WB</a>'+exclusionControl(id))}
 function download(){const cells=a=>a.map(x=>{let s=String(x??'');if(/^[=+@\-\t\r]/.test(s))s="'"+s;return '"'+s.replaceAll('"','""')+'"'}).join(';');const lines=[['Дата UTC','Автор','Действие','Кампания','Артикул WB','До','После','Причина','Результат'],...filteredEvents().map(e=>[e.time,e.actor,e.action,e.campaign,e.sku,e.before,e.after,e.reason,status[e.result]])];const url=URL.createObjectURL(new Blob(['\ufeff'+lines.map(cells).join('\r\n')],{type:'text/csv;charset=utf-8'}));let a=document.createElement('a');a.href=url;a.download='wear-plus-journal.csv';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)}
 const typeLabels = {CPC:'Оплата за клик', CPM:'Оплата за 1 000 показов'};
@@ -1919,21 +2130,37 @@ function articleTable(q) {
     return '<tr><td class="wrap">'+esc(a.name)+'<small>WB '+esc(a.sku)+'</small></td><td>'+verifiedAdQtyText(a.wbQty)+'</td><td>'+num(a.qty)+'</td><td>'+ (ids||'—')+'</td><td>'+pill(state,statusColor)+'<small>'+(a.override===null?'По правилу типа':'Ручной выбор')+'</small></td><td>'+toggle+reset+'</td></tr>';
   }));
 }
+
 function policyDialog(model) {
   const p=typePolicy(model),unit=model==='CPC'?'за клик':'за 1 000 показов';
-  dialog('Настройки '+model,'<p>'+typeLabels[model]+'. Параметры действуют для всех артикулов под управлением этого типа.</p>'+
-    '<p><button type="button" class="subtle" id="chooseSku">Выбрать артикул для автопилота</button></p><form class="policy-form" id="policyForm"><label>Цель автопилота<select id="policyGoal">'+Object.entries(goalLabels).map(([v,t])=>'<option value="'+v+'" '+(p.goal===v?'selected':'')+'>'+t+'</option>').join('')+'</select></label>'+
-    '<label>Целевой потолок ДРР, %<input id="policyTarget" type="number" min="0.01" max="10" step="0.01" value="'+p.target+'" required></label>'+
-    '<label>Максимальная ставка, ₽ '+unit+'<input id="policyBid" type="number" min="0.01" max="99999999" step="0.01" placeholder="Без лимита" value="'+(p.max_bid??'')+'"></label>'+
-    '<p class="note">Новые кампании стартуют с минимальной ставки WB. Если минимум выше вашего лимита, запуск откладывается.</p><div class="dialogfoot"><button class="btn" type="button" id="dismiss">Отмена</button><button class="btn primary" type="submit" id="savePolicy">Сохранить</button></div><p id="policyError" role="alert"></p></form>');
+  if(!p||p.revision==null){say('Не удалось загрузить настройки этого формата. Обновите данные.');return}
+  dialog('Цель и ставка · '+esc(model),'<form class="policy-form mg-form" id="policyForm"><label>Цель автопилота<select id="policyGoal">'+Object.entries(goalLabels).map(([v,t])=>'<option value="'+v+'" '+(p.goal===v?'selected':'')+'>'+t+'</option>').join('')+'</select></label>'+
+    '<label>Целевой ДРР, %<input id="policyTarget" type="number" min="0.01" max="10" step="0.01" value="'+esc(p.target)+'" required></label>'+
+    '<label>Максимальная ставка, ₽ '+unit+'<input id="policyBid" type="number" min="0.01" max="99999999" step="0.01" aria-describedby="policyBidHint" placeholder="Без дополнительного ограничения" value="'+esc(p.max_bid??'')+'"></label>'+
+    '<p class="mg-hint" id="policyBidHint">Для новой кампании автопилот проверит минимальную ставку WB. Если она выше заданного предела, запуск будет отложен.</p>'+
+    '<div class="mg-related"><button type="button" class="subtle" id="chooseSku">Выбрать артикулы '+esc(model)+'</button><small hidden>Сохраните изменения или верните прежние значения, чтобы перейти к артикулам.</small></div>'+
+    '<p id="policyError" role="alert" class="mg-error"></p><div class="dialogfoot"><button class="btn" type="button" id="dismiss">Отмена</button><button class="btn primary" type="submit" id="savePolicy">Сохранить</button></div></form>');
+  const form=$('policyForm'),jump=$('chooseSku');
+  function update(){
+    const changed=$('policyGoal').value!==p.goal||$('policyTarget').valueAsNumber!==Number(p.target)||
+      ($('policyBid').value===''?null:$('policyBid').valueAsNumber)!==(p.max_bid==null?null:Number(p.max_bid));
+    jump.disabled=savingPolicy||changed;jump.nextElementSibling.hidden=!changed;
+  }
+  form.oninput=update;form.onchange=update;
   $('dismiss').onclick=()=>$('modal').close();
-  $('chooseSku').onclick=()=>{
+  jump.onclick=()=>{
     $('modal').close();
     const hash='#stock-'+model.toLowerCase();
     if(location.hash===hash){$('query')?.focus();return}
     requestedRouteFocus='query';location.hash=hash;
   };
-  $('policyForm').onsubmit=e=>{e.preventDefault();savePolicy(model,'model',{goal:$('policyGoal').value,target:$('policyTarget').valueAsNumber,max_bid:$('policyBid').value===''?null:$('policyBid').valueAsNumber,policy_revision:p.revision})};
+  form.onsubmit=async e=>{
+    e.preventDefault();if(savingPolicy)return;
+    const values={goal:$('policyGoal').value,target:$('policyTarget').valueAsNumber,max_bid:$('policyBid').value===''?null:$('policyBid').valueAsNumber,policy_revision:p.revision};
+    jump.disabled=true;
+    const inputs=[...form.querySelectorAll('input,select')];inputs.forEach(el=>el.disabled=true);
+    try{await savePolicy(model,'model',values)}finally{inputs.forEach(el=>el.disabled=false);if(form.isConnected)update()}
+  };
 }
 function skuDialog(sku,inherit) {
   const model=articleType;
