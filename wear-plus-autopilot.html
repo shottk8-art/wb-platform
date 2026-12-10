@@ -90,12 +90,17 @@ body,button,select,input{font-variant-numeric:tabular-nums}button:focus-visible,
  #page{padding:22px clamp(18px,2vw,30px) 42px}
 }
 @media(min-width:1100px){:root{--side:224px}}
-.home-priorities,.home-analysis{display:grid;grid-template-columns:minmax(0,1.78fr) minmax(280px,1fr);gap:16px;align-items:start;margin:0 0 18px}
-.home-priorities>* , .home-analysis>*{min-width:0}.home-context{display:grid;gap:14px}.home-context .box,.home-priorities .home-inbox,.home-analysis>.box{margin:0}
+.home-overview{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(280px,1fr);gap:16px;align-items:start;margin-bottom:16px}
+@media(min-width:761px){
+ .home-overview.packed{grid-auto-rows:4px;grid-auto-flow:row dense;row-gap:0;margin-bottom:0}
+ .home-overview.packed>*{grid-row-end:span var(--overview-span,1)}
+}
+.home-overview>.box{min-width:0;margin:0}
+
 .home-inbox .sectionhead{align-items:center;padding-bottom:12px;border-bottom:1px solid var(--line)}
-.home-inbox .owner-note,.home-inbox small,.home-context small,.home-analysis small{line-height:1.45}
+.home-inbox .owner-note,.home-overview small{line-height:1.45}
 .home-inbox .owner-note{margin:5px 0 10px}.home-inbox article{margin:0;border:0;border-top:1px solid var(--line);padding:11px 0}.home-inbox article:first-of-type{border-top:0}
-.home-inbox article>small,.owner-check-list small,.home-context small{display:block;color:var(--mute)}
+.home-inbox article>small,.owner-check-list small,.home-overview small{display:block;color:var(--mute)}
 #ownerPending h3,#ownerManual h3{font-size:14px;line-height:1.35;margin:13px 0 6px;letter-spacing:0}
 #ownerPending h3 span{background:#edf0f8;color:#3c4762;min-width:1.8em;text-align:center}
 #ownerPending .owner-requests{max-height:none;overflow:visible}
@@ -106,10 +111,10 @@ body,button,select,input{font-variant-numeric:tabular-nums}button:focus-visible,
 #ownerManual .owner-check-list article{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:5px 13px;padding:9px 0}
 #ownerManual article .fund-actions{margin:0}#ownerCompleted{font-size:13px;margin:12px 0 8px}
 .owner-more-task{border-top:1px solid var(--line);margin-top:4px;font-size:13px}.owner-more-task>summary{padding:9px 0;color:var(--blue);cursor:pointer;font-weight:650}
-.home-context .budget-watch{display:block;border-left:1px solid var(--line);background:#fff}
-.home-context .budget-watch.with-risk{border:1px solid #e7d5b5;background:#fffcf5}
-.home-context .budget-watch.with-risk h2{color:#784b10}.home-context .budget-watch h2,.home-context .sync-panel h2{font-size:16px}
-.home-context .budget-watch p{margin:10px 0 6px}.home-context .budget-open{margin-top:13px;font-size:13px;min-height:36px}
+.home-overview .budget-watch{display:block;border-left:1px solid var(--line);background:#fff}
+.home-overview .budget-watch.with-risk{border:1px solid #e7d5b5;background:#fffcf5}
+.home-overview .budget-watch.with-risk h2{color:#784b10}.home-overview .budget-watch h2,.home-overview .sync-panel h2{font-size:16px}
+.home-overview .budget-watch p{margin:10px 0 6px}.home-overview .budget-open{margin-top:13px;font-size:13px;min-height:36px}
 .sync-panel .sectionhead{align-items:center;flex-wrap:wrap}.sync-panel dl{margin:12px 0 5px}.sync-panel dl>div{display:flex;justify-content:space-between;gap:6px 12px;font-size:13px;margin:5px 0}
 .sync-panel dt,.sync-panel summary{color:var(--mute)}.sync-panel dd{margin:0;text-align:right}.sync-panel summary{font-size:12px;cursor:pointer}
 .sync-panel .subtle,.home-inbox .subtle{display:inline-block;margin-top:6px;font-size:13px}
@@ -118,18 +123,18 @@ body,button,select,input{font-variant-numeric:tabular-nums}button:focus-visible,
 .home-report .metric strong{font-size:clamp(22px,2vw,30px);margin:8px 0 2px;line-height:1.15;font-weight:670;letter-spacing:-.035em}
 .home-report .metrichead,.home-report .lead .metrichead,.home-report .lead small{color:var(--mute)}
 .home-report .metrichead{font-size:13px}.home-report .metric .ico{width:17px;height:17px;color:#66759d}.home-report .board-meta{margin:7px 1px 12px;font-size:12px}
-.home-details>summary{color:var(--ink)}.home-analysis .home-coverage{margin:0}.home-analysis .home-leader{padding:9px 0}.home-analysis small{display:block;color:var(--mute)}
+.home-details>summary{color:var(--ink)}.home-overview .home-coverage{margin:0}.home-overview .home-leader{padding:9px 0}.home-overview small{display:block;color:var(--mute)}
 #boardGroups{grid-template-columns:repeat(auto-fit,minmax(min(100%,142px),1fr))}
-@media(min-width:1600px){#page{max-width:1600px}}
-@media(max-width:940px){.home-priorities{grid-template-columns:minmax(0,1.45fr) minmax(230px,1fr)}}
+@media(min-width:1600px){#page{max-width:1600px}#page:has(#decisionBoard){max-width:1900px}}
+@media(max-width:940px){.home-overview{grid-template-columns:minmax(0,1.45fr) minmax(230px,1fr)}}
 @media(max-width:760px){
- .home-priorities,.home-analysis{grid-template-columns:1fr;gap:12px}.home-context{gap:10px}.home-context .budget-watch{display:flex}.home-context .budget-open{margin:0}
+ .home-overview{grid-template-columns:minmax(0,1fr);gap:12px}.home-overview .budget-watch{display:flex}.home-overview .budget-open{margin:0}
  .home-report .metrics{grid-template-columns:1fr 1fr}.home-report .metric:nth-child(3){border-left:0}.home-report .metric:nth-child(n+3){border-top:1px solid var(--line)}
  #boardGroups{grid-template-columns:repeat(2,minmax(0,1fr))}.home-inbox .fund-actions .btn,.budget-open{min-height:42px}
 }
 @media(max-width:480px){
- .title h1{font-size:27px}.title .tools{flex-wrap:wrap}.home-context .budget-watch{display:block}.home-context .budget-open{margin-top:10px}
- .home-priorities .box,.home-analysis>.box{padding:15px}.home-report .metric{padding:12px 13px}.home-report .metrichead{font-size:12px}.home-report .metrichead .ico{display:none}
+ .title h1{font-size:27px}.title .tools{flex-wrap:wrap}.home-overview .budget-watch{display:block}.home-overview .budget-open{margin-top:10px}
+ .home-overview>.box{padding:15px}.home-report .metric{padding:12px 13px}.home-report .metrichead{font-size:12px}.home-report .metrichead .ico{display:none}
  #ownerManual .owner-check-list article{grid-template-columns:minmax(0,1fr);gap:4px}#ownerManual article .btn{min-height:40px}
 }
 @media(max-width:690px){
@@ -140,16 +145,16 @@ body,button,select,input{font-variant-numeric:tabular-nums}button:focus-visible,
  #results .table .budget-flag{white-space:normal}
 }
 
-.home-context .home-report{margin:0}
-.home-context .home-report h2{font-size:16px}
-.home-context .home-report .sectionhead{align-items:flex-start;gap:6px 10px;flex-wrap:wrap}
-.home-context .home-report .sectionhead .sub{font-size:12px}
-.home-context .home-report .metrics{grid-template-columns:repeat(2,minmax(0,1fr));border:0;border-radius:0;margin-top:10px}
-.home-context .home-report .metric{padding:9px 12px}.home-context .home-report .metric:nth-child(odd){padding-left:0;border-left:0}
-.home-context .home-report .metric:nth-child(n+3){border-top:1px solid var(--line)}
-.home-context .home-report .metrichead{font-size:12px}.home-context .home-report .metrichead .ico{display:none}
-.home-context .home-report .metric strong{font-size:clamp(20px,1.8vw,25px);white-space:normal;overflow-wrap:break-word}.home-context .home-report .metric small{display:none}
-.home-context .home-report .board-meta{margin:8px 0 0;line-height:1.45}
+.home-overview .home-report{margin:0}
+.home-overview .home-report h2{font-size:16px}
+.home-overview .home-report .sectionhead{align-items:flex-start;gap:6px 10px;flex-wrap:wrap}
+.home-overview .home-report .sectionhead .sub{font-size:12px}
+.home-overview .home-report .metrics{grid-template-columns:repeat(2,minmax(0,1fr));border:0;border-radius:0;margin-top:10px}
+.home-overview .home-report .metric{padding:9px 12px}.home-overview .home-report .metric:nth-child(odd){padding-left:0;border-left:0}
+.home-overview .home-report .metric:nth-child(n+3){border-top:1px solid var(--line)}
+.home-overview .home-report .metrichead{font-size:12px}.home-overview .home-report .metrichead .ico{display:none}
+.home-overview .home-report .metric strong{font-size:clamp(20px,1.8vw,25px);white-space:normal;overflow-wrap:break-word}.home-overview .home-report .metric small{display:none}
+.home-overview .home-report .board-meta{margin:8px 0 0;line-height:1.45}
 
 #chart .legend {margin: 12px 0 8px}
 #chart .trend-coverage {color: var(--mute);font-variant-numeric: tabular-nums}
@@ -1326,7 +1331,38 @@ function monitorOverview(cycle,old){
 function boardPage(){
   return title('Автопилот рекламы','WEAR PLUS · Wildberries',modeBadge()+'<a class="btn" href="#rules">Настройки автопилота</a>')+'<div id="decisionBoard" aria-live="polite"></div><details class="box home-details"><summary>Расписание проверок</summary><div id="homeSchedule"></div></details>';
 }
+let overviewObserver;
+let overviewFrame=0;
+function stopOverviewLayout(){
+  overviewObserver?.disconnect();
+  overviewObserver=null;
+  if(overviewFrame)cancelAnimationFrame(overviewFrame);
+  overviewFrame=0;
+}
+function packOverview(grid){
+  if(!grid||typeof ResizeObserver==='undefined')return;
+  const cards=Array.from(grid.children);
+  function measure(){
+    overviewFrame=0;
+    if(!grid.isConnected)return;
+    const sizes=cards.map(card=>Math.ceil((card.getBoundingClientRect().height+16)/4));
+    // Four-pixel grid tracks include the gutter beneath each card.
+    cards.forEach((card,i)=>{
+      const span=String(sizes[i]);
+      if(card.style.getPropertyValue('--overview-span')!==span)card.style.setProperty('--overview-span',span);
+    });
+    grid.classList.add('packed');
+    const plot=grid.querySelector('#homeTrend[open] svg.plot');
+    if(plot&&plot.clientWidth>0&&Math.abs(plot.viewBox.baseVal.width-plot.clientWidth)>1)drawChart();
+  }
+  measure();
+  overviewObserver=new ResizeObserver(()=>{
+    if(!overviewFrame)overviewFrame=requestAnimationFrame(measure);
+  });
+  cards.forEach(card=>overviewObserver.observe(card,{box:'border-box'}));
+}
 function renderBoard(){
+  stopOverviewLayout();
   const host=$('decisionBoard');
   if(!host)return;
   if(!data.registry||!Array.isArray(data.excludedCampaigns)||!Array.isArray(data.articles)){
@@ -1341,14 +1377,13 @@ function renderBoard(){
   const old=!cycle||Date.now()-Date.parse(cycle.time)>=7200000;
   const when=date(minus(reg.asOfDay,period-1))+' — '+date(reg.asOfDay)+' · закрытые дни по Москве';
   const skuButton=g=>'<button class="home-link" data-board-sku="'+esc(g.sku)+'">'+esc(g.name)+'</button>';
-  host.innerHTML='<div class="home-priorities">'+ownerInboxSections(owner,funds,skuButton)+
-    '<div class="home-context">'+budgetOverview()+monitorOverview(cycle,old)+
+  host.innerHTML='<div class="home-overview" id="homeOverview">'+ownerInboxSections(owner,funds,skuButton)+
+    budgetOverview()+monitorOverview(cycle,old)+
     '<section class="box home-report">'+section('Результат рекламы',when,rangeSelector())+
     '<div class="metrics">'+metric('Рекламные заказы',num(total.orders),'Атрибутировано WB','bag',true)+metric('Сумма заказов',short(total.revenue),'По рекламным заказам','revenue')+metric('Расход',rub(total.spend),'За выбранный период','money')+metric('ДРР',pct(total.ratio),'Расход / сумма заказов','ratio')+'</div>'+
     '<p class="board-meta">Доступна статистика по '+num(report.count)+' из '+num(campaigns.length)+' кампаний реестра · исключённые ID вне расчёта.</p>'+
-    '</section></div></div>'+
+    '</section>'+
     '<details class="box home-details" id="homeTrend" '+(chartOpen?'open':'')+'><summary>Динамика по дням</summary><div class="sectionhead"><span class="sub">Дневная разбивка по '+num(report.dailyCount)+' кампаниям</span><div class="seg">'+[['ratio','ДРР'],['spend','Расход'],['orders','Заказы']].map(([k,l])=>'<button data-chart="'+k+'" aria-pressed="'+(k===chartType)+'" class="'+(k===chartType?'sel':'')+'">'+l+'</button>').join('')+'</div></div><div id="chart"></div></details>'+
-    '<div class="home-analysis">'+
     '<section class="box">'+section('Лидеры по заказам','Активные связки в пределах цели · 28 закрытых дней')+
     (leaders.length?leaders.slice(0,3).map(g=>'<div class="home-leader"><div>'+skuButton(g)+'<small>'+esc(modelName(g.active[0].r))+(g.active[0].r.ownerWatch?' · Наблюдение владельца':'')+'</small></div><div><b>'+num(g.active[0].month.orders)+' зак.</b><small>ДРР '+pct(g.active[0].ratio)+'</small><small>'+ (g.active[0].days>0?num(g.active[0].month.orders/g.active[0].days,2)+' заказа / день показов':'Темп не сверён')+'</small></div></div>').join(''):'<p>Пока нет подтверждённых связок в пределах цели.</p>')+'</section>'+
     '<section class="box" id="homeCoverage">'+homeCoverage(rows)+'</section></div>'+
@@ -1356,6 +1391,7 @@ function renderBoard(){
     '<section class="box">'+section('Связки по артикулам','Оценка за 28 закрытых дней · по '+date(reg.asOfDay))+
     '<div class="board-controls"><input id="boardSearch" class="search" type="search" placeholder="Название, артикул или ID кампании" aria-label="Поиск связки" value="'+esc(boardQuery)+'"><select id="boardFilter" aria-label="Бюджет">'+boardOptions({all:'Любой бюджет',budget:'Ниже 1 000 ₽'},boardFilter)+'</select><select id="boardSort" aria-label="Сортировка">'+boardOptions({priority:'По приоритету',orders:'По заказам активной кампании',ratio:'По ДРР активной кампании'},boardSort)+'</select></div><div id="boardGroups" class="assess-cards"></div><div id="boardTotals" class="assess-foot"></div><div id="boardList" class="assess-list" tabindex="-1"></div></section>'+
     '<div class="board-health"><div><b>Эксперименты со ставкой · предварительная оценка</b><span>Результат теста требует подтверждённых ставок до и после, лимита расхода и сравнения с контрольным товаром.</span></div><a href="#rules">Рабочие стратегии →</a></div>';
+  packOverview($('homeOverview'));
   const moreOwner=$('moreOwnerRequests');
   if(moreOwner)moreOwner.ontoggle=e=>{if(e.target.isConnected)ownerMoreOpen=e.target.open};
   $('ownerCompleted').ontoggle=e=>{if(e.target.isConnected)ownerHistoryOpen=e.target.open};
@@ -1790,6 +1826,7 @@ function onPanelRouteChange(){
 }
 let activeRouteHash=null;
 function render(){if(!data)return;
+  stopOverviewLayout();
   const focused=document.activeElement, sameRoute=location.hash===activeRouteHash;
   const keepHeading=sameRoute&&focused?.matches('#page h1');
   const focusedType=sameRoute?focused?.closest('.type-tabs a')?.hash:null;
