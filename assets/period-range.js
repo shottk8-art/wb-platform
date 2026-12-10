@@ -99,6 +99,7 @@
     clamp();
   }
   function mode(enabled) {
+    window.WBOverviewDates?.reset();
     active=enabled;
     el('periodStartField').hidden=!active;el('periodEndLabel').hidden=!active;
     el('periodModeMonth').setAttribute('aria-pressed',String(!active));el('periodModeRange').setAttribute('aria-pressed',String(active));
@@ -109,7 +110,7 @@
     window.WBShell?.components?.refreshSelects();
   }
   function wire(reload,changed) {
-    for(const [id,value] of [['periodModeMonth',false],['periodModeRange',true]])el(id).addEventListener('click',()=>{if(active===value)return;mode(value);changed();reload();});
+    for(const [id,value] of [['periodModeMonth',false],['periodModeRange',true]])el(id).addEventListener('click',()=>{if(active===value&&!window.WBOverviewDates?.active)return;mode(value);changed();reload();});
     el('periodStart').addEventListener('change',()=>{if(serial(el('periodStart').value)>serial(el('periodSelect').value))el('periodSelect').value=el('periodStart').value;clamp();reload();});
   }
   window.WBRange={months,comparison,aggregate,trendPoint,load,label,selection,selectedMonths,sync,clamp,wire,reset:()=>mode(false),get active(){return active;}};

@@ -26,6 +26,6 @@ f.pending.resolve({derived:f.derived,trend:[{year:2026,month:7}],selected:[{},{}
 assert.equal(f.paints[0],f.derived);assert.equal(f.state.currentTrend.length,1);
 assert.match(f.state.document.getElementById('rangeNotice').textContent,/обновление из WB/);
 assert.match(html,/window\.WBRange\.wire\(\(\)=>renderCurrentPeriod\(true\)/);
-assert.match(html,/comparisonLabel: window\.WBRange\?\.active \? 'к предыдущему периоду'/);
+assert.match(html,/comparisonLabel: \(window\.WBRange\?\.active \|\| window\.WBOverviewDates\?\.active\) \? 'к предыдущему периоду'/);
 assert.match(html,/if\(window\.WBRange\?\.active\) return await renderRangePeriod/);
 console.log('Range integration: PASS (atomic paint, shop/source/scope/mode revisions, real renderer branch and controls).');

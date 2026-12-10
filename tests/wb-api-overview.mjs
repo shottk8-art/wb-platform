@@ -6,7 +6,7 @@ assert.doesNotMatch(html,/API · тест|Личный тест|тестовое
 assert.match(html,/id="secApiCabinet" data-view="settings"/);
 assert.match(html,/saveTaxBtn[\s\S]*?WBApiCabinet\?\.reload/);
 assert.match(html,/saveCostPrice[\s\S]*?WBApiCabinet\?\.reload/);
-assert.match(html,/saveOverviewExpenses/);
+assert.match(html,/manual_expenses_save/);
 assert.match(html,/fromApiCabinet\(snapshot.cabinet\)/);
 assert.match(html,/aria-controls="overviewHelpText"/);
 const elements=new Map();

@@ -82,6 +82,7 @@
     const previous = month !== currentMonth && trend.some(p=>`${p.year}-${String(p.month).padStart(2,'0')}`===previousKey) ? await read(previousKey) : null;
     if (current !== epoch || !context?.allowed) return null;
     if (ownCache !== cache) return overview(month);
+    if(data && month===el('apiCabinetMonth').value && !dirty){cabinet=data;fillExpenses();render();}
     return {cabinet:data,trend,previous};
   }
   async function load(action = 'cabinet', refresh = false) {
@@ -201,5 +202,5 @@
     } catch(error) {if(current===epoch){el('apiExpensesStatus').textContent=error.message;el('apiExpensesStatus').dataset.error='true';}}
     finally {if(current===epoch){busy=false;render();if(reloadQueued){reloadQueued=false;load();}else schedulePoll();}}
   });
-  window.WBApiCabinet = {setContext,overview,refreshOverview,currentMonth,saveOverviewExpenses,get syncStatus(){return syncStatus();},subscribeStatus:listener=>{statusListeners.add(listener);return()=>statusListeners.delete(listener);},subscribe:listener=>{listeners.add(listener);return()=>listeners.delete(listener);},reload:()=>{if(!context?.allowed)return;invalidate();if(busy)reloadQueued=true;else load();}};
+  window.WBApiCabinet = {setContext,overview,invalidate,refreshOverview,currentMonth,saveOverviewExpenses,get syncStatus(){return syncStatus();},subscribeStatus:listener=>{statusListeners.add(listener);return()=>statusListeners.delete(listener);},subscribe:listener=>{listeners.add(listener);return()=>listeners.delete(listener);},reload:()=>{if(!context?.allowed)return;invalidate();if(busy)reloadQueued=true;else load();}};
 })();

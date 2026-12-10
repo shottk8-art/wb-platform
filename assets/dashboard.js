@@ -216,7 +216,7 @@
     const ordersSummary = report && rep.marketplace !== 'ozon'
       ? { amount: rep.orders_amount ?? null, qty: rep.orders_qty ?? null }
       : { amount: null, qty: null };
-    return { rep, commission, skuRows, cogs, ads, tax, manualExpenses, netProfit, ordersSummary };
+    return { rep, manualSettings:report, commission, skuRows, cogs, ads, tax, manualExpenses, netProfit, ordersSummary };
   }
 
   // Ozon imports keep advertising in transfer_total as a calculation base:
@@ -275,7 +275,7 @@
       ['WB Продвижение',rep.ads_spend],['WB Media',rep.wb_media_spend],['Операционные расходы',rep.operational_expenses],
       ['Внешнее продвижение',rep.external_promotion_expenses],['Налог',tax],['Себестоимость товара',cogs],
     ];
-    return {rep,commission,skuRows,cogs,tax,netProfit:n(c.net_profit),ads:e.advertising_total == null ? null : n(e.internal_ads)+n(s.media?.amount),
+    return {rep,manualSettings:c.settings,commission,skuRows,cogs,tax,netProfit:n(c.net_profit),ads:e.advertising_total == null ? null : n(e.internal_ads)+n(s.media?.amount),
       manualExpenses:(rep.operational_expenses || 0)+(rep.external_promotion_expenses || 0),expenses,
       ordersSummary: s.orders?.status === 'downloaded' ? {amount:rep.orders_amount,qty:rep.orders_qty} : {amount:null,qty:null},
       rates:{drrOrders:e.drr_orders ?? null,drrSales:e.drr_sales ?? null},isApi:true,mediaEstimated:s.media?.estimated===true,salesRefreshRequired:!!c.finance && rep.sales_amount == null,missing:e.missing || [],missingCosts:c.missing_costs || []};
@@ -317,7 +317,7 @@
       ordersSummary[field] = values.every(value => Number.isFinite(value)) ? values.reduce((sum,value) => sum+value,0) : null;
     }
     const adTotal=ads===null || rep.external_promotion_expenses===null ? null : ads+(rep.external_promotion_expenses || 0);
-    return { rep, commission, skuRows, cogs, ads, tax, manualExpenses, netProfit, payout:payout == null ? null : Math.round(payout*100)/100, ordersSummary,expenses:[...expenses],isApi:entries.some(({derived})=>derived.isApi),
+    return { rep, manualSettings:entries.length===1?entries[0].derived.manualSettings:undefined, commission, skuRows, cogs, ads, tax, manualExpenses, netProfit, payout:payout == null ? null : Math.round(payout*100)/100, ordersSummary,expenses:[...expenses],isApi:entries.some(({derived})=>derived.isApi),
       rates:{drrOrders:adTotal!=null && ordersSummary.amount>0?adTotal/ordersSummary.amount*100:null,drrSales:adTotal!=null && rep.sales_amount>0?adTotal/rep.sales_amount*100:null},
       mediaEstimated:entries.some(({derived})=>derived.mediaEstimated),
       salesRefreshRequired:entries.some(({derived})=>derived.salesRefreshRequired),
@@ -615,7 +615,7 @@
     if (heroTotal) heroTotal.textContent = totalText;
     if (shareEl) shareEl.textContent = salesShare == null ? "—" : `${salesShare.toFixed(1).replace('.', ',')}%`;
     const heroDelta = document.getElementById("expHeroDelta");
-    const comparison = window.WBRange?.active ? 'к предыдущему периоду' : 'к прошлому месяцу';
+    const comparison = (window.WBRange?.active || window.WBOverviewDates?.active) ? 'к предыдущему периоду' : 'к прошлому месяцу';
     if (heroDelta) heroDelta.innerHTML = total == null || prevTotal == null ? '' : `<span class="exp-comparison-label">${comparison}</span>${renderExpenseDelta(total, prevTotal, "expense-delta--summary")}`;
 
     listEl.innerHTML = visibleItems.map(({ label, value, color }, index) => {
@@ -758,17 +758,19 @@
       if (compact && Math.abs(value) >= 1000) return `${fmtCompact.format(value / 1000)} тыс. ₽`;
       return `${fmtMoney.format(Math.round(value))} ₽`;
     };
-    const periodDescription=window.WBRange?.active ? window.WBRange.label(rows) || 'выбранный диапазон' : 'последние 12 месяцев';
+    const daily=rows.length>0&&!!rows[0].date;
+    const periodDescription=daily ? 'выбранные даты' : window.WBRange?.active ? window.WBRange.label(rows) || 'выбранный диапазон' : 'последние 12 месяцев';
     canvas.setAttribute("aria-label", `${metric.label}: динамика за ${periodDescription}`);
     const config = {
       type: window.WBShell?.chartStyle === 'bar' ? 'bar' : 'line',
       plugins: window.WBTrend ? [window.WBTrend.plugin] : [],
       data: {
-        labels: rows.map((r) => `${MONTH_NAMES[r.month].slice(0, 3)} ${String(r.year).slice(-2)}`),
+        labels: rows.map((r) => r.date ? r.date.slice(8)+'.'+r.date.slice(5,7) : `${MONTH_NAMES[r.month].slice(0, 3)} ${String(r.year).slice(-2)}`),
         datasets: [{
           label: metric.label, data: values, sellerMetric: metricKey,
           borderColor: metric.color, backgroundColor: window.WBShell?.chartStyle === 'bar' ? trendBarColors(canvas,rows,metric.color,metricKey) : `${metric.color}14`,
           sellerRows: rows, sellerMarketplace: marketplace,
+          ...(daily&&window.WBOverviewDates?{sellerInteraction:window.WBOverviewDates.interaction(rows,metricKey,metric)}:{}),
           borderWidth: window.WBShell?.chartStyle === 'bar' ? 0 : 2.5,
           pointRadius: singlePoint ? 5 : values.map((value, index) => value != null
             && values[index - 1] == null && values[index + 1] == null ? 4 : 0),

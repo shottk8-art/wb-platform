@@ -11,7 +11,7 @@ const state={shop:{id:'toplash'},sourceShopId:'toplash',sourcePreference:'api',o
 vm.createContext(state);
 vm.runInContext(html.slice(html.indexOf('  function updateOverviewSource()'),html.indexOf('  function updateOverviewLoadStatus()')),state);
 const start=html.indexOf('    document.getElementById("aiAnalyzeBtn").addEventListener');
-vm.runInContext(html.slice(start,html.indexOf('    const manualExpenseInputs',start)),state);
+vm.runInContext(html.slice(start,html.indexOf("    document.getElementById('saveManualExpensesBtn')",start)),state);
 state.updateOverviewSource();
 assert.equal(el('secAiAnalysis').hidden,false,'the platform owner can analyze ready API dashboards');
 await el('aiAnalyzeBtn').click();

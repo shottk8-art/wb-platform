@@ -661,3 +661,29 @@ Actual affected rows were checked against the live page and saved model data.
 Controller/dashboard regressions cover zero vs unavailable, mixed states, search,
 filters and synchronous scope reset. Synthetic 320/390/1440px checks in both themes
 are saved outside the repo in `private-fbs-forecast-20261208/reason-review/`.
+
+## Overview dates and manual expense dates — 10 December 2026
+
+Operate extension after inspecting live Corbel Dashboard/Analytics controls.
+The existing Month/Range modes remain; «Даты» reuses `WBDateRange` with a desktop
+calendar pair and the incumbent mobile sheet. The shared daily chart interaction
+keeps exact dates, signed values, gaps, keyboard/touch selection, tooltip dismissal
+and reduced motion. All overview figures and products follow the committed dates.
+No new source request on hover, new theme, font or artwork is introduced.
+
+Monthly manual totals remain authoritative. A dated list decomposes those totals;
+legacy undated sums are shown separately with «Указать дату». The full-width mobile
+category selector and 44px fields replace an initially cramped two-column form.
+Store/source/account changes discard stale reads and save feedback. API, file and
+marketplace expenses remain separate. Edits, AI and explicit WB refresh stay in the
+monthly mode. Missing day coverage or undated costs have an explicit explanation.
+
+Local full-app synthetic checks covered date entry/apply, 2-day recalculation,
+KPI/chart linkage, daily tooltip, keyboard dismissal, monthly return and dated
+expense save. Desktop and 390px light/dark views were inspected; after the single
+layout fix, the phone form was confirmed with no overflow and a readable category.
+These are browser/viewport checks, not physical-device or real-collaborator proof.
+The detector retains ten incumbent shell findings and one advisory for the
+intentional 16px mobile input size already required by DESIGN. No clean global
+verdict or independent reviewer approval is claimed. Backend and source validation
+are recorded in CONTEXT; no customer test amounts or raw financial rows ship.

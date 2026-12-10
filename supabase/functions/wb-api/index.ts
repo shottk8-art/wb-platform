@@ -1,4 +1,6 @@
 import {readOzonDaily,readOzonUnit,readOzonMonths} from './ozon.ts';
+import {readOverviewDates} from './overview-dates.ts';
+import {saveManualExpenseDates} from './manual-expenses.ts';
 import { createClient } from "jsr:@supabase/supabase-js@2";
 import { ApiError, upstreamError, validateKey, validatePeriod, validateShopId } from "./core.ts";
 import { authorizeShop } from './access.ts';
@@ -121,10 +123,11 @@ Deno.serve(async (req) => {
     const { data: auth, error: authError } = await userClient.auth.getUser();
     if (authError || !auth.user) throw new ApiError(401, "Сессия истекла. Войдите заново");
     const requestText = await req.text();
-    if (requestText.length > 16000) throw new ApiError(400, "Слишком большой запрос");
+    if (requestText.length > 64000) throw new ApiError(400, "Слишком большой запрос");
     let body;
     try { body = JSON.parse(requestText); } catch { throw new ApiError(400, "Некорректный запрос"); }
     if (!body || typeof body !== "object") throw new ApiError(400, "Некорректный запрос");
+    if(body.action!=='manual_expenses_save'&&requestText.length>16000)throw new ApiError(400,'Слишком большой запрос');
     const shopId = validateShopId(body.shop_id);
     const admin = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, { auth: { persistSession: false } });
     if(typeof body.action==='string'&&body.action.startsWith('promocodes_'))return json(await promoAction(admin,auth.user.id,shopId,body));
@@ -135,6 +138,8 @@ Deno.serve(async (req) => {
       return json(await operatorAction(admin,shop,auth.user.id,body));
     }
     await requireSections(admin,auth.user.id,actionSections(body.action));
+    if(body.action==='overview_dates')return json(await readOverviewDates(admin,shopId,body));
+    if(body.action==='manual_expenses_save')return json(await saveManualExpenseDates(admin,shopId,body));
     if(['daily','daily_start','unit','ozon_months'].includes(body.action)) {
       // The section grant is checked above; shop membership is still mandatory.
       if(body.marketplace && !['wildberries','ozon'].includes(body.marketplace))throw new ApiError(400,'Неизвестная площадка');
@@ -183,6 +188,7 @@ Deno.serve(async (req) => {
     if (body.action === 'cabinet_settings') {
       const period = cabinetPeriod(body.month), settings = monthSettings(body);
       const { error } = await admin.from('wb_api_month_settings').upsert({shop_id:shopId,month:period.dateFrom,...settings,updated_at:new Date().toISOString()}, {onConflict:'shop_id,month'});
+      if(error?.message?.includes('Итог месяца'))throw new ApiError(409,'Итог меньше расходов с датой. Измените записи в разделе «Обзор».');
       if (error) throw new ApiError(500, 'Не удалось сохранить расходы месяца');
       return json({ cabinet: await readCabinet(admin, shopId, period) });
     }

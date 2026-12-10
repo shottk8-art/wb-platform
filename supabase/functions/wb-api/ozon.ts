@@ -76,7 +76,7 @@ export function calculateOzonDaily(model:any,report:any,prices:Map<string,any>,r
  for(let d=new Date(model.coverage.from+'T00:00:00Z');d.toISOString().slice(0,10)<=model.coverage.to;d.setUTCDate(d.getUTCDate()+1)){
   const date=d.toISOString().slice(0,10),b=model.days[date]||{rows:0,sales:'0.00',net:'0.00',quantity:0,groups:{},products:[]},cost=cogs(b.products,prices),t=tax(b.sales,rate);
   const expenses=[...ledger(b.groups),{key:'cogs',label:'Себестоимость',amount:cost.amount},{key:'tax',label:'Налог с продаж',amount:t}];
-  days.push({date,rows:b.rows,sales:b.sales,quantity:b.quantity,cogs:cost.amount,tax:t,expenses,missing_costs:cost.missing,
+  days.push({date,rows:b.rows,sales:b.sales,payout:b.net,quantity:b.quantity,cogs:cost.amount,tax:t,expenses,missing_costs:cost.missing,
    missing:cost.missing.length?['Заполните себестоимость для расчёта прибыли']:[],net_profit:cost.amount==null?null:rub(cents(b.net)-cents(cost.amount)-cents(t))});
  }
  roundTax(days,model.totals.sales,rate);
@@ -110,7 +110,7 @@ function mergeBuckets(items:any[]){
  }
  return [...products.values()];
 }
-function selectedModel(model:any,period:OzonRange){
+export function selectedModel(model:any,period:OzonRange){
  try{
  if(model.coverage.from>period.dateFrom||model.coverage.to<period.dateTo)return null;
  // Whole imported periods retain their monthly SKU aggregates, including old
@@ -143,11 +143,11 @@ export async function readOzonMonths(admin:any,shopId:string){
  }
  return {months,periods};
 }
-async function sources(admin:any,shopId:string,from:string,to:string){
+export async function sources(admin:any,shopId:string,from:string,to:string,catalog?:any){
  const [snapshots,reports,shop,costs]=await Promise.all([
   admin.from('ozon_analytics_months').select('month,model,updated_at').eq('shop_id',shopId).gte('month',from+'-01').lte('month',to+'-01').order('month'),
-  admin.from('monthly_reports').select('year,month,sales_amount,transfer_total,ads_spend,bought_qty,operational_expenses,external_promotion_expenses').eq('shop_id',shopId).eq('marketplace','ozon'),
-  admin.from('shops').select('tax_rate').eq('id',shopId).single(),readCostPrices(admin,shopId)]);
+  admin.from('monthly_reports').select('year,month,sales_amount,transfer_total,ads_spend,bought_qty,operational_expenses,external_promotion_expenses,dated_expenses,expenses_revision').eq('shop_id',shopId).eq('marketplace','ozon'),
+  catalog?{data:catalog.shop,error:null}:admin.from('shops').select('tax_rate').eq('id',shopId).single(),catalog?{data:catalog.costs,error:null}:readCostPrices(admin,shopId)]);
  if(snapshots.error||reports.error||shop.error||!shop.data||costs.error)throw new ApiError(500,'Не удалось прочитать аналитику Ozon');
  return {snapshots:snapshots.data||[],reports:reports.data||[],rate:shop.data.tax_rate,prices:costCatalogue(costs.data||[])};
 }

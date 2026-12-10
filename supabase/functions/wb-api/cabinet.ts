@@ -184,7 +184,7 @@ async function processCabinetSourceStrict(admin: any, job: any, wbFetch: any) {
     try { response = await wbFetch(token, `https://advert-api.wildberries.ru/adv/v1/upd?from=${job.date_from}&to=${job.date_to}`); }
     catch (e) { if (e instanceof ApiError && /Нет доступа/.test(e.message)) throw new ApiError(400, 'Для рекламных затрат включите категорию «Продвижение» в персональном ключе'); throw e; }
     summary.api_sources ||= {};
-    summary.api_sources.internal_ads = adsSnapshot(response, job.date_from, job.date_to, privateShop);
+    summary.api_sources.internal_ads = adsSnapshot(response, job.date_from, job.date_to, privateShop || await privateShopAllowed(admin,job.shop_id,'overview'));
     // Reduce the SAME response once for SKU attribution. A second /upd read
     // wastes quota and can disagree with the monthly amount in an open month.
     if(privateShop)summary.api_sources.article_ads=campaignDebits(response,job.date_from,job.date_to);
@@ -391,9 +391,9 @@ export async function readCabinet(admin: any, shopId: string, period: any, compl
   validateShopId(shopId);
   const { data: shop, error: shopError } = catalog ? {data:catalog.shop,error:null} : await admin.from('shops').select('id,name,tax_rate').eq('id', shopId).single();
   if (shopError || !shop || shop.id !== shopId) throw new ApiError(403, 'API-кабинет недоступен');
-  const { data: settingsRows, error: settingsError } = catalog ? {data:catalog.settings.filter((s:any)=>s.month===period.dateFrom),error:null} : await admin.from('wb_api_month_settings').select('operational_expenses,external_promotion_expenses').eq('shop_id', shopId).eq('month', period.dateFrom).limit(1);
+  const { data: settingsRows, error: settingsError } = catalog ? {data:catalog.settings.filter((s:any)=>s.month===period.dateFrom),error:null} : await admin.from('wb_api_month_settings').select('operational_expenses,external_promotion_expenses,dated_expenses,expenses_revision').eq('shop_id', shopId).eq('month', period.dateFrom).limit(1);
   if (settingsError) throw new ApiError(500, 'Не удалось прочитать расходы месяца');
-  const settings = { operational_expenses: settingsRows?.[0]?.operational_expenses ?? '0.00', external_promotion_expenses: settingsRows?.[0]?.external_promotion_expenses ?? '0.00' };
+  const settings = { operational_expenses: settingsRows?.[0]?.operational_expenses ?? '0.00', external_promotion_expenses: settingsRows?.[0]?.external_promotion_expenses ?? '0.00', dated_expenses:settingsRows?.[0]?.dated_expenses??[],expenses_revision:settingsRows?.[0]?.expenses_revision??0 };
   let jobQuery = catalog?.job ? null : admin.from('wb_api_preview_jobs').select('id,status,summary,row_count,cursor_id,finance_model,error_message,updated_at,date_from,date_to').eq('shop_id', shopId).eq('date_from', period.dateFrom);
   if (completedJobId && jobQuery) jobQuery = jobQuery.eq('id',completedJobId).eq('status','complete');
   const { data: jobs, error } = catalog?.job ? {data:[catalog.job],error:null} : await jobQuery.order('created_at', { ascending: false }).limit(1);
@@ -413,6 +413,8 @@ export async function readCabinet(admin: any, shopId: string, period: any, compl
   // Sources must be validated against the saved snapshot's end, not today's
   // moving end; otherwise yesterday's valid current-month media becomes unknown.
   period = {dateFrom:job.date_from,dateTo:job.date_to};
+  // Internal readers reuse this exact saved snapshot; no second model download.
+  catalog?.capture?.(job);
   const sources = job.summary?.api_sources || {}, products = new Map<string, any>();
   for (const p of sources.orders?.rows || []) {
     const article = String(p.vendor_code || p.nm_id), old = products.get(article);

@@ -1,0 +1,15 @@
+import assert from 'node:assert/strict';import {readFileSync} from 'node:fs';import vm from 'node:vm';import {randomUUID} from 'node:crypto';
+class Node{constructor(){this.value='';this.disabled=false;this.events={};this.children=[];this.dataset={};}addEventListener(type,fn){this.events[type]=fn;}append(...nodes){this.children.push(...nodes);}replaceChildren(){this.children=[];}setAttribute(){}reportValidity(){return this.disabled||this.type==='date'?this.value>=this.min&&this.value<=this.max:Number(this.value)>=0;}focus(){this.focused=true;}}
+const nodes=new Map(),el=id=>{if(!nodes.has(id))nodes.set(id,new Node());return nodes.get(id);},buttons=['operating','external'].map(kind=>Object.assign(new Node(),{dataset:{dateExpense:kind}})),details={};
+const window={WBDayRange:{last:()=> '2026-11-30',today:()=> '2026-12-10',serial:()=>0}};
+const state={window,document:{getElementById:el,createElement:()=>new Node(),querySelector:()=>details,querySelectorAll:selector=>selector==='[data-date-expense]'?buttons:[...nodes.values(),...buttons]},structuredClone,crypto:{randomUUID}};
+vm.createContext(state);vm.runInContext(readFileSync(new URL('../assets/manual-expenses.js',import.meta.url),'utf8'),state);el('expenseDate').type='date';
+const settings={operational_expenses:'500.25',external_promotion_expenses:'0.00',dated_expenses:[{id:'old-entry',date:'2026-11-05',kind:'operating',amount:'100.00',note:'Сервис'}],expenses_revision:7};
+window.WBManualExpenses.setContext({month:'2026-11',settings,enabled:true});
+assert.equal(el('operationalExpensesInput').value,'400.25');assert.equal(details.open,true);assert.equal(window.WBManualExpenses.payload().revision,7);
+buttons[0].events.click();el('expenseDate').value='2026-11-06';el('expenseAmount').value='300';el('expenseKind').value='operating';el('addDatedExpense').events.click();
+let payload=window.WBManualExpenses.payload();assert.equal(payload.operating,'100.25');assert.equal(payload.entries.length,2);assert.equal(payload.entries.reduce((n,e)=>n+Number(e.amount),0)+Number(payload.operating),500.25,'assigning a date does not count a monthly cost twice');
+el('expenseAmount').value='50';el('addDatedExpense').events.click();payload=window.WBManualExpenses.payload();assert.equal(payload.entries.reduce((n,e)=>n+Number(e.amount),0)+Number(payload.operating),550.25,'a new independent expense increases total once');
+window.WBManualExpenses.setBusy(true);const count=payload.entries.length;el('expenseAmount').value='99';el('addDatedExpense').events.click();assert.equal(window.WBManualExpenses.payload().entries.length,count,'save prevents overlapping draft changes');
+window.WBManualExpenses.setContext({month:'2026-11',settings:{},enabled:false});assert.equal(window.WBManualExpenses.payload().entries.length,0);assert.equal(el('expenseDate').disabled,true);assert.equal(el('saveManualExpensesBtn').disabled,true);assert.equal(el('expenseDate').value,'');
+console.log('Manual expenses UI PASS: legacy remainder, date assignment without double counting, independent entries, revision, busy guard and context clearing.');

@@ -50,7 +50,7 @@ export async function processPage(admin: any, job: any, shopId: string, wbFetch:
     try{model.promocodes=mergePromocodes(previousModel?.promocodes,aggregatePromocodes(freshRows,cursor.toString(),{dateFrom:job.date_from,dateTo:job.date_to}));}
     catch{model.promocodes={version:1,cursor_id:cursor.toString(),row_count:model.row_count,covered_rows:0,unallocated_rows:0,buckets:[]};}
   }
-  if(await privateShopAllowed(admin,shopId)) {
+  if(await privateShopAllowed(admin,shopId,'overview') || await privateShopAllowed(admin,shopId)) {
     model.daily=mergeDailyFinance(previousModel?.daily,
       aggregateDailyFinance(freshRows,{dateFrom:job.date_from,dateTo:job.date_to},cursor.toString()));
     model.unit=mergeUnitFinance(previousModel?.unit,

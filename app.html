@@ -31,6 +31,7 @@
 <link rel="stylesheet" href="/assets/unit-calculator.css?v=20261204-calculator1">
 <link rel="stylesheet" href="/assets/stocks.css?v=20261208-stock-estimate1">
 <link rel="stylesheet" href="/assets/date-range.css?v=20261119-period2">
+<link rel="stylesheet" href="/assets/overview-dates.css?v=20261210-dates1">
 <link rel="stylesheet" href="/assets/ozon-ads.css?v=20261204-ozon-ads1">
 </head>
 <body class="corbel">
@@ -151,11 +152,12 @@
           <button type="button" data-scope="ozon">Ozon</button>
           <button type="button" data-scope="all">Все вместе</button>
         </div>
-        <div class="period-mode segmented-control" role="group" aria-label="Длительность периода"><button type="button" id="periodModeMonth" class="active" aria-pressed="true">Месяц</button><button type="button" id="periodModeRange" aria-pressed="false">Диапазон</button></div>
+        <div class="period-mode segmented-control" role="group" aria-label="Длительность периода"><button type="button" id="periodModeMonth" class="active" aria-pressed="true">Месяц</button><button type="button" id="periodModeRange" aria-pressed="false">Диапазон</button><button type="button" id="periodModeDates" aria-pressed="false">Даты</button></div>
         <div class="period-bar period-selection">
           <label id="periodStartField" hidden><span>С</span><select id="periodStart" aria-label="Начало периода"></select></label>
           <label><span id="periodEndLabel" hidden>По</span><select id="periodSelect" aria-label="Период отчёта"></select></label>
         </div>
+        <div class="overview-date-selection" id="overviewDateSelection" hidden><input type="hidden" id="overviewFrom"><input type="hidden" id="overviewTo"><button type="button" id="overviewRangeToggle" class="promo-range-trigger" aria-haspopup="dialog" aria-expanded="false" aria-controls="overviewRangePopover"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><rect x="3.5" y="5.5" width="17" height="15" rx="3"/><path d="M7.5 3v5m9-5v5m-13 3.5h17"/></svg><span id="overviewRangeValue">Выбрать даты</span><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="m7 10 5 5 5-5"/></svg></button></div>
         <button type="button" class="ghost overview-refresh" id="overviewRefresh" hidden title="Обновить выбранный месяц из WB; текущий месяц — по сегодняшнюю дату">Обновить</button>
       </div>
     </div>
@@ -291,7 +293,7 @@
       </details>
       <details class="api-data-details">
         <summary>Ручные расходы за месяц</summary>
-        <p class="hint">Операционные расходы и внешнее продвижение также доступны в обзоре.</p>
+        <p class="hint">Итоги месяца, включая расходы с датой. Отдельные записи и их даты можно изменить в обзоре.</p>
         <form id="apiCabinetExpensesForm">
           <div class="api-expenses-grid">
             <div><label for="apiOperationalExpenses">Операционные расходы, ₽</label><input id="apiOperationalExpenses" type="number" min="0" max="1000000000" step="0.01" inputmode="decimal" required></div>
@@ -494,19 +496,24 @@
         <span class="hint" id="manualExpensesHint">укажите расходы за выбранный месяц — они уменьшают чистую прибыль</span>
       </div>
       <div class="card manual-expenses-card">
-        <div class="manual-expenses-grid">
-          <div>
-            <label for="operationalExpensesInput">Операционные расходы, ₽</label>
-            <input id="operationalExpensesInput" type="number" min="0" step="1" inputmode="decimal" placeholder="0">
-            <span class="field-help">зарплаты, сервисы, упаковка и другие расходы магазина</span>
-          </div>
-          <div>
-            <label for="externalPromotionInput">Расходы на внешнее продвижение, ₽</label>
-            <input id="externalPromotionInput" type="number" min="0" step="1" inputmode="decimal" placeholder="0">
-            <span class="field-help">блогеры, посевы и реклама вне кабинета маркетплейса</span>
-          </div>
-          <button class="primary" id="saveManualExpensesBtn" disabled>Сохранить</button>
+        <div class="dated-expense-form">
+          <label>Дата расхода<input id="expenseDate" type="date" required disabled></label>
+          <label>Категория<select id="expenseKind" disabled><option value="operating">Операционные расходы</option><option value="external">Внешнее продвижение</option></select></label>
+          <label>Сумма, ₽<input id="expenseAmount" type="number" required min="0.01" max="1000000000" step="0.01" inputmode="decimal" placeholder="0,00" disabled></label>
+          <label>Описание<input id="expenseNote" type="text" maxlength="120" placeholder="Например, упаковка" disabled></label>
+          <button type="button" class="ghost" id="addDatedExpense" disabled>Добавить</button>
         </div>
+        <p class="hint" id="expenseEntryStatus" role="status" aria-live="polite"></p>
+        <ul class="dated-expense-list" id="datedExpensesList" aria-label="Расходы с датой"></ul>
+        <p class="hint" id="datedExpensesEmpty">Расходов с датой пока нет.</p>
+        <details class="undated-expenses"><summary>Месячные расходы без даты</summary>
+          <p class="hint">Учитываются в полном месяце. Укажите дату, чтобы видеть точную прибыль за отдельные дни.</p>
+          <div class="manual-expenses-grid">
+            <div><label for="operationalExpensesInput">Операционные расходы без даты, ₽</label><input id="operationalExpensesInput" type="number" min="0" max="1000000000" step="0.01" inputmode="decimal" placeholder="0" disabled><span class="field-help">Зарплаты, сервисы, упаковка и другие расходы магазина</span><button type="button" class="ghost small" data-date-expense="operating">Указать дату</button></div>
+            <div><label for="externalPromotionInput">Внешнее продвижение без даты, ₽</label><input id="externalPromotionInput" type="number" min="0" max="1000000000" step="0.01" inputmode="decimal" placeholder="0" disabled><span class="field-help">Блогеры, посевы и реклама вне кабинета маркетплейса</span><button type="button" class="ghost small" data-date-expense="external">Указать дату</button></div>
+          </div>
+        </details>
+        <div class="manual-expense-actions"><button type="button" class="primary" id="saveManualExpensesBtn" disabled>Сохранить расходы</button><span class="hint" id="manualExpensesSaveStatus" role="status" aria-live="polite"></span></div>
       </div>
     </section>
 
@@ -743,12 +750,14 @@
 <script src="/assets/expense-traffic.js?v=20261202-sales-share1"></script>
 <script src="/assets/sku-products.js?v=20261019-products1"></script>
 <script src="/assets/profit-notice.js?v=20261027-sales1"></script>
-<script src="/assets/dashboard.js?v=20261204-payout1"></script>
-<script src="/assets/period-range.js?v=20261204-payout1"></script>
+<script src="/assets/dashboard.js?v=20261210-dates1"></script>
+<script src="/assets/period-range.js?v=20261210-dates1"></script>
+<script src="/assets/overview-dates.js?v=20261210-dates1"></script>
+<script src="/assets/manual-expenses.js?v=20261210-dates1"></script>
 <script src="/assets/analysis.js?v=20261012-api-ai1"></script>
 <script src="/assets/wb-api.js?v=20261206-logistics1"></script>
 <script src="/assets/wb-operator.js?v=20261206-guard-ui1"></script>
-<script src="/assets/wb-api-cabinet.js?v=20261113-media2"></script>
+<script src="/assets/wb-api-cabinet.js?v=20261210-dates1"></script>
 <script src="/assets/stock-dashboard.js?v=20261208-stock-estimate1"></script>
 <script src="/assets/stocks.js?v=20261208-stock-estimate1"></script>
 <script src="/assets/promo-navigation.js?v=20261118-access1"></script>
@@ -878,12 +887,12 @@
     document.getElementById('overviewDataSource').value = overviewSource;
     window.WBShell?.components?.refreshSelects();
     document.getElementById('secApiCabinet').hidden = !allowed;
-    document.getElementById('secAiAnalysis').hidden = shopLoading || overviewPending || !!overviewLoadError || !aiAllowed || !!window.WBRange?.active;
-    if(window.WBRange?.active) document.getElementById('secManualExpenses').hidden = true;
+    document.getElementById('secAiAnalysis').hidden = shopLoading || overviewPending || !!overviewLoadError || !aiAllowed || !!(window.WBRange?.active || window.WBOverviewDates?.active);
+    if(window.WBRange?.active || window.WBOverviewDates?.active) document.getElementById('secManualExpenses').hidden = true;
     document.getElementById('shopLoading').hidden = !shopLoading || activeView !== 'overview';
     document.getElementById('overviewHelp').hidden = activeView !== 'overview' || !usesApiData();
-    document.getElementById('overviewRefresh').hidden = activeView !== 'overview' || !usesApiData() || !!window.WBRange?.active;
-    document.getElementById('rangeNotice').hidden = activeView !== 'overview' || !window.WBRange?.active;
+    document.getElementById('overviewRefresh').hidden = activeView !== 'overview' || !usesApiData() || !!(window.WBRange?.active || window.WBOverviewDates?.active);
+    document.getElementById('rangeNotice').hidden = activeView !== 'overview' || !(window.WBRange?.active || window.WBOverviewDates?.active);
     updateOverviewLoadStatus();
   }
   function usesApiData() {
@@ -989,19 +998,13 @@
   }
 
   function showManualExpenses(derived, enabled) {
-    const operational = document.getElementById("operationalExpensesInput");
-    const external = document.getElementById("externalPromotionInput");
-    const save = document.getElementById("saveManualExpensesBtn");
-    operational.value = derived.rep.operational_expenses || 0;
-    external.value = derived.rep.external_promotion_expenses || 0;
-    operational.disabled = !enabled;
-    external.disabled = !enabled;
-    save.disabled = true;
-    document.getElementById("manualExpensesHint").textContent = enabled
-      ? `расходы за выбранный месяц · ${overviewScope === "ozon" ? "Ozon" : "Wildberries"}`
-      : overviewScope === "all"
-        ? "показана сумма двух площадок — выберите WB или Ozon, чтобы изменить"
-        : "сначала загрузите отчёт или выберите период";
+    const month=document.getElementById('periodSelect').value.split('-').map(Number);
+    const key=month[0]?`${month[0]}-${String(month[1]).padStart(2,'0')}`:null;
+    window.WBManualExpenses?.setContext({settings:derived.manualSettings||derived.rep,month:key,enabled:enabled&&!window.WBOverviewDates?.active&&!window.WBRange?.active});
+    document.getElementById('manualExpensesSaveStatus').textContent='';
+    document.getElementById('manualExpensesHint').textContent=enabled
+      ? `расходы за выбранный месяц · ${overviewScope === 'ozon' ? 'Ozon' : 'Wildberries'}`
+      : overviewScope==='all'?'Выберите WB или Ozon, чтобы изменить расходы':'Редактирование доступно для загруженного месяца';
   }
 
   function updateShareBox() {
@@ -1138,7 +1141,7 @@
     const sel = document.getElementById("periodSelect");
     if (!periods.length) {
       sel.innerHTML = `<option value="">${usesApiData() ? 'Нет готовых периодов' : 'Загрузите все обязательные отчёты'}</option>`;
-      window.WBRange?.sync(periods);
+      window.WBRange?.sync(periods);window.WBOverviewDates?.sync(periods);
       return true;
     }
     sel.innerHTML = periods.map((p) => `<option value="${p.year}-${p.month}">${window.WBDashboard.formatPeriod(p.year, p.month)}${p.current ? ' · текущий' : ''}</option>`).join("");
@@ -1146,14 +1149,14 @@
     sel.value = periods.some((period) => `${period.year}-${period.month}` === requested)
       ? requested
       : window.WBDashboard.defaultPeriodValue(periods);
-    window.WBRange?.sync(periods);
+    window.WBRange?.sync(periods);window.WBOverviewDates?.sync(periods);
     return true;
   }
 
   function refreshTrendChart() {
     const metric = window.WBDashboard.getTrendMetric(trendMetric, overviewScope);
-    const range = window.WBRange?.active;
-    document.getElementById("trendHint").textContent = `${metric.label} · ${range ? window.WBRange.label(currentTrend) : 'последние 12 месяцев'}. Выберите другой показатель на карточке`;
+    const range = window.WBRange?.active, dates=window.WBOverviewDates?.active;
+    document.getElementById("trendHint").textContent = `${metric.label} · ${dates ? 'по дням выбранного периода' : range ? window.WBRange.label(currentTrend) : 'последние 12 месяцев'}. Выберите другой показатель на карточке`;
     const legend = document.getElementById("trendLegend");
     const item = document.createElement("span");
     const dot = document.createElement("i");
@@ -1168,10 +1171,10 @@
       ? "Нет данных для расчёта выбранного показателя"
       : "Загрузите отчёты, чтобы увидеть динамику";
     window.WBDashboard.renderTrend(document.getElementById("trendChart"), currentTrend, trendMetric, overviewScope);
-    document.getElementById('trendChart').setAttribute('aria-label', `${metric.label}: динамика магазина${range ? ' за '+window.WBRange.label(currentTrend) : ''}`);
+    document.getElementById('trendChart').setAttribute('aria-label', `${metric.label}: динамика магазина${dates ? ' по дням' : range ? ' за '+window.WBRange.label(currentTrend) : ''}`);
     document.getElementById('trendValues').textContent = currentTrend.map(row => {
       const value = valueOf(row);
-      return `${window.WBDashboard.formatPeriod(row.year,row.month)}: ${value == null ? 'нет данных' : value.toLocaleString('ru-RU', { maximumFractionDigits: 1 }) + ' ' + metric.unit}`;
+      return `${row.date ? row.date.split('-').reverse().join('.') : window.WBDashboard.formatPeriod(row.year,row.month)}: ${value == null ? 'нет данных' : value.toLocaleString('ru-RU', { maximumFractionDigits: 1 }) + ' ' + metric.unit}`;
     }).join('; ');
     const profitabilityButton = document.getElementById('profitabilityTrend');
     profitabilityButton?.setAttribute('aria-pressed', String(trendMetric === 'profitability'));
@@ -1283,7 +1286,7 @@
     trendMetric = window.WBDashboard.renderKPI(document.getElementById("kpiRow"), derived, previous, marketplace, {
       activeMetric: trendMetric,
       onSelect: selectTrendMetric,
-      comparisonLabel: window.WBRange?.active ? 'к предыдущему периоду' : undefined,
+      comparisonLabel: (window.WBRange?.active || window.WBOverviewDates?.active) ? 'к предыдущему периоду' : undefined,
     });
   }
 
@@ -1298,6 +1301,7 @@
     const displayMarketplace = overviewScope;
     let loadError = '';
     try {
+      if(window.WBOverviewDates?.active) return await renderDatePeriod(request,selectedShop,displayMarketplace);
       if(window.WBRange?.active) return await renderRangePeriod(request,selectedShop,displayMarketplace);
       if (usesApiData()) {
         return await renderApiPeriod(sel.value, request);
@@ -1350,12 +1354,34 @@
       window.WBDashboard.renderSkuTable(document.getElementById("skuBody"), document.getElementById("skuFoot"), document.getElementById("skuHint"), document.getElementById("skuChart"), derived, prevDerived);
     } catch (error) {
       if (request !== dashboardRequest) return;
-      loadError = window.WBRange?.active ? error.message : 'Повторите выбор площадки или периода. Если ошибка сохраняется, проверьте подключение к интернету.';
-      if(window.WBRange?.active) document.getElementById('rangeNotice').textContent='Диапазон не рассчитан: проверьте полноту данных и выбранные месяцы.';
+      loadError = (window.WBRange?.active || window.WBOverviewDates?.active) ? error.message : 'Повторите выбор площадки или периода. Если ошибка сохраняется, проверьте подключение к интернету.';
+      if(window.WBRange?.active || window.WBOverviewDates?.active) document.getElementById('rangeNotice').textContent='Диапазон не рассчитан: проверьте полноту данных и выбранные месяцы.';
       if (!overviewPending) beginOverviewLoad();
     } finally {
       if (request === dashboardRequest && overviewPending) setOverviewPending(false, loadError);
     }
+  }
+
+  async function renderDatePeriod(request,selectedShop,scope) {
+    const dates=window.WBOverviewDates, api=usesApiData(),userId=session?.user?.id;
+    const isCurrent=()=>request===dashboardRequest&&shop?.id===selectedShop.id&&session?.user?.id===userId&&overviewScope===scope&&dates.active&&usesApiData()===api;
+    const result=await dates.load({shop:selectedShop,scope,api,userId,isCurrent});
+    if(!result||!isCurrent())return;
+    if(!result.ready){
+      const pending=result.pending||[],needApi=pending.some(p=>p.status==='needs_api'),ozon=pending.some(p=>p.marketplace==='ozon');
+      const message=needApi?'Для выбора дней WB подключите API в настройках. Файловые итоги WB доступны в режимах «Месяц» и «Диапазон».':ozon?'За выбранные даты нет полной детализации Ozon. Загрузите отчёт по начислениям в разделе «Отчёты».':pending.some(p=>p.status==='loading')?'Данные за эти даты ещё загружаются. После загрузки повторите выбор периода.':'За часть периода сохранены только месячные итоги. Обновите эти месяцы в настройках WB.';
+      throw new Error(message+' '+[...new Set(pending.map(p=>(p.marketplace==='ozon'?'Ozon':'WB')+' · '+p.month))].join(', '));
+    }
+    renderDashboardKpis(result.derived,result.previous,scope);
+    currentTrend=result.trend;refreshTrendChart();
+    window.WBDashboard.renderExpenses(document.getElementById('expList'),document.getElementById('expTotal'),document.getElementById('expChart'),result.derived,scope,result.previous);
+    window.WBDashboard.renderSkuTable(document.getElementById('skuBody'),document.getElementById('skuFoot'),document.getElementById('skuHint'),document.getElementById('skuChart'),result.derived,result.previous);
+    if(!result.productsReady)document.getElementById('skuHint').textContent='За эти даты нет дневной детализации товаров. Обновите месяц WB или повторно загрузите отчёт Ozon.';
+    showManualExpenses(result.derived,false);
+    const comparison=result.previous?`Сравнение: ${dates.label(result.comparison)}.`:'Предыдущий период загружен не полностью — сравнение недоступно.';
+    document.getElementById('rangeNotice').textContent=`${dates.label(result.period)}. ${comparison} ${result.notes.join(' ')}`;
+    document.getElementById('overviewHelpText').textContent='Показатели рассчитаны по датам финансовых операций. Расходы с датой учитываются в выбранные дни. ДРР заказов за часть месяца недоступен: сумма заказов сохранена только за месяц. ИИ-анализ и ввод расходов доступны в режиме «Месяц».';
+    updateOverviewSource();
   }
 
   async function renderRangePeriod(request,selectedShop,scope) {
@@ -1695,7 +1721,7 @@
       await reloadOverview();
     });
     document.getElementById('overviewRefresh').addEventListener('click',async()=>{
-      if(!usesApiData() || window.WBRange?.active) return;
+      if(!usesApiData() || window.WBRange?.active || window.WBOverviewDates?.active) return;
       const button = document.getElementById('overviewRefresh');
       if(button.disabled) return;
       const selectedShop=shop.id, selectedScope=overviewScope, period=document.getElementById('periodSelect').value;
@@ -1714,6 +1740,7 @@
       finally { if(stillSelected() && !queued) { button.disabled=false; button.textContent='Обновить'; } }
     });
     window.WBApiCabinet.subscribe(async()=>{
+      window.WBOverviewDates?.invalidate();
       if(!usesApiData()) return;
       const [year,month] = document.getElementById('periodSelect').value.split('-').map(Number);
       ++dashboardRequest;
@@ -1959,6 +1986,7 @@
     });
 
     window.WBRange.wire(()=>renderCurrentPeriod(true),updateOverviewSource);
+    window.WBOverviewDates.wire(()=>renderCurrentPeriod(true),updateOverviewSource);
     document.getElementById("periodSelect").addEventListener("change", () => {window.WBRange.clamp();renderCurrentPeriod(true);});
     document.querySelectorAll('[data-chart-style]').forEach(button=>button.addEventListener('click',()=>{
       window.WBShell.chartStyle=button.dataset.chartStyle;
@@ -1967,40 +1995,29 @@
     }));
 
     document.getElementById("aiAnalyzeBtn").addEventListener("click", async () => {
-      if (!aiAllowed || shopLoading || overviewPending || overviewLoadError || window.WBRange?.active) return;
+      if (!aiAllowed || shopLoading || overviewPending || overviewLoadError || window.WBRange?.active || window.WBOverviewDates?.active) return;
       const period = document.getElementById("periodSelect").value;
       if (!period) return toast("Сначала загрузите отчёты за полный период", true);
       const [year, month] = period.split("-").map(Number);
       await window.WBAnalysis.analyze({ shop_id: shop.id, year, month, marketplace: overviewScope, source: usesApiData() ? 'api' : 'files' });
     });
 
-    const manualExpenseInputs = [document.getElementById("operationalExpensesInput"), document.getElementById("externalPromotionInput")];
-    manualExpenseInputs.forEach((input) => input.addEventListener("input", () => {
-      document.getElementById("saveManualExpensesBtn").disabled = !!window.WBRange?.active || overviewScope === "all" || !document.getElementById("periodSelect").value;
-    }));
-    document.getElementById("saveManualExpensesBtn").addEventListener("click", async () => {
-      const period = document.getElementById("periodSelect").value;
-      if (!period || overviewScope === "all" || window.WBRange?.active) return;
-      const [year, month] = period.split("-").map(Number);
-      const button = document.getElementById("saveManualExpensesBtn");
-      button.disabled = true;
-      try {
-        if(usesApiData()) {
-          await window.WBApiCabinet.saveOverviewExpenses(`${year}-${String(month).padStart(2,'0')}`,document.getElementById('operationalExpensesInput').value,document.getElementById('externalPromotionInput').value);
-        } else await window.WBUpload.saveManualExpenses(
-          shop.id,
-          overviewScope,
-          year,
-          month,
-          document.getElementById("operationalExpensesInput").value,
-          document.getElementById("externalPromotionInput").value,
-        );
+    document.getElementById('saveManualExpensesBtn').addEventListener('click',async()=>{
+      const value=document.getElementById('periodSelect').value;
+      if(!value||overviewScope==='all'||window.WBRange.active||window.WBOverviewDates.active||!window.WBManualExpenses.valid())return;
+      const [year,month]=value.split('-').map(Number),period=`${year}-${String(month).padStart(2,'0')}`;
+      const targetShop=shop.id,targetScope=overviewScope,userId=session?.user?.id,api=usesApiData(),button=document.getElementById('saveManualExpensesBtn'),status=document.getElementById('manualExpensesSaveStatus');
+      const isCurrent=()=>shop?.id===targetShop&&session?.user?.id===userId&&overviewScope===targetScope&&usesApiData()===api&&document.getElementById('periodSelect').value===value&&!window.WBRange.active&&!window.WBOverviewDates.active;
+      const payload=window.WBManualExpenses.payload();
+      window.WBManualExpenses.setBusy(true);status.textContent='Сохраняем…';
+      try{
+        await window.WBApi.cabinet('manual_expenses_save',period,false,{...payload,source:api?'api':'files',marketplace:targetScope});
+        window.WBOverviewDates.invalidate();
+        if(api)window.WBApiCabinet.invalidate();
+        if(!isCurrent())return;
         await renderCurrentPeriod();
-        toast("Расходы сохранены и учтены в прибыли");
-      } catch (e) {
-        button.disabled = false;
-        toast("Ошибка: " + e.message, true);
-      }
+        if(isCurrent()){status.textContent='Сохранено и учтено в прибыли';toast('Расходы сохранены');}
+      }catch(error){if(isCurrent()){window.WBManualExpenses.setBusy(false);button.disabled=false;status.textContent=error.message;toast(error.message,true);}}
     });
 
     wireDropzone("dzSummary", "fileSummary", async (file) => {

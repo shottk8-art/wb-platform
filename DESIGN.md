@@ -538,3 +538,22 @@ motion. The inventory subtitle describes private access without naming a fixed
 shop. Shop switching clears results and ignores late responses; monitoring
 settings, exclusions, snapshots and financial aggregates remain shop-specific.
 No experimental navigation or server endpoint is opened to other accounts.
+
+### Overview date selection and dated expenses — 10 December 2026
+
+Bounded extension of the incumbent Corbel surface after live Analytics inspection.
+The third «Даты» segment uses the platform's existing two-calendar date picker,
+quick presets, typed dates, native popover, keyboard dismissal and mobile sheet.
+KPI, expense and SKU panels retain their composition. The existing Dynamics chart
+uses daily labels, the shared travelling highlight and a date/prior-period tooltip;
+leaving/focus exit retains the existing dismissal behavior. Unknown daily values
+remain gaps. Loading clears previous context immediately; AI and expense editing
+stay in Month mode. No new palette, font, assets or motion system.
+
+The monthly expense panel has a compact date/category/amount/description entry,
+a dated list and an optional disclosure for legacy undated amounts. Date assignment
+moves the old amount rather than adding it twice. At phone widths the form becomes
+one readable column, including the full category selector, with 16px inputs and
+44px controls. Both themes retain semantic tokens. Save disables draft controls;
+errors preserve the draft and explain recovery. A partial-period unknown profit
+explains missing dates instead of silently allocating a monthly sum.

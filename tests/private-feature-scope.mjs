@@ -36,3 +36,13 @@ await processCabinetSource(admin,{id:foreign,shop_id:foreign,date_from:'2026-11-
 assert.equal(summaries.get(foreign).status,'complete','revocation finishes the core sync without optional advertising');
 assert.deepEqual([keyReads,upstream],before);
 console.log('Private scope PASS: two independent owner shops, compact daily/unit finance, article advertising, no private collection for other accounts.');
+// Overview dates need compact daily/SKU sums for ordinary shops without opening
+// the separately granted advanced section or fetching campaign SKU statistics.
+const ordinaryRpc=admin.rpc;
+admin.rpc=async(name,args)=>name==='app_shop_section_enabled'&&args.p_shop_id===foreign&&args.p_section==='overview'?{data:true,error:null}:ordinaryRpc(name,args);
+const urls=[];
+await processPage(admin,{id:foreign,shop_id:foreign,date_from:'2026-11-01',date_to:'2026-11-11',cursor_id:'0',row_count:0,summary:{pilot:{stage:'finance'}}},foreign,async(_token,url)=>{urls.push(url);return [{rrdId:'1',rrDate:'2026-11-01',vendorCode:'NORMAL',sellerOperName:'Продажа',docTypeName:'Продажа',quantity:1,retailPriceWithDisc:100,forPay:80}];});
+assert.ok(models.get(foreign).daily);assert.ok(models.get(foreign).unit.daily);assert.equal(await privateShopAllowed(admin,foreign),false);
+await processCabinetSource(admin,{id:foreign,shop_id:foreign,date_from:'2026-11-01',date_to:'2026-11-11',summary:{pilot:{stage:'ads',finance_complete:true},api_sources:{}}},async(_token,url)=>{urls.push(url);return [{updTime:'2026-11-01T12:00:00+03:00',updSum:5,paymentType:'Баланс'}];});
+assert.equal(summaries.get(foreign).summary.api_sources.internal_ads.daily_totals['2026-11-01'].Баланс.amount,'5.00');assert.equal(summaries.get(foreign).summary.api_sources.article_ads,undefined);assert.equal(urls.length,2,'the same finance/debit responses provide overview dates with no extra WB calls');
+console.log('Ordinary overview collection PASS: compact date sums, dated cash debits, advanced gate unchanged, no additional WB requests.');
