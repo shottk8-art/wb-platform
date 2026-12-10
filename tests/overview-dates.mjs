@@ -27,7 +27,7 @@ const full=await readOverviewDates(legacy.admin,shopId,{...body,from:'2026-11-01
 const cabinet=await readCabinet(legacy.admin,shopId,period('2026-11'));assert.equal(full.current.months[0].total.net_profit,cabinet.net_profit,'full date month equals unchanged monthly accounting including old undated costs');
 assert.equal(full.current.months[0].total.orders_amount,'9000.00');assert.ok(full.current.months[0].days.every(d=>d.net_profit===null),'undated costs do not generate false daily profits');
 assert.deepEqual(previousDates('2026-11-01','2026-11-30'),{dateFrom:'2026-10-01',dateTo:'2026-10-31'});
-assert.deepEqual(previousDates('2026-11-05','2026-11-06'),{dateFrom:'2026-11-03',dateTo:'2026-11-04'});
+assert.deepEqual(previousDates('2026-11-05','2026-11-06'),{dateFrom:'2026-10-05',dateTo:'2026-10-06'});
 assert.deepEqual(previousDates('2026-01-01','2026-02-28'),{dateFrom:'2025-11-01',dateTo:'2025-12-31'});
 const cross=await readOverviewDates(fixture().admin,shopId,{...body,from:'2026-10-30',to:'2026-11-06'});assert.equal(cross.current.status,'ready');assert.equal(cross.current.months.length,2);
 const missing=await readOverviewDates(fixture(['2026-10']).admin,shopId,body);assert.equal(missing.current.status,'incomplete');assert.equal(missing.current.months.length,0);

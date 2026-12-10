@@ -15,6 +15,12 @@ export function dateMonths(from:string,to:string){
 }
 export function previousDates(from:string,to:string){
   if(from.endsWith('-01')&&to===end(to.slice(0,7))){const count=dateMonths(from,to).length,a=new Date(from+'T00:00:00Z');a.setUTCMonth(a.getUTCMonth()-count);return {dateFrom:a.toISOString().slice(0,10),dateTo:add(from,-1)};}
+  if(from.slice(0,7)===to.slice(0,7)){
+    const start=new Date(from.slice(0,7)+'-01T00:00:00Z');start.setUTCMonth(start.getUTCMonth()-1);
+    const month=start.toISOString().slice(0,7),last=+end(month).slice(-2);
+    const sameDay=(date:string)=>month+'-'+String(Math.min(+date.slice(-2),last)).padStart(2,'0');
+    return {dateFrom:sameDay(from),dateTo:sameDay(to)};
+  }
   const count=Math.round((Date.parse(to)-Date.parse(from))/86400000)+1;
   return {dateFrom:add(from,-count),dateTo:add(from,-1)};
 }

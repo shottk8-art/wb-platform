@@ -23,7 +23,7 @@
   function normalize(result){
     if(result.current.status!=='ready')return {ready:false,pending:result.current.pending,period:result.period};
     const months=result.current.months,before=result.previous.status==='ready'?result.previous.months:null,points=trend(months),previousPoints=before?trend(before):[];
-    const previousByDate=new Map(previousPoints.map(p=>[p.date,p])),from=result.period.dateFrom,to=result.period.dateTo,calendar=from.endsWith('-01')&&to===root.WBDayRange.last(root.WBDayRange.serial(to)),shift=root.WBDayRange.serial(to)-root.WBDayRange.serial(from)+1;
+    const previousByDate=new Map(previousPoints.map(p=>[p.date,p])),from=result.period.dateFrom,to=result.period.dateTo,calendar=from.slice(0,7)===to.slice(0,7)||from.endsWith('-01')&&to===root.WBDayRange.last(root.WBDayRange.serial(to)),shift=root.WBDayRange.serial(to)-root.WBDayRange.serial(from)+1;
     points.forEach((p,i)=>{let key=root.WBDayRange.add(result.previous.period.dateFrom,i);if(calendar){const m=root.WBDayRange.serial(p.date)-shift;key=root.WBDayRange.first(m).slice(0,8)+p.date.slice(-2);if(!root.WBDayRange.valid(key))key='';}p.previous=previousByDate.get(key)||null;});
     const currentDerived=aggregate(months),priorDerived=before?aggregate(before):null,productsReady=months.every(m=>Array.isArray(m.products));
     if(!productsReady)currentDerived.skuRows=[];

@@ -767,7 +767,7 @@
 <script src="/assets/profit-notice.js?v=20261027-sales1"></script>
 <script src="/assets/dashboard.js?v=20261210-loyalty-reference1"></script>
 <script src="/assets/period-range.js?v=20261210-period-modes2"></script>
-<script src="/assets/overview-dates.js?v=20261210-period-modes2"></script>
+<script src="/assets/overview-dates.js?v=20261210-comparison3"></script>
 <script src="/assets/loyalty.js?v=20261210-loyalty1"></script>
 <script src="/assets/manual-expenses.js?v=20261210-dates1"></script>
 <script src="/assets/analysis.js?v=20261012-api-ai1"></script>
@@ -1302,13 +1302,13 @@
     setShopLoading(true);
   }
 
-  function renderDashboardKpis(derived, previous, marketplace) {
+  function renderDashboardKpis(derived, previous, marketplace, comparisonLabel) {
     profitNotice.update(derived);
     setShopLoading(false);
     trendMetric = window.WBDashboard.renderKPI(document.getElementById("kpiRow"), derived, previous, marketplace, {
       activeMetric: trendMetric,
       onSelect: selectTrendMetric,
-      comparisonLabel: (window.WBRange?.active || window.WBOverviewDates?.active) ? 'к предыдущему периоду' : undefined,
+      comparisonLabel: comparisonLabel || ((window.WBRange?.active || window.WBOverviewDates?.active) ? 'к предыдущему периоду' : undefined),
     });
   }
 
@@ -1395,7 +1395,7 @@
       const message=needApi?'Для выбора дней WB подключите API в настройках. Файловые итоги WB доступны в режиме «Месяц».':ozon?'За выбранные даты нет полной детализации Ozon. Загрузите отчёт по начислениям в разделе «Отчёты».':pending.some(p=>p.status==='loading')?'Данные за эти даты ещё загружаются. После загрузки повторите выбор периода.':'За часть периода сохранены только месячные итоги. Обновите эти месяцы в настройках WB.';
       throw new Error(message+' '+[...new Set(pending.map(p=>(p.marketplace==='ozon'?'Ozon':'WB')+' · '+p.month))].join(', '));
     }
-    renderDashboardKpis(result.derived,result.previous,scope);
+    renderDashboardKpis(result.derived,result.previous,scope,'к '+dates.label(result.comparison));
     currentTrend=result.trend;refreshTrendChart();
     window.WBDashboard.renderExpenses(document.getElementById('expList'),document.getElementById('expTotal'),document.getElementById('expChart'),result.derived,scope,result.previous);
     window.WBDashboard.renderSkuTable(document.getElementById('skuBody'),document.getElementById('skuFoot'),document.getElementById('skuHint'),document.getElementById('skuChart'),result.derived,result.previous);
