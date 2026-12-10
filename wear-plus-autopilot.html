@@ -297,8 +297,6 @@ body,button,select,input{font-variant-numeric:tabular-nums}button:focus-visible,
 #modal .mg-error{color:var(--red);margin:12px 0 0}
 #modal .mg-error:empty{display:none}
 #modal .mg-form .dialogfoot{margin-top:18px;flex-wrap:wrap}
-#modal .mg-form .mg-limits{padding-top:10px;margin-top:14px}
-#modal .mg-limits:disabled{opacity:.65}
 
 .mg-cpc-ladder{margin:6px 0 0;font-size:13px}
 .mg-cpc-ladder summary{display:list-item;width:fit-content;padding:8px 0;cursor:pointer;color:#2d49b6;font-weight:600}
@@ -746,130 +744,6 @@ function functionRuntimeSummary(p){
   return row('queue','Очередь')+row('monitor','Мониторинг');
 }
 
-async function openGrowthSettings(event){
-  const button=event.currentTarget,modal=$('modal');
-  if(button.disabled||modal.open&&!modal.contains(button))return;
-  if(modal.open)modal.close();
-  dialog('Тесты ставок CPC','<p id="growthLoading" role="status">Загружаем список кампаний…</p>');
-  const loading=$('growthLoading');
-  let choices;
-  try{
-    const response=await window.supabaseClient.rpc('wear_plus_campaign_registry');
-    if(response.error)throw response.error;
-    if(!loading.isConnected||!modal.open)return;
-    if(!Array.isArray(response.data?.rows)||!Array.isArray(data.excludedCampaigns))throw Error('Не удалось сверить список доступных кампаний.');
-    const excluded=new Set(data.excludedCampaigns.map(x=>String(x.campaign_id??x.id??x)));
-    choices=response.data.rows.filter(r=>String(r.payment).toLowerCase()==='cpc'&&[9,11].includes(Number(r.status))&&r.skus?.length===1&&!excluded.has(String(r.id)))
-      .sort((a,b)=>Number(a.status)-Number(b.status));
-  }catch(err){
-    if(loading.isConnected&&modal.open){loading.textContent=err.message;const retry=document.createElement('button');retry.type='button';retry.className='btn';retry.textContent='Повторить';retry.onclick=openGrowthSettings;loading.after(retry)}
-    return;
-  }
-  if(!choices.length){loading.textContent='Действующих или приостановленных CPC с одним артикулом нет.';return}
-  modal.close();
-  dialog('Тесты ставок CPC','<div class="policy-form mg-form"><label>Кампания и артикул<select id="growthCampaign">'+choices.map(r=>'<option value="'+esc(String(r.id))+'">'+esc(r.name||r.id)+' · WB '+esc(String(r.skus[0]))+(Number(r.status)===11?' · на паузе':'')+'</option>').join('')+'</select></label><section id="growthBody" aria-live="polite"></section></div>');
-  const picker=$('growthCampaign'),body=$('growthBody');
-  let serial=0;
-  async function load(){
-    const token=++serial,r=choices.find(x=>String(x.id)===picker.value);
-    body.textContent='Загрузка…';
-    if(!r)return;
-    try{
-      const identity={p_campaign:String(r.id),p_sku:String(r.skus[0])};
-      const [limits,review]=await Promise.all([
-        window.supabaseClient.rpc('wear_plus_growth_limits',identity),
-        window.supabaseClient.rpc('wear_plus_growth_review',identity)
-      ]);
-      if(serial!==token||!body.isConnected)return;
-      const reviewPanel=document.createElement('section');
-      body.replaceChildren(reviewPanel);
-      if(review.error){reviewPanel.textContent='Проверка текущего теста недоступна: '+review.error.message}
-      else if(review.data?.open){
-        const entry=review.data;
-        const rate=value=>value!=null&&Number.isFinite(Number(value))?(Number(value)/100).toLocaleString('ru-RU')+' ₽':'нет свежей сверки';
-        const places={search:'поиск',recommendations:'рекомендации',combined:'единая зона'};
-        const headline=document.createElement('h3');headline.textContent='Открытый тест ставки';reviewPanel.append(headline);
-        const info=document.createElement('p');
-        info.textContent='До теста '+rate(entry.base_kopecks)+' · на тесте '+rate(entry.test_kopecks)+' · в WB '+rate(entry.actual_kopecks)+'. '+
-          (places[entry.placement]?'Зона: '+places[entry.placement]+'. ':'')+'Ответственный за выход: '+(entry.exit_owner||'не указан')+'.';
-        reviewPanel.append(info);
-        const stage=document.createElement('p');stage.textContent=entry.stage?.reason||'Ожидается первая контрольная сверка.';
-        reviewPanel.append(stage);
-        const actions=document.createElement('div');actions.className='tools';reviewPanel.append(actions);
-        const errorText=document.createElement('p');errorText.setAttribute('role','alert');reviewPanel.append(errorText);
-        const options=[
-          ['ack_exit','Принять задачу выхода',entry.needs_exit&&!entry.acknowledged],
-          ['close_at_base','Завершить на подтверждённой базовой ставке',entry.can_close_baseline],
-          ['close_growth','Принять результат и завершить тест',entry.can_close_growth]
-        ];
-        if(entry.acknowledged){const ack=document.createElement('p');ack.textContent='Задача выхода принята.';reviewPanel.append(ack)}
-        for(const [resolution,title,available] of options){
-          if(!available)continue;
-          const btn=document.createElement('button');btn.type='button';btn.className='btn';btn.textContent=title;
-          btn.onclick=async()=>{
-            if(btn.disabled)return;
-            for(const el of actions.querySelectorAll('button'))el.disabled=true;
-            picker.disabled=true;
-            try{
-              const result=await window.supabaseClient.rpc('wear_plus_growth_review',{...identity,p_intent:entry.intent,p_resolution:resolution});
-              if(result.error)throw result.error;
-              if(body.isConnected)await load();
-            }catch(err){errorText.textContent=err.message}
-            finally{picker.disabled=false;for(const el of actions.querySelectorAll('button'))el.disabled=false}
-          };
-          actions.append(btn);
-        }
-      }
-      if(limits.error){const failure=document.createElement('p');failure.textContent='Лимиты недоступны: '+limits.error.message;body.append(failure);return}
-      const v=limits.data;
-      if(Number(r.status)!==9&&!v.enabled){
-        if(!review.data?.open&&!review.error){const note=document.createElement('p');note.textContent='Для этой кампании на паузе нет открытого теста.';body.append(note)}
-        return;
-      }
-      const form=document.createElement('form');form.className='policy-form mg-form';
-      form.innerHTML='<label class="mg-check"><span><b>Разрешить один тест ставки</b><small>Действует для выбранной кампании в пределах указанных ниже лимитов.</small></span><input type="checkbox" name="enabled"></label>'+
-        '<fieldset class="mg-limits"><legend>Условия теста</legend><label>Контрольный артикул WB<input name="control" inputmode="numeric" pattern="[1-9][0-9]{0,17}"></label>'+
-        '<label>Потолок ставки, ₽ за клик<input type="number" step=".01" min=".01" name="bid"></label>'+
-        '<label>Допустимая стоимость заказа, ₽<input type="number" step=".01" min=".01" name="order"></label>'+
-        '<label>Лимит потерь на тест, ₽<input type="number" step=".01" min=".01" name="loss"></label>'+
-        '<label>Резерв бюджета сверх прогнозного расхода, ₽<input type="number" step=".01" min=".01" name="reserve"></label>'+
-        '<label>Ходовые размеры WB и прогноз спроса, шт. в сутки<textarea name="sizes" rows="3" placeholder="ID размера: шт. в сутки, по одной строке"></textarea></label>'+
-        '<label>Действует до конца дня по Москве<input type="date" name="expires"></label>'+
-        '<label>Ответственный за остановку теста и возврат к базе<input name="owner" minlength="2" maxlength="120"></label></fieldset>'+
-        '<p role="alert"></p><div class="dialogfoot"><button type="button" class="btn">Закрыть</button><button type="submit" class="btn primary">Сохранить</button></div>';
-      body.append(form);
-      const e=form.elements,roles={control:'control_sku',bid:'economic_bid_cap',order:'order_cost_rub',loss:'loss_rub',reserve:'reserve_rub',owner:'exit_owner'};
-      for(const [key,column] of Object.entries(roles))e[key].value=v[column]??'';
-      e.enabled.checked=!!v.enabled;
-      e.sizes.value=Object.entries(v.size_daily_units||{}).map(([id,q])=>id+': '+q).join('\n');
-      e.expires.value=v.expires_at?new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Moscow'}).format(new Date(v.expires_at)):'';
-      const setState=()=>{form.querySelector('fieldset').disabled=!e.enabled.checked;for(const input of form.querySelectorAll('fieldset input,fieldset textarea'))input.required=e.enabled.checked};
-      e.enabled.onchange=setState;setState();
-      form.querySelector('[type=button]').onclick=()=>$('modal').close();
-      form.onsubmit=async event=>{
-        event.preventDefault();const btn=form.querySelector('[type=submit]');if(btn.disabled)return;btn.disabled=true;picker.disabled=true;
-        try{
-          const values={enabled:e.enabled.checked};
-          if(values.enabled){
-            for(const [key,column] of Object.entries(roles))values[column]=e[key].type==='number'?e[key].valueAsNumber:e[key].value.trim();
-            const sizes={};
-            for(const line of e.sizes.value.trim().split(/\r?\n/)){
-              const pair=line.match(/^\s*([1-9]\d{0,17})\s*:\s*(\d+(?:[.,]\d+)?)\s*$/);
-              if(!pair||+pair[2].replace(',','.')<=0||Object.hasOwn(sizes,pair[1]))throw Error('Укажите каждый ID размера один раз и положительный спрос через двоеточие.');
-              sizes[pair[1]]=Number(pair[2].replace(',','.'));
-            }
-            values.size_daily_units=sizes;values.expires_at=e.expires.value+'T23:59:59+03:00';
-          }
-          const {error}=await window.supabaseClient.rpc('wear_plus_growth_limits',{...identity,p_values:values,p_revision:v.revision});
-          if(error)throw error;if(body.isConnected)$('modal').close();say('Лимиты теста сохранены');
-        }catch(err){form.querySelector('[role=alert]').textContent=err.message}finally{btn.disabled=false;picker.disabled=false}
-      };
-    }catch(err){if(token===serial&&body.isConnected)body.textContent=err.message}
-  }
-  picker.onchange=load;void load();
-}
-
-
 async function openFunctionSettings(model){
   dialog('Автоматизация · '+esc(groupNames[model]),'<p id="functionLoading" role="status">Загружаем настройки формата…</p>');
   const loading=$('functionLoading');
@@ -889,27 +763,19 @@ async function openFunctionSettings(model){
       '<details class="mg-disclosure"><summary>Доступные действия в WB</summary>'+functionRuntimeSummary(p)+
       '<p class="mg-hint">Полная сверка: '+(health?.last_complete?.finished_at?esc(stamp(health.last_complete.finished_at)):'нет данных')+'.</p>'+
       (p.issue?'<p>'+esc(p.issue)+'</p>':'')+'</details>'+
-      (model==='CPC'?'<div class="mg-related"><button type="button" id="growthJump" class="subtle">Тесты ставок и лимиты по артикулу</button><small hidden>Сохраните изменения или верните прежние значения, чтобы открыть тесты.</small></div>':'')+
       '<p role="alert" class="mg-error"></p><div class="dialogfoot"><button type="button" class="btn">Отмена</button><button type="submit" class="btn primary">Сохранить</button></div>';
     const e=fields.elements;
     e.queue.checked=p.queue_enabled;e.monitor.checked=p.monitor_enabled;e.ceiling.value=p.drr_ceiling??'';
     loading.replaceWith(fields);
-    const growth=fields.querySelector('#growthJump');
     const cancel=fields.querySelector('.dialogfoot [type=button]'),submit=fields.querySelector('[type=submit]');
     let saving=false;
-    const changed=()=>e.queue.checked!==p.queue_enabled||e.monitor.checked!==p.monitor_enabled||
-      (e.ceiling.value===''?null:e.ceiling.valueAsNumber)!==(p.drr_ceiling==null?null:Number(p.drr_ceiling));
-    function update(){
-      if(growth){growth.disabled=saving||changed();growth.nextElementSibling.hidden=!changed()}
-    }
-    if(growth)growth.onclick=openGrowthSettings;
-    fields.oninput=update;fields.onchange=update;cancel.onclick=()=>$('modal').close();
+    cancel.onclick=()=>$('modal').close();
     fields.onsubmit=async event=>{
       event.preventDefault();
       if(saving)return;
       const modal=$('modal'),close=$('x'),lock=ev=>ev.preventDefault(),alert=fields.querySelector('[role=alert]');
       saving=true;submit.disabled=cancel.disabled=close.disabled=true;e.queue.disabled=e.monitor.disabled=e.ceiling.disabled=true;
-      modal.addEventListener('cancel',lock);alert.textContent='';submit.textContent='Сохраняем…';update();
+      modal.addEventListener('cancel',lock);alert.textContent='';submit.textContent='Сохраняем…';
       try{
         const {error}=await window.supabaseClient.rpc('wear_plus_function_settings',{p_model:model,p_queue:e.queue.checked,p_monitor:e.monitor.checked,p_ceiling:e.ceiling.value===''?null:e.ceiling.valueAsNumber,p_revision:p.revision});
         if(error)throw error;
@@ -917,7 +783,7 @@ async function openFunctionSettings(model){
         say('Настройки автоматизации сохранены');
         if(page==='rules')void readManagementFunctions();
       }catch(err){alert.textContent=err.message}
-      finally{saving=false;modal.removeEventListener('cancel',lock);submit.disabled=cancel.disabled=close.disabled=false;e.queue.disabled=e.monitor.disabled=e.ceiling.disabled=false;submit.textContent='Сохранить';update()}
+      finally{saving=false;modal.removeEventListener('cancel',lock);submit.disabled=cancel.disabled=close.disabled=false;e.queue.disabled=e.monitor.disabled=e.ceiling.disabled=false;submit.textContent='Сохранить'}
     };
   }catch(err){if(loading.isConnected)loading.textContent='Не удалось загрузить настройки. '+err.message}
 }
@@ -1034,12 +900,7 @@ function summarizePair(r,article){
   const within=target!=null&&Number.isFinite(month?.revenue)&&Number.isFinite(month?.orders)&&month.orders>0&&ratio!=null&&(r.unified?ratio<10&&ratio<=target:ratio<=target);
   const validDays=Array.isArray(r.days)&&week!=null;
   const days=validDays&&r.days.every(d=>Number.isFinite(d[4])&&d[4]>=0)?r.days.filter(d=>Number.isFinite(d[4])&&d[4]>0).length:null;
-  const recent=validDays?r.days.filter(d=>d[0]>=minus(data.registry.asOfDay,6)):[];
-  const orderDays=recent.filter(d=>d[2]>0).length;
-  const peak=recent.reduce((best,d)=>!best||d[3]>best[3]?d:best,null);
-  const stable=peak&&week.revenue>peak[3]&&(week.spend-peak[1])*100/(week.revenue-peak[3])<=target;
-  const scale=stable&&model==='CPC'&&week?.orders>=3&&orderDays>=2&&moneyRatio(week)!=null&&moneyRatio(week)<=0.7*target;
-  return {r,article,target,week,month,ratio,within,days,scale,orderDays};
+  return {r,article,target,week,month,ratio,within,days};
 }
 function boardRows(){
   const groups=new Map(), excluded=new Set(data.excludedCampaigns.map(x=>String(x.id)));
@@ -1145,19 +1006,13 @@ function boardDecision(g){
   const obs=g.observations.get(String(p.r.id)), snapshot=obs?.v;
   if(obs&&/выбор.{0,18}(карла|владельца)|по решению (карла|владельца)|под наблюдением владельца/i.test(obs.reason||''))return verdict('off','Ручное решение',obs.reason);
   if(snapshot?.budget!=null&&Number(snapshot.budget)===0)return verdict('attention','Бюджет в срезе исчерпан','Мониторингу сверить свежий бюджет, источник и нативное автопополнение в WB.');
-  if(p.within)return verdict('protect','Сохранить эффективную кампанию',p.scale?'Есть сигнал роста за 7 дней. Для теста защищённой ставки требуется адресное разрешение.':'Есть заказы за 28 дней и соблюдена цель. Сверить нативное автопополнение.');
+  if(p.within)return verdict('protect','Сохранить эффективную кампанию','Есть заказы за 28 дней и соблюдена цель. Сверить нативное автопополнение.');
   if(!p.week||p.target==null)return verdict('learn','Недостаточно данных','Дождаться сверенных дневных итогов WB и индивидуальной цели.');
   if((p.ratio==null||!p.within)&&snapshot?.today_orders>0&&snapshot?.today_drr!=null&&+snapshot.today_drr<=p.target&&snapshot.today===new Date().toLocaleDateString('sv-SE',{timeZone:'Europe/Moscow'}))return verdict('learn','Дождаться закрытия дня','В незавершённом дне уже есть заказы в пределах цели. Дождаться атрибуции.');
   if(p.r.started&&new Date(p.r.started).toLocaleDateString('sv-SE',{timeZone:'Europe/Moscow'})>minus(data.registry.asOfDay,2))return verdict('learn','Обучение на старте','Дождаться двух полных дней работы на одной ставке. Бюджет и остаток проверяются с запуска.');
-  const weeklyRatio=moneyRatio(p.week);
   if(p.r.unified)return verdict('learn','Наблюдать единую','Сверить экономику и выбор формата. Ставку единой сохраняет владелец.');
-  if(p.scale&&(skuPolicy.goal??typePolicy('CPC')?.goal)==='orders')return verdict('signal','Проверить тест +10%','Проверить устойчивость результата, срок работы, одну зону, защиту, запас размеров и разрешённый риск.');
-  const closed=data.registry.asOfDay, prev=minus(closed,1);
-  const traffic=(data.daily||[]).filter(d=>String(d[1])===String(p.r.id)&&(d[0]===prev||d[0]===closed));
-  if((weeklyRatio==null||weeklyRatio<=0.7*p.target)&&!(p.week.orders>=3&&p.orderDays>=2&&weeklyRatio!=null)&&p.r.payment.toUpperCase()==='CPC'&&(skuPolicy.goal??typePolicy('CPC')?.goal)==='orders'&&traffic.length===2&&new Set(traffic.map(d=>d[0])).size===2&&traffic.every(d=>[d[5],d[6]].every(n=>Number.isFinite(n)&&n>=0))&&traffic[0][5]+traffic[1][5]<5&&traffic[0][6]+traffic[1][6]<100)
-    return verdict('signal','Проверить дефицит трафика','До теста +15% подтвердить два полных дня на одной ставке, спрос, отсутствие ограничений бюджета, запас и разрешение.');
   if(p.ratio!=null&&p.target!=null&&(p.ratio>p.target||(p.r.unified&&p.ratio>=10)))return verdict('attention','ДРР выше цели','Сверить ручной выбор, последний рабочий период и зрелость атрибуции до коррекции.');
-  if(p.week.orders===0&&p.week.spend>0)return verdict('learn','Расход без заказов','Сверить зрелость атрибуции и лимит потерь. При исчерпании разрешённого резерва завершить тест.');
+  if(p.week.orders===0&&p.week.spend>0)return verdict('learn','Расход без заказов','Сверить расход и заказы по последним полным дням. Для теста CPC мониторинг также проверяет время на текущей ставке и расход с начала теста.');
   return verdict('learn','Наблюдать результат','Сопоставить трафик, конверсию и расход за полные дни при неизменной ставке.');
 }
 function hasLowBudget(g){return g.active.some(p=>budgetRowClass(budgetCheckFor(p.r.id))!=='')}
@@ -1586,7 +1441,7 @@ function renderBoard(){
     '<details class="box home-details" id="homeBreakdown" '+(breakdownOpen?'open':'')+'><summary>Эффективность по кампаниям</summary><section id="assessmentSummary"></section></details>'+
     '<section class="box">'+section('Связки по артикулам','Оценка за 28 закрытых дней · по '+date(reg.asOfDay))+
     '<div class="board-controls"><input id="boardSearch" class="search" type="search" placeholder="Название, артикул или ID кампании" aria-label="Поиск связки" value="'+esc(boardQuery)+'"><select id="boardFilter" aria-label="Бюджет">'+boardOptions({all:'Любой бюджет',budget:'Ниже 1 000 ₽'},boardFilter)+'</select><select id="boardSort" aria-label="Сортировка">'+boardOptions({priority:'По приоритету',orders:'По заказам активной кампании',ratio:'По ДРР активной кампании'},boardSort)+'</select></div><div id="boardGroups" class="assess-cards"></div><div id="boardTotals" class="assess-foot"></div><div id="boardList" class="assess-list" tabindex="-1"></div></section>'+
-    '<div class="board-health"><div><b>Эксперименты со ставкой · предварительная оценка</b><span>Результат теста требует подтверждённых ставок до и после, лимита расхода и сравнения с контрольным товаром.</span></div><a href="#rules">Рабочие стратегии →</a></div>';
+    '<div class="board-health"><div><b>Эксперименты со ставкой · предварительная оценка</b><span>В карточке артикула можно сравнить заказы, расход и ДРР до и после изменения ставки.</span></div><a href="#rules">Рабочие стратегии →</a></div>';
   packOverview($('homeOverview'));
   const moreOwner=$('moreOwnerRequests');
   if(moreOwner)moreOwner.ontoggle=e=>{if(e.target.isConnected)ownerMoreOpen=e.target.open};
@@ -1699,7 +1554,7 @@ function rateReview(g,p,field){
   return '<details class="home-details"><summary>Ставка и результат изменения</summary>'+
     field('Источник и время',change.action+' · '+stamp(change.time))+field('До',price(change.before))+field('После',price(change.after))+comparison+
     field('Итог',outcome?outcome.reason:after.length?'Предварительное сравнение. Решение о сохранении или откате в журнале отсутствует.':'Ожидаются сопоставимые закрытые дни и атрибуция.')+
-    '<p class="note">Окно — первые семь полных дней после изменения и те же дни предыдущей недели. Для вывода о приросте нужны контрольный товар, сопоставимые цены и наличие.</p></details>';
+    '<p class="note">Сравнение охватывает первые семь полных дней после изменения и те же дни предыдущей недели. При оценке учитывайте изменения цены, наличия и акций у этого артикула.</p></details>';
 }
 function pairDialog(g){
   const field=(k,v)=>'<div class="kv"><span>'+esc(k)+'</span><b>'+esc(v)+'</b></div>';
@@ -1711,7 +1566,7 @@ function pairDialog(g){
     return '<article class="board-pair"><h3>'+esc(modelName(r))+' · '+esc(r.id)+(r.ownerWatch?' · Наблюдение владельца':'')+'</h3><p>'+pill(registryStatus[r.status]||r.status,Number(r.status)===9?'ok':'')+' <small>WB '+stamp(r.checked)+'</small></p>'+
       field('Цель ДРР',p.target==null?'—':(r.unified&&p.target===10?'строго ниже ':'до ')+pct(p.target))+field('Цель управления',goalLabels[p.article?.goal??policy?.goal]||'—')+
       field('7 дней · заказы / расход / ДРР',line(p.week))+field('28 дней · заказы / расход / ДРР',line(p.month))+field('Дни с показами / заказы за такой день',num(p.days)+' / '+(p.days>0&&p.month?.orders!=null?num(p.month.orders/p.days,2):'—'))+
-      field('Ставка · '+(model==='CPC'?'за клик':'за 1 000 показов'),bid||'Нет сверки')+field('Лимит ставки',p.article?.max_bid!=null?rub(p.article.max_bid):policy?(policy.max_bid!=null?rub(policy.max_bid):'Дополнительный лимит не задан'):'—')+
+      field('Ставка · '+(model==='CPC'?'за клик':'за 1 000 показов'),bid||'Нет сверки')+(model==='CPC'?(policy?.max_bid!=null?field('Лимит ставки формата CPC',rub(policy.max_bid)):''):field('Лимит ставки',p.article?.max_bid!=null?rub(p.article.max_bid):policy?(policy.max_bid!=null?rub(policy.max_bid):'Дополнительный лимит не задан'):'—'))+
       field('Бюджет по последней сверке',rub(v?.budget))+rateReview(g,p,field)+
       (v?.today?field('За '+date(v.today)+' · предварительно',num(v.today_orders)+' заказов · '+rub(v.today_spend)+' · ДРР '+pct(v.today_drr)):'')+
       (o?.reason?'<details><summary>Наблюдение мониторинга · '+stamp(o.time)+'</summary><p class="note">'+esc(o.reason)+'</p></details>':'')+(o?'<small>Наблюдение '+stamp(o.time)+' · Тбилиси</small>':'')+(Number(r.status)===9&&v?.budget!=null&&v.budget<1000?'<p class="note">Остаток ниже 1 000 ₽. Причину и суточный счётчик нативного пополнения нужно подтвердить в WB.</p>':'')+
@@ -1719,24 +1574,24 @@ function pairDialog(g){
   }).join('');
   const a=g.articles.CPC||g.articles.CPM,last=data.journal.find(e=>String(e.sku)===g.sku&&e.result==='confirmed'&&(!e.campaign||g.pairs.some(p=>String(p.r.id)===String(e.campaign))));
   dialog(esc(g.name),'<div class="board-decision">'+boardPill(g.decision.key,g.decision.label)+'<p>'+esc(g.decision.next)+'</p></div>'+
-    field('Артикул WB',g.sku)+field('Остаток по панели',num(a?.qty)+' шт. · '+stamp(data.stockAt))+(g.tasks.some(t=>Object.hasOwn(t,'stock_wb'))?field('ФБО + ФБС по сверке очереди',num(g.tasks.find(t=>Object.hasOwn(t,'stock_wb')).stock_wb)+' шт. · '+stamp(g.queueAt)):'')+field('Допустимый расход на тест','Нужны подтверждённый резерв и лимит потерь')+field('Ответственный',g.active.length||g.excludedActive?'Мониторинг':'Очередь запуска')+
+    field('Артикул WB',g.sku)+field('Остаток по панели',num(a?.qty)+' шт. · '+stamp(data.stockAt))+(g.tasks.some(t=>Object.hasOwn(t,'stock_wb'))?field('ФБО + ФБС по сверке очереди',num(g.tasks.find(t=>Object.hasOwn(t,'stock_wb')).stock_wb)+' шт. · '+stamp(g.queueAt)):'')+(pairs.some(p=>p.r.payment.toUpperCase()==='CPC')?field('Лимит теста CPC','1 000 ₽ рекламного расхода на артикул за все шаги'):'')+field('Ответственный',g.active.length||g.excludedActive?'Мониторинг':'Очередь запуска')+
     (last?field('Последнее подтверждённое действие',last.action+' · '+stamp(last.time)):'')+
     (g.tasks.length&&!(g.choice&&Date.parse(g.choice.time)>Date.parse(g.queueAt))?field('Очередь на '+stamp(g.queueAt),g.tasks.map(t=>t.task).join(' · ')):'')+
-    '<h3>Сравнение кампаний</h3><p>'+esc(comparisonSummary(g))+'</p>'+ (cards||'<p class="empty">Кампаний в доступном реестре нет.</p>')+'<p class="note">Для подтверждения прироста нужны контрольный товар, зрелая атрибуция и сопоставимые дни работы. Размерный ряд, прибыль, резерв теста и факт автопополнения требуют отдельной сверки.</p>');
+    '<h3>Сравнение кампаний</h3><p>'+esc(comparisonSummary(g))+'</p>'+ (cards||'<p class="empty">Кампаний в доступном реестре нет.</p>')+'<p class="note">Сравнивайте заказы и ДРР за сопоставимые дни работы. Учитывайте позднюю атрибуцию заказов, изменение цены, наличия и акций.</p>');
 }
 
 function regulation(){
   const parts=[
     ['Допуск и защита',['Перед каждым изменением автопилот проверяет общий режим, исключения, допуск каждой связки, ФБО + ФБС, защиту и незавершённые операции. Ручное решение имеет приоритет. При неизвестном остатке запуск, пополнение и повышение откладываются. При подтверждённом нуле управляемое размещение передают на безопасную остановку.','Защита действует при заказах и суммарном ДРР за 28 закрытых дней в пределах индивидуальной цели до 10%. Для единой верхняя граница строго ниже 10%. После длительной паузы проверяют последний рабочий период. Исключённый активный ID занимает SKU при проверке дублей.']],
     ['Очередь и выбор формата',['Сначала готовая кампания с бюджетом, затем подходящий черновик или пауза, затем создание. Внутри группы учитывают спрос и доступный запас. На SKU работает один формат. При конфликте мониторинг сверяет защиту, число заказов, дни с показами, заказы в день и суммарный ДРР. При встречных преимуществах сохраняют действующего эффективного лидера.','Перед стартом сверяют причину паузы, минимальную ставку WB, лимит и деньги. Передача мониторингу происходит после независимого статуса 9 с подтверждёнными SKU, ставкой и бюджетом. Общую кампанию меняют только после проверки всех товаров.']],
-    ['Индивидуальные тесты CPC по регламенту 1.2',['Для нового сценария с лимитом в 1 000 ₽ действуют условия в разделе «Как проходит тест ставки CPC». Индивидуальные тесты по регламенту 1.2 имеют отдельные условия.','Отсчёт начинается после подтверждения ставки и статуса 9. Два полных сопоставимых дня по Москве, без дня запуска. При цели «Рост заказов», менее 100 показов и менее 5 кликов суммарно за два дня, подтверждённом спросе и достаточном бюджете рассматривают один тест +15%. Через два полных дня проверяют рост и показов, и кликов. Если хотя бы один из двух показателей не вырос, проверяют разрешение на возврат к базовой ставке.','Для теста +10% нужны ≥3 заказа в ≥2 даты за 7 закрытых дней и ДРР ≤70% индивидуальной цели. Проверяют устойчивость без крупнейшего заказа или самого доходного дня. При ДРР выше 70% цели и до самой цели включительно ставку удерживают. При цели «эффективность» рост ради охвата закрыт.','Зрелое устойчивое превышение цели у незащищённой CPC допускает оценку снижения на 10% и сверку через 3–7 дней. На минимуме оценивают паузу. Клики без заказов требуют контроля потерь, зрелости данных и проверки карточки.']],
-    ['Экономика и наличие',['Допустимая реклама на заказ ограничена меньшей из двух сумм — средний рекламный чек × целевой ДРР и ожидаемый вклад после переменных расходов за вычетом сохраняемой прибыли. Для CPC учитывают консервативную конверсию клика в заказ, лимит ставки, минимум и шаг WB.','Сверяют ходовые размеры и запас на весь тест плюс минимум три дня наблюдения. Один тест на SKU в одной измеримой зоне. До начала фиксируют базу, цену, спрос, контрольный товар, разрешение и выход. Для эффективной CPC предусмотрено отдельное разрешение на рост при ДРР строго ниже 5% и ниже её цели в рамках теста с лимитом 1 000 ₽. Остальные ограничения защиты сохраняются.']],
+    ['Тест ставки CPC',['В настройках CPC выберите режим теста. В режиме «Только расчёт» автопилот рассчитывает шаг. В рабочем режиме изменение ставки также требует включённого переключателя CPC и допуска к управлению. Правила повышения, снижения и передачи решения владельцу приведены в разделе «Как проходит тест ставки CPC».']],
+    ['Экономика и наличие',['Перед изменением ставки мониторинг сверяет ставку WB, бюджет, расход, заказы и целевой ДРР. Для повышения требуется подтверждённый положительный остаток артикула по ФБО и ФБС в сумме. Для расчёта шага учитываются минимальная ставка и шаг WB.']],
     ['CPM и единая',['Для ручной CPM проверяют воронку показ → клик → заказ по каждой измеримой зоне. Ориентир за 1 000 показов равен 1 000 × CTR × конверсия клика × допустимый расход на заказ. У единой общая ставка. При зрелом устойчивом превышении цели у незащищённой ручной CPM проверяют снижение на 10% в измеримой зоне. Повышение ручной CPM и изменение ставки единой автоматически не выполняются.']],
     ['Бюджет и риск остановки',['Первичное финансирование ведёт очередь по действующему разовому разрешению. Перед переводом сверяют источник, потребность, срок, предыдущую операцию и движение WB. Принятый или неопределённый платёж резервирует лимит до сверки.','У действующих эффективных кампаний мониторинг проверяет встроенное автопополнение WB при остатке строго ниже 1 000 ₽, по 1 000 ₽ максимум дважды в сутки. Для причины остановки проверяют настройку, источник и число срабатываний. Если этих данных нет, причина остаётся неизвестной.','Прогноз времени до исчерпания рассчитывают по расходу за сопоставимые активные часы. Сигнал риска — менее двух циклов до исчерпания. Низкий остаток сам по себе даёт основание перепроверить бюджет.']],
     ['Исполнение и восстановление',['Команда идёт через общий шлюз с одним ключом бизнес-операции и блокировкой затронутых SKU. Принятый запрос ожидает независимой сверки статуса, ставки или движения денег. При отсрочке учитывают retry_at. План, приём WB и подтверждение хранят раздельно.','После двух пропущенных циклов новые тесты откладывают. При восстановлении вначале сверяют платежи с неизвестным исходом, просроченные тесты и ручные изменения. Глобальная пауза запрещает новые команды. Ранее отправленные операции, активные показы и нативное финансирование могут продолжаться.']],
-    ['Эксперимент и критерий победы',['Рабочие стратегии применяются ко всем допущенным связкам WEAR PLUS. Для каждой связки учитываются цель, модель оплаты, фактическая ставка, экономика и доступный остаток. Первичное финансирование требует отдельного действующего решения. Перед шагом из резерва вычитают фактический расход и ожидаемые траты до проверки и остановки.','Сопоставляют темп рекламных и всех заказов с контрольным SKU, цену, остаток и акции. Предельный ДРР — прирост расхода / положительный прирост суммы заказов × 100%. Ставку сохраняют при росте заказов, соблюдении общего и предельного ДРР и сохранении экономики.','Контроль после 3, 7 и 14 полных дней учитывает позднюю атрибуцию. При неопределённости тест завершают на согласованной базе. Более поздняя ручная ставка или отзыв разрешения требуют решения владельца перед откатом.']]
+    ['Оценка результата',['Сравнивают рекламные заказы, расход и ДРР того же артикула до и после изменения ставки. Для сравнения выбирают одинаковые дни недели и учитывают изменения цены, наличия, акций и позднюю атрибуцию.','Расход накапливается с начала теста CPC и охватывает все шаги. После подтверждения расхода от 1 000 ₽ новые шаги прекращаются. Дальнейшую работу кампании определяет владелец.']]
   ];
-  return '<details class="mg-disclosure" data-management-section="strategies"><summary>Как автопилот принимает решения</summary><div class="mg-detail-body board-rules"><p>Рабочий регламент 1.2</p>'+parts.map(([h,ps])=>'<details><summary>'+esc(h)+'</summary>'+ps.map(p=>'<p>'+esc(p)+'</p>').join('')+'</details>').join('')+'</div></details>';
+  return '<details class="mg-disclosure" data-management-section="strategies"><summary>Как автопилот принимает решения</summary><div class="mg-detail-body board-rules">'+parts.map(([h,ps])=>'<details><summary>'+esc(h)+'</summary>'+ps.map(p=>'<p>'+esc(p)+'</p>').join('')+'</details>').join('')+'</div></details>';
 }
 
 let managementModel='CPC';
@@ -1860,12 +1715,11 @@ function managementModelRows(){
   }else{
     const cap=policy?.max_bid;
     const label=policy?[goalLabels[policy.goal],policy.target!=null?'Базовый потолок ДРР '+num(policy.target,policy.target%1?2:0)+'%':null,
-      cap==null?'Без дополнительного лимита ставки':'Ставка до '+num(cap,cap%1?2:0)+' ₽ '+(model==='CPC'?'за клик':'за 1 000 показов')].filter(Boolean).map(esc).join(' · '):'Настройки типа недоступны. Обновите данные.';
+      cap==null?null:'Лимит ставки формата — '+num(cap,cap%1?2:0)+' ₽ '+(model==='CPC'?'за клик':'за 1 000 показов')].filter(Boolean).map(esc).join(' · '):'Настройки типа недоступны. Обновите данные.';
     rows+=managementRow('Цель и ставка',label,'<button type="button" class="btn" data-config="'+model+'" aria-label="Изменить цель и ставку '+model+'" '+((policy?.revision!=null)?'':'disabled')+'>Изменить</button>');
     rows+=managementRow('Артикулы под управлением',model==='CPC'?'По умолчанию участвуют артикулы в наличии. Допуск можно изменить для каждого.':'По умолчанию участвуют товары из действующих CPM. Другие артикулы можно включить вручную.',
       '<a class="mg-link" href="#stock-'+model.toLowerCase()+'">Выбрать артикулы</a>');
-    if(model==='CPC')rows+=managementRow('Тесты ставок','Лимит сценария — 1 000 ₽ на артикул за все шаги теста.',
-      '<button type="button" class="mg-link" id="managementGrowth">Лимиты и тесты</button>')+cpcLadderRules();
+    if(model==='CPC')rows+=cpcLadderRules();
   }
   return '<p class="mg-chosen-format">'+managementFormats[model]+'</p>'+rows;
 }
@@ -1893,13 +1747,12 @@ async function readManagementFunctions(){
 }
 function wireManagement(){
   const host=$('management');if(!host)return;
-  const bindGrowth=()=>{const b=$('managementGrowth');if(b)b.onclick=openGrowthSettings};
-  bindGrowth();bindBidSwitch();
+  bindBidSwitch();
   host.querySelector('.mg-formats').onchange=e=>{
     if(!Object.hasOwn(managementFormats,e.target.value))return;
     managementModel=e.target.value;
     $('managementModelRows').innerHTML=managementModelRows();
-    bindGrowth();bindBidSwitch();void readManagementFunctions();
+    bindBidSwitch();void readManagementFunctions();
   };
   for(const section of host.querySelectorAll('details[data-management-section]')){
     section.open=openManagementSections.has(section.dataset.managementSection);
@@ -2276,7 +2129,7 @@ function typeWorkspace() {
   const checkedCoverage=snapshot&&wbTime?' · покрытие '+model+' '+num(active)+' / '+num(enrolled.length):'';
   return title('Артикулы и автопилот','Выберите тип оплаты, задайте цель и укажите, какими артикулами может управлять автопилот.',modeBadge())+
     typeTabs(model)+'<section class="box type-policy">'+section(model+' · '+typeLabels[model],model==='CPC'?'По умолчанию автопилот ведёт товары с остатком.':'По умолчанию автопилот ведёт артикулы действующих CPM. Другие можно включить вручную.','<button class="btn" data-config="'+model+'">'+icon('rules')+'Настройки '+model+'</button>')+
-    '<dl class="policy-strip"><div><dt>Цель</dt><dd>'+esc(goalLabels[p.goal])+'</dd></div><div><dt>Целевой ДРР</dt><dd>до '+num(p.target,p.target%1?2:0)+'%</dd></div><div><dt>Максимальная ставка</dt><dd>'+(p.max_bid==null?'Без лимита':num(p.max_bid,2)+' ₽')+'</dd></div></dl>'+
+    '<dl class="policy-strip"><div><dt>Цель</dt><dd>'+esc(goalLabels[p.goal])+'</dd></div><div><dt>Целевой ДРР</dt><dd>до '+num(p.target,p.target%1?2:0)+'%</dd></div><div><dt>Лимит ставки формата</dt><dd>'+(p.max_bid==null?'Без лимита':num(p.max_bid,2)+' ₽')+'</dd></div></dl>'+
     '<p class="stock-note">Доступно к заказу по данным WB (ФБО + ФБС)'+(wbTime?' на '+stamp(wbTime):' · сверка ожидается')+'. Остатки панели на '+stamp(data.stockAt)+'. </p></section>'+
     '<section class="box">'+section('Артикулы '+model,availability+checkedCoverage)+
     '<div class="list">'+toolbar([['all','Все артикулы'],['available','В наличии'],['active','В активной '+model],['eligible','Доступны автопилоту'],['off','Автопилот выключен'],['blocked','Нет подтверждённого остатка']],'Артикул WB, название или ID кампании')+'</div><div id="results"></div></section>';
@@ -2305,8 +2158,8 @@ function policyDialog(model) {
   if(!p||p.revision==null){say('Не удалось загрузить настройки этого формата. Обновите данные.');return}
   dialog('Цель и ставка · '+esc(model),'<form class="policy-form mg-form" id="policyForm"><label>Цель автопилота<select id="policyGoal">'+Object.entries(goalLabels).map(([v,t])=>'<option value="'+v+'" '+(p.goal===v?'selected':'')+'>'+t+'</option>').join('')+'</select></label>'+
     '<label>Целевой ДРР, %<input id="policyTarget" type="number" min="0.01" max="10" step="0.01" value="'+esc(p.target)+'" required></label>'+
-    '<label>Максимальная ставка, ₽ '+unit+'<input id="policyBid" type="number" min="0.01" max="99999999" step="0.01" aria-describedby="policyBidHint" placeholder="Без дополнительного ограничения" value="'+esc(p.max_bid??'')+'"></label>'+
-    '<p class="mg-hint" id="policyBidHint">Для новой кампании автопилот проверит минимальную ставку WB. Если она выше заданного предела, запуск будет отложен.</p>'+
+    '<label>Лимит ставки всего формата, ₽ '+unit+'<input id="policyBid" type="number" min="0.01" max="99999999" step="0.01" aria-describedby="policyBidHint" placeholder="Без дополнительного ограничения" value="'+esc(p.max_bid??'')+'"></label>'+
+    '<p class="mg-hint" id="policyBidHint">Поле можно оставить пустым. Если задать лимит для формата, автопилот отложит запуск новой кампании, когда минимальная ставка WB выше этого лимита.</p>'+
     '<div class="mg-related"><button type="button" class="subtle" id="chooseSku">Выбрать артикулы '+esc(model)+'</button><small hidden>Сохраните изменения или верните прежние значения, чтобы перейти к артикулам.</small></div>'+
     '<p id="policyError" role="alert" class="mg-error"></p><div class="dialogfoot"><button class="btn" type="button" id="dismiss">Отмена</button><button class="btn primary" type="submit" id="savePolicy">Сохранить</button></div></form>');
   const form=$('policyForm'),jump=$('chooseSku');
