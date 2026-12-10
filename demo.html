@@ -16,7 +16,7 @@
 <link rel="stylesheet" href="/assets/styles.css?v=20261012-no-orders1">
 <link rel="stylesheet" href="/assets/wb-api.css?v=20261113-media2">
 <link rel="stylesheet" href="/assets/responsive.css?v=20261010-settings2">
-<link rel="stylesheet" href="/assets/corbel.css?v=20261019-demo-settings1">
+<link rel="stylesheet" href="/assets/corbel.css?v=20261210-expense-collapse1">
 <link rel="stylesheet" href="/assets/reference.css?v=20261118-access1">
 <link rel="stylesheet" href="/assets/sku-products.css?v=20261019-headers1">
 <link rel="stylesheet" href="/assets/shop-name.css?v=20261022-rename1">
@@ -89,10 +89,11 @@
       </div>
     </section>
 <section class="section app-view" id="secManualExpenses" data-view="overview">
-      <div class="section-head">
-        <h2>Ручные расходы</h2>
+      <details class="manual-expenses-disclosure" id="manualExpensesDisclosure">
+      <summary class="section-head">
+        <h2>Ручные расходы <svg class="icon icon-sm" aria-hidden="true"><use href="#icon-chevron"/></svg></h2>
         <span class="hint" id="manualExpensesHint">укажите расходы за выбранный месяц — они уменьшают чистую прибыль</span>
-      </div>
+      </summary>
       <div class="card manual-expenses-card">
         <div class="manual-expenses-grid">
           <div>
@@ -108,6 +109,7 @@
           <button class="primary" id="saveManualExpensesBtn" disabled>Сохранить</button>
         </div>
       </div>
+      </details>
     </section>
 <section class="section app-view analytics-section" id="secAnalytics" data-view="overview">
       <div class="grid-2 analytics-grid">

@@ -17,7 +17,7 @@
 <link rel="stylesheet" href="/assets/wb-api.css?v=20261113-media2">
 <link rel="stylesheet" href="/assets/gf-promo.css?v=20261206-guard-ui1">
 <link rel="stylesheet" href="/assets/responsive.css?v=20261010-settings2">
-<link rel="stylesheet" href="/assets/corbel.css?v=20261019-demo-settings1">
+<link rel="stylesheet" href="/assets/corbel.css?v=20261210-expense-collapse1">
 <link rel="stylesheet" href="/assets/reference.css?v=20261118-access1">
 <link rel="stylesheet" href="/assets/sku-products.css?v=20261019-headers1">
 <link rel="stylesheet" href="/assets/shop-name.css?v=20261022-rename1">
@@ -504,10 +504,11 @@
     </section>
 
     <section class="section app-view" id="secManualExpenses" data-view="overview">
-      <div class="section-head">
-        <h2>Ручные расходы</h2>
+      <details class="manual-expenses-disclosure" id="manualExpensesDisclosure">
+      <summary class="section-head">
+        <h2>Ручные расходы <svg class="icon icon-sm" aria-hidden="true"><use href="#icon-chevron"/></svg></h2>
         <span class="hint" id="manualExpensesHint">укажите расходы за выбранный месяц — они уменьшают чистую прибыль</span>
-      </div>
+      </summary>
       <div class="card manual-expenses-card">
         <div class="dated-expense-form">
           <label>Дата расхода<input id="expenseDate" type="date" required disabled></label>
@@ -528,6 +529,7 @@
         </details>
         <div class="manual-expense-actions"><button type="button" class="primary" id="saveManualExpensesBtn" disabled>Сохранить расходы</button><span class="hint" id="manualExpensesSaveStatus" role="status" aria-live="polite"></span></div>
       </div>
+      </details>
     </section>
 
     <section class="section app-view analytics-section" id="secAnalytics" data-view="overview">
@@ -1220,6 +1222,7 @@
   }
 
   function beginOverviewLoad() {
+    document.getElementById('manualExpensesDisclosure').open = false;
     window.WBLoyalty?.reset();
     profitNotice.reset();clearProfitCostFilter();
     apiDisplayedPeriod = null;
@@ -1267,6 +1270,7 @@
   }
 
   function resetShopDisplay() {
+    document.getElementById('manualExpensesDisclosure').open = false;
     window.WBLoyalty?.reset();
     window.WBOzonAds?.reset();
     window.WBDaily?.setContext({userId:session?.user?.id,shopId:null,active:false});

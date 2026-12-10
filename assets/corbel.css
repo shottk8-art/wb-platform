@@ -148,6 +148,14 @@ body.corbel{background:var(--page);font-family:var(--font-sans);color:var(--ink)
 .corbel .dz-link{font-size:12px;color:var(--accent)}
 .corbel .report-market-switch{background:var(--surface);border-color:var(--line-strong);box-shadow:none;border-radius:12px}
 .corbel .settings-share-card,.corbel .settings-tax-card,.corbel .settings-demo-card,.corbel .manual-expenses-card{padding:20px}
+.manual-expenses-disclosure>summary{cursor:pointer;list-style:none;min-height:44px;border-radius:8px}
+.manual-expenses-disclosure>summary::-webkit-details-marker{display:none}
+.manual-expenses-disclosure>summary h2{display:flex;align-items:center;gap:8px}
+.manual-expenses-disclosure>summary .icon{color:var(--ink-mute);transform:rotate(-90deg);transition:transform .2s ease-out}
+.manual-expenses-disclosure[open]>summary .icon{transform:rotate(0)}
+.manual-expenses-disclosure>summary:hover h2{color:var(--accent)}
+.manual-expenses-disclosure>summary:focus-visible{outline:2px solid var(--accent);outline-offset:4px}
+@media(prefers-reduced-motion:reduce){.manual-expenses-disclosure>summary .icon{transition:none}}
 .corbel .settings-demo-card{display:flex;align-items:center;justify-content:space-between;gap:12px 20px;flex-wrap:wrap}
 .corbel .settings-demo-card .hint{margin:0;flex:1 1 240px}
 .corbel .settings-demo-card a{display:inline-flex;align-items:center;gap:6px;min-height:40px;font-weight:600;white-space:nowrap}
