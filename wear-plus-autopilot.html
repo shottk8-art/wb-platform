@@ -50,6 +50,15 @@
  .home-report .metrics{margin-top:14px}.home-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin:16px 0}.home-grid .box,.home-operating{margin:0;min-width:0}.home-details{margin:12px 0}.home-details summary{cursor:pointer;font-weight:650;padding:2px}.home-details[open] summary{margin-bottom:16px}.home-grid small,.home-operating small{display:block;color:var(--mute);line-height:1.5}.home-inbox article{border-left:3px solid #c47b33;padding:2px 0 4px 12px;margin:14px 0}.fund-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:9px}.fund-actions button:disabled{opacity:.55}.home-inbox [role=status]:not(:empty){margin:8px 0}.home-inbox article b{display:block;margin:5px 0}.home-link{background:transparent;border:0;padding:0;color:#304fc5;font:inherit;font-weight:650;cursor:pointer;text-align:left}.home-link:hover{text-decoration:underline}.home-leader,.home-operating,.home-coverage label{display:flex;justify-content:space-between;align-items:center;gap:12px}.home-leader{padding:9px 0;border-bottom:1px solid var(--line)}.home-leader:last-child{border:0}.home-leader{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);align-items:start}
 .home-leader>div{min-width:0;overflow-wrap:anywhere}.home-leader>div:last-child{text-align:right}
 .home-link{max-width:100%;overflow-wrap:anywhere}.home-leader b{white-space:nowrap}.home-operating{margin:16px 0;gap:32px}.home-operating>div{flex:1}.home-coverage{display:grid;grid-template-columns:1fr auto;align-items:center;gap:5px 16px}.home-coverage label{justify-content:flex-start;font-weight:650}.home-coverage progress,.home-coverage small{grid-column:1/-1}.home-coverage progress{width:100%;height:8px;accent-color:#375be1}.home-coverage strong{font-size:22px}.home-details .pilot-schedule{margin-top:10px}@media(max-width:760px){.home-grid{grid-template-columns:1fr}.home-operating{align-items:stretch;flex-direction:column;gap:18px}}
+
+.budget-watch{display:flex;align-items:center;justify-content:space-between;gap:1rem;margin:0 0 16px}
+.budget-watch.with-risk{border-left:4px solid #b3700e;background:#fffaf0}
+.budget-watch h2,.budget-watch p{margin:0 0 5px}.budget-watch small{color:#575b64}
+.budget-open{font:inherit;font-weight:600;background:#fff;border:1px solid #ad710e;color:#714400;border-radius:6px;padding:7px 12px;cursor:pointer}
+.budget-flag{display:inline-block;width:fit-content;white-space:nowrap;color:#714300;background:#fff0c6;border:1px solid #e4bf73;border-radius:5px;padding:2px 6px;font-size:.75rem;line-height:1.4;font-weight:650}
+.budget-flag.exhausted{color:#8d231d;background:#ffe6e2;border-color:#e6a399}
+tr.budget-low>td:first-child{box-shadow:inset 3px 0 #b3700e;background:#fffbf2}
+@media(max-width:640px){.budget-watch{align-items:flex-start;flex-direction:column}}
 </style></head><body>
 <aside><a class="brand" href="/app.html" aria-label="Панель продавца"><img src="/assets/icons/icon-dark.svg?v=20261019-icon1" width="38" height="38" alt=""><b>Панель продавца</b></a><div class="workspace"><i>WB</i><div>Wear Plus<small>Wildberries</small></div></div><nav id="nav"></nav><div class="sidebottom"><span class="pulse"></span><div>Автопилот WB<small>Ежечасная проверка</small></div></div></aside>
 <main><header><div><a class="platform-home" href="/app.html" aria-label="Панель продавца"><img src="/assets/icons/icon-light.svg?v=20261019-icon1" width="26" height="26" alt=""></a><span class="crumb">Wear Plus</span><span class="slash">/</span><b id="crumb">Обзор</b></div><button id="refresh" class="iconbtn" title="Обновить данные" aria-label="Обновить данные"></button></header><div id="offline" role="status"></div><div id="page" aria-live="polite"><h1>Рекламный автопилот</h1><p>Загружаем данные WEAR PLUS…</p></div></main>
@@ -281,6 +290,12 @@ function parallelArticles(campaigns,articles,query,selection){
   }).sort((a,b)=>b.active.length-a.active.length||b.paused.length-a.paused.length||a.sku.localeCompare(b.sku));
 }
 
+function registryBudgetCheck(r){
+  if(Number(r.status)!==9||!Array.isArray(data.excludedCampaigns))return null;
+  if(data.excludedCampaigns.some(x=>String(x.id??x.campaign_id??x)===String(r.id)))return null;
+  return budgetCheckFor(r.id);
+}
+
 function parallelCampaignCell(campaigns){
   if(!campaigns.length)return '—';
   return campaigns.map(c=>{
@@ -289,7 +304,7 @@ function parallelCampaignCell(campaigns){
     const metrics=metricColumns.map(({key,label,format})=>'<dt>'+label+'</dt><dd>'+format(stats[key])+'</dd>').join('');
     return '<div class="parallel-campaign"><button data-registry="'+esc(c.id)+'">'+esc(c.name||'Кампания '+c.id)+'</button>'+
       '<small>'+esc(groupNames[registryGroup(c)]||c.payment)+' · ID '+esc(c.id)+'</small>'+
-      '<dl class="parallel-metrics">'+metrics+'</dl><small>Оценка за 28 дней</small>'+observedVerdict(c)+'</div>';
+      budgetWarning(registryBudgetCheck(c))+'<dl class="parallel-metrics">'+metrics+'</dl><small>Оценка за 28 дней</small>'+observedVerdict(c)+'</div>';
   }).join('');
 }
 
@@ -319,9 +334,11 @@ function registryTable(){
     .filter(({r,s})=>filter==='all'||String(r.status)===filter||filter==='over'&&s.ratio!=null&&campaignTarget(r)!=null&&(s.ratio>campaignTarget(r)||(r.unified&&s.ratio>=10))||filter==='unpaid'&&s.spend>0&&s.orders===0)
     .sort(compareRegistryRows);
   $('resultCount').textContent='Кампаний: '+num(rows.length);
-  $('results').innerHTML=table(['Кампания','Тип / статус',...metricColumns,'Оценка за 28 дней'],rows.map(({r,s})=>
-    '<tr><td class="wrap"><button data-registry="'+esc(r.id)+'">'+esc(r.name||'Кампания '+r.id)+'</button><small>'+esc(r.id)+'</small></td><td>'+pill(groupNames[registryGroup(r)]||r.payment,'blue')+
-    '<small>'+esc(registryStatus[r.status]||'Статус WB '+r.status)+(r.ownerWatch?' · Наблюдение владельца':'')+'</small></td>'+metricColumns.map(({key,format})=>'<td>'+format(s[key])+'</td>').join('')+'<td>'+observedVerdict(r)+'</td></tr>'));
+  $('results').innerHTML=table(['Кампания','Тип / статус',...metricColumns,'Оценка за 28 дней'],rows.map(({r,s})=>{
+    const check=registryBudgetCheck(r);
+    return '<tr class="'+budgetRowClass(check)+'"><td class="wrap"><button data-registry="'+esc(r.id)+'">'+esc(r.name||'Кампания '+r.id)+'</button><small>'+esc(r.id)+'</small>'+budgetWarning(check)+'</td><td>'+pill(groupNames[registryGroup(r)]||r.payment,'blue')+
+      '<small>'+esc(registryStatus[r.status]||'Статус WB '+r.status)+(r.ownerWatch?' · Наблюдение владельца':'')+'</small></td>'+metricColumns.map(({key,format})=>'<td>'+format(s[key])+'</td>').join('')+'<td>'+observedVerdict(r)+'</td></tr>';
+  }));
 }
 async function loadRegistry() {
   const current=data;
@@ -356,10 +373,11 @@ document.addEventListener('click',async event=>{
   }finally{savingExclusion=false;button.disabled=false}
 });
 function registryDetails(id) {
-  const r=data.registry?.rows.find(row=>row.id===id);if(!r)return;
-  const s=registryStats(r),obs=registryGroup(r)==='unified';
+  const r=data.registry?.rows.find(row=>String(row.id)===String(id));if(!r)return;
+  const s=registryStats(r),check=registryBudgetCheck(r);
   const lines=[['Кампания WB',r.id],['Статус на '+stamp(r.checked),registryStatus[r.status]||r.status],['Артикулы WB',(r.skus||[]).join(', ')||'—'],['Тип в пульте',groupNames[registryGroup(r)]],['Настройки WB',r.payment.toUpperCase()+' · '+(r.unified?'единая ставка':r.payment==='cpc'?'ставка за клик':'ручная ставка')],['Расход',rub(s.spend)],['Заказы',num(s.orders)],['Сумма заказов',rub(s.revenue)],['ДРР',pct(s.ratio)]];
-  dialog(esc(r.name||r.id),'<p>'+periodLabel()+'</p>'+lines.map(([a,b])=>'<div class="kv"><span>'+esc(a)+'</span><b>'+esc(b)+'</b></div>').join('')+
+  if(check)lines.splice(2,0,['Остаток бюджета WB · '+stamp(check.time)+' (Тбилиси)',num(check.budget,Number.isInteger(check.budget)?0:2)+' ₽']);
+  dialog(esc(r.name||r.id),'<p>'+periodLabel()+'</p>'+budgetWarning(check)+lines.map(([a,b])=>'<div class="kv"><span>'+esc(a)+'</span><b>'+esc(b)+'</b></div>').join('')+
     '<p>'+observedVerdict(r)+' · 28 полных дней</p>'+(r.ownerWatch?'<p class="note">Наблюдение по решению владельца.</p>':'')+
     '<a class="btn" href="https://cmp.wildberries.ru/campaigns/edit/'+encodeURIComponent(id)+'" target="_blank" rel="noopener">Открыть в WB</a>'+exclusionControl(id));
 }
@@ -763,7 +781,60 @@ function boardDecision(g){
   if(p.week.orders===0&&p.week.spend>0)return verdict('learn','Расход без заказов','Сверить зрелость атрибуции и лимит потерь. При исчерпании разрешённого резерва завершить тест.');
   return verdict('learn','Наблюдать результат','Сопоставить трафик, конверсию и расход за полные дни при неизменной ставке.');
 }
-function hasLowBudget(g){return g.active.some(p=>{const b=g.observations.get(String(p.r.id))?.v?.budget;return b!=null&&Number.isFinite(+b)&&+b<1000})}
+function hasLowBudget(g){return g.active.some(p=>budgetRowClass(budgetCheckFor(p.r.id))!=='')}
+
+let lastBudgetView;
+function budgetSnapshot(){
+  const reg=data?.registry,journal=data?.journal,excluded=data?.excludedCampaigns;
+  if(lastBudgetView&&lastBudgetView.reg===reg&&lastBudgetView.journal===journal&&lastBudgetView.excluded===excluded)return lastBudgetView;
+  const active=new Set(),checks=new Map(),conflicts=new Set();
+  const snapshot={reg,journal,excluded,active,checks,completeAt:null};
+  if(!Array.isArray(reg?.rows)||!Array.isArray(excluded)||!Array.isArray(journal))return snapshot;
+  const skip=new Set(excluded.map(x=>String(x.id??x.campaign_id??x)));
+  for(const r of reg.rows)if(Number(r.status)===9&&!skip.has(String(r.id)))active.add(String(r.id));
+  const end=journal.find(e=>e.actor==='Автопилот · мониторинг'&&/^wear-function-monitor-.+-end$/.test(e.id)&&e.action==='Итог цикла'&&e.result==='info'&&journalValue(e.after)?.complete===true);
+  if(end){
+    snapshot.completeAt=end.time;
+    const prefix=end.id.slice(0,-3)+'check-';
+    for(const e of journal){
+      const id=String(e.campaign);
+      if(!active.has(id)||e.actor!==end.actor||e.action!=='Наблюдение активной кампании'||e.result!=='info'||!e.id?.startsWith(prefix+id+'-'))continue;
+      const v=journalValue(e.after);
+      const amount=v?.budget,time=v?.read_at?.budget;
+      if(Number(v?.status)!==9||typeof amount!=='number'||!Number.isFinite(amount)||amount<0||!Number.isFinite(Date.parse(time)))continue;
+      const prev=checks.get(id);
+      if(prev&&prev.budget!==amount){conflicts.add(id);continue}
+      if(!prev||Date.parse(time)>Date.parse(prev.time))checks.set(id,{budget:amount,time});
+    }
+    for(const id of conflicts)checks.delete(id);
+  }
+  lastBudgetView=snapshot;
+  return snapshot;
+}
+function budgetCheckFor(id){return budgetSnapshot().checks.get(String(id))??null}
+function budgetRowClass(check){return check&&check.budget<1000?'budget-low':''}
+function budgetAmount(n){return num(n,Number.isInteger(n)?0:2)+' ₽'}
+function budgetWarning(check){
+  if(!budgetRowClass(check))return '';
+  return '<span class="budget-flag'+(check.budget===0?' exhausted':'')+'">'+(check.budget===0?'Бюджет исчерпан':'Низкий бюджет')+' · '+esc(budgetAmount(check.budget))+'</span>';
+}
+function budgetOverview(){
+  const {checks,active,completeAt}=budgetSnapshot();
+  const low=[...checks].filter(([,c])=>budgetRowClass(c)).sort((a,b)=>a[1].budget-b[1].budget);
+  const missing=active.size-checks.size;
+  const latest=[...checks.values()].reduce((t,c)=>Math.max(t,Date.parse(c.time)),0);
+  const outdated=latest>0&&Date.now()-latest>=7200000;
+  const heading='Низкий бюджет';
+  const info=checks.size?'Проверено '+num(checks.size)+' из '+num(active.size)+' активных · '+stamp(latest)+' (Тбилиси)'+(outdated?' · данные старше двух часов':''):
+    completeAt&&active.size===0?'По реестру WB активных кампаний нет.':'Ожидается сверка бюджетов WB.';
+  let details='';
+  if(low.length){
+    const [id,min]=low[0];
+    details='<p>Ниже 1 000 ₽: <b>'+num(low.length)+'</b>. Минимальный остаток · <button type="button" class="home-link" data-registry="'+esc(id)+'">'+esc(id)+'</button> · <b>'+esc(budgetAmount(min.budget))+'</b>.</p>';
+  }else if(checks.size)details='<p>Среди проверенных кампаний все остатки от 1 000 ₽.</p>';
+  return '<section class="box budget-watch'+(low.length?' with-risk':'')+'" aria-label="'+heading+'"><div><h2>'+heading+'</h2>'+details+'<small>'+esc(info)+(missing&&checks.size?' · без подтверждённого остатка: '+num(missing):'')+'</small></div>'+
+    (low.length?'<button type="button" class="budget-open" id="showBudgetRisks" aria-controls="boardList">Показать кампании ('+num(low.length)+')</button>':'')+'</section>';
+}
 function boardPill(key,label){return pill(label,({protect:'ok',attention:'bad',signal:'blue',queue:'blue'})[key]||'')}
 function boardOptions(labels,current){return Object.entries(labels).map(([k,v])=>'<option value="'+esc(k)+'" '+(k===current?'selected':'')+'>'+esc(v)+'</option>').join('')}
 let homeSeries=[],chartOpen=false,breakdownOpen=false;
@@ -939,6 +1010,7 @@ function renderBoard(){
     '<div class="metrics">'+metric('Рекламные заказы',num(total.orders),'Атрибутировано WB','bag',true)+metric('Сумма заказов',short(total.revenue),'По рекламным заказам','revenue')+metric('Расход',rub(total.spend),'За выбранный период','money')+metric('ДРР',pct(total.ratio),'Расход / сумма заказов','ratio')+'</div>'+
     '<p class="board-meta">Доступна статистика по '+num(report.count)+' из '+num(campaigns.length)+' кампаний реестра · исключённые ID вне расчёта.</p>'+
     '<details class="box home-details" id="homeTrend" '+(chartOpen?'open':'')+'><summary>Динамика по дням</summary><div class="sectionhead"><span class="sub">Дневная разбивка по '+num(report.dailyCount)+' кампаниям</span><div class="seg">'+[['ratio','ДРР'],['spend','Расход'],['orders','Заказы']].map(([k,l])=>'<button data-chart="'+k+'" aria-pressed="'+(k===chartType)+'" class="'+(k===chartType?'sel':'')+'">'+l+'</button>').join('')+'</div></div><div id="chart"></div></details></section>'+
+    budgetOverview()+
     '<div class="home-grid"><section class="box home-inbox">'+section('Нужно твоё решение',owner.length||funds.length?'По последним сверкам WB и очереди':'')+
     (owner.length?owner.map(g=>'<article>'+skuButton(g)+'<b>После внешнего изменения работают '+esc(g.active.map(p=>modelName(p.r)).join(' + '))+'. Подтвердить прежний выбор?</b><small>'+esc(ownerChoice(g).task)+'</small></article>').join(''):'')+
     funds.map(({g,t})=>'<article>'+skuButton(g)+'<b>Запрос на первичное финансирование</b><small>'+esc(t.task)+'</small><small>Кампания '+esc(t.campaign)+' · очередь '+stamp(g.queueAt)+'</small>'+fundingControls(g,t)+'</article>').join('')+
@@ -950,7 +1022,7 @@ function renderBoard(){
     '<section class="box home-operating"><div id="homeCoverage">'+homeCoverage(rows)+'</div><div><b>Мониторинг</b><small>'+esc(cycle?(journalValue(cycle.after)?.complete===false?'Неполная сверка ':'Последний итог ')+stamp(cycle.time)+' · Тбилиси':'В доступном журнале нет итога цикла')+(old?' · требуется сверка свежести':'')+'</small><small>'+esc(stockTimes())+'</small><a class="subtle" href="#journal">Журнал действий →</a></div></section>'+
     '<details class="box home-details" id="homeBreakdown" '+(breakdownOpen?'open':'')+'><summary>Эффективность по кампаниям</summary><section id="assessmentSummary"></section></details>'+
     '<section class="box">'+section('Связки по артикулам','Оценка за 28 закрытых дней · по '+date(reg.asOfDay))+
-    '<div class="board-controls"><input id="boardSearch" class="search" type="search" placeholder="Название, артикул или ID кампании" aria-label="Поиск связки" value="'+esc(boardQuery)+'"><select id="boardFilter" aria-label="Бюджет">'+boardOptions({all:'Любой бюджет',budget:'Ниже 1 000 ₽'},boardFilter)+'</select><select id="boardSort" aria-label="Сортировка">'+boardOptions({priority:'По приоритету',orders:'По заказам активной кампании',ratio:'По ДРР активной кампании'},boardSort)+'</select></div><div id="boardGroups" class="assess-cards"></div><div id="boardTotals" class="assess-foot"></div><div id="boardList" class="assess-list"></div></section>'+
+    '<div class="board-controls"><input id="boardSearch" class="search" type="search" placeholder="Название, артикул или ID кампании" aria-label="Поиск связки" value="'+esc(boardQuery)+'"><select id="boardFilter" aria-label="Бюджет">'+boardOptions({all:'Любой бюджет',budget:'Ниже 1 000 ₽'},boardFilter)+'</select><select id="boardSort" aria-label="Сортировка">'+boardOptions({priority:'По приоритету',orders:'По заказам активной кампании',ratio:'По ДРР активной кампании'},boardSort)+'</select></div><div id="boardGroups" class="assess-cards"></div><div id="boardTotals" class="assess-foot"></div><div id="boardList" class="assess-list" tabindex="-1"></div></section>'+
     '<div class="board-health"><div><b>Эксперименты со ставкой · предварительная оценка</b><span>Результат теста требует подтверждённых ставок до и после, лимита расхода и сравнения с контрольным товаром.</span></div><a href="#rules">Рабочие стратегии →</a></div>';
   $('homeTrend').ontoggle=e=>{chartOpen=e.target.open;if(chartOpen)drawChart()};
   $('homeBreakdown').ontoggle=e=>{breakdownOpen=e.target.open;if(breakdownOpen)assessmentSummary()};
@@ -960,7 +1032,8 @@ function renderBoard(){
   $('homeCoverage').onchange=e=>{coverageType=e.target.value;$('homeCoverage').innerHTML=homeCoverage(rows);$('coverageType').focus({preventScroll:true})};
   const fillBoard=()=>{
     const q=boardQuery.trim().toLowerCase();
-    const visiblePairs=g=>reg.preferences?.include_finished ? g.pairs : g.pairs.filter(({r})=>![7,-1].includes(Number(r.status)));
+    const visiblePairs=g=>boardFilter==='budget'?g.active.filter(({r})=>budgetRowClass(budgetCheckFor(r.id))):
+      reg.preferences?.include_finished?g.pairs:g.pairs.filter(({r})=>![7,-1].includes(Number(r.status)));
     const matches=rows.filter(g=>(boardFilter!=='budget'||hasLowBudget(g))&&[g.sku,g.name,...visiblePairs(g).map(p=>p.r.id)].join(' ').toLowerCase().includes(q));
     const countCampaigns=items=>new Set(items.flatMap(g=>visiblePairs(g).map(p=>String(p.r.id)))).size;
     $('boardGroups').innerHTML=boardOrder.map(key=>{
@@ -970,10 +1043,12 @@ function renderBoard(){
     }).join('');
     $('boardTotals').textContent='Артикулов: '+num(matches.length)+' · Уникальных кампаний: '+num(countCampaigns(matches));
     const view=boardGroup?matches.filter(g=>g.decision.key===boardGroup):matches;
-    $('boardList').hidden=!boardGroup&&!q;
+    $('boardList').hidden=!boardGroup&&!q&&boardFilter!=='budget';
     if($('boardList').hidden){$('boardList').innerHTML='';return}
     const value=(g,k)=>{const p=g.active.length===1&&g.active[0].r.skus.length===1?g.active[0]:null;return k==='orders'?p?.month?.orders:p?.ratio};
+    const lowest=g=>Math.min(...visiblePairs(g).map(({r})=>budgetCheckFor(r.id).budget));
     view.sort((a,b)=>{
+      if(boardFilter==='budget'&&boardSort==='priority'&&lowest(a)!==lowest(b))return lowest(a)-lowest(b);
       if(boardSort!=='priority'){const x=value(a,boardSort),y=value(b,boardSort);
         if(x==null&&y!=null)return 1;if(y==null&&x!=null)return -1;
         if(x!=null&&y!=null&&x!==y)return boardSort==='orders'?y-x:x-y;
@@ -982,7 +1057,7 @@ function renderBoard(){
     });
     $('boardList').innerHTML='<p class="board-meta">'+num(view.length)+' из '+num(rows.length)+' артикулов</p>'+(view.length?table(['Артикул','Активный формат','Заказы · 28 дн.','ДРР · 28 дн.','Решение','Кампании'],view.map(g=>{
       const p=g.active.length===1&&g.active[0].r.skus.length===1?g.active[0]:null;
-      return '<tr><td class="wrap"><button data-board-sku="'+esc(g.sku)+'">'+esc(g.name)+'</button><small>WB '+esc(g.sku)+'</small></td><td>'+esc(g.active.map(p=>modelName(p.r)).join(' + ')+(g.excludedActive?(g.active.length?' + ':'')+'Исключённая':'')||'Нет в реестре')+'</td><td>'+num(p?.month?.orders)+'</td><td>'+pct(p?.ratio)+'</td><td class="wrap">'+boardPill(g.decision.key,g.decision.label)+(hasLowBudget(g)?'<small>Бюджет ниже 1 000 ₽ в срезе</small>':'')+'</td><td class="wrap">'+(visiblePairs(g).map(({r})=>'<button data-registry="'+esc(r.id)+'">'+esc(r.name||r.id)+'</button><small>'+esc(r.id)+' · '+esc(registryStatus[r.status]||r.status)+'</small>').join('')||'—')+'</td></tr>';
+      return '<tr class="'+(hasLowBudget(g)?'budget-low':'')+'"><td class="wrap"><button data-board-sku="'+esc(g.sku)+'">'+esc(g.name)+'</button><small>WB '+esc(g.sku)+'</small></td><td>'+esc(g.active.map(p=>modelName(p.r)).join(' + ')+(g.excludedActive?(g.active.length?' + ':'')+'Исключённая':'')||'Нет в реестре')+'</td><td>'+num(p?.month?.orders)+'</td><td>'+pct(p?.ratio)+'</td><td class="wrap">'+boardPill(g.decision.key,g.decision.label)+'</td><td class="wrap">'+(visiblePairs(g).map(({r})=>'<button data-registry="'+esc(r.id)+'">'+esc(r.name||r.id)+'</button><small>'+esc(r.id)+' · '+esc(registryStatus[r.status]||r.status)+'</small>'+budgetWarning(budgetCheckFor(r.id))).join('')||'—')+'</td></tr>';
     })):'<p class="empty">Связок по этим условиям нет.</p>');
   };
   $('boardGroups').onclick=e=>{
@@ -992,7 +1067,13 @@ function renderBoard(){
     $('boardGroups').querySelector('[data-board-group="'+key+'"]').focus({preventScroll:true});
   };
   $('boardSearch').oninput=e=>{boardQuery=e.target.value;fillBoard()};
-  $('boardFilter').onchange=e=>{boardFilter=e.target.value;fillBoard()};
+  $('boardFilter').onchange=e=>{boardFilter=e.target.value;boardGroup='';fillBoard()};
+  const riskButton=$('showBudgetRisks');
+  if(riskButton)riskButton.onclick=()=>{
+    boardGroup='';boardQuery='';boardFilter='budget';boardSort='priority';
+    $('boardSearch').value='';$('boardFilter').value='budget';$('boardSort').value='priority';
+    fillBoard();$('boardList').focus();$('boardList').scrollIntoView({block:'start'});
+  };
   $('boardSort').onchange=e=>{boardSort=e.target.value;fillBoard()};
   host.onclick=e=>{const button=e.target.closest('[data-funding]');if(button){void decideFunding(button);return}const key=e.target.closest('[data-board-sku]')?.dataset.boardSku;if(key)pairDialog(rows.find(g=>g.sku===key))};fillBoard();
 }
