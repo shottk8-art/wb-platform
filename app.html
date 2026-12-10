@@ -153,7 +153,7 @@
           <button type="button" data-scope="ozon">Ozon</button>
           <button type="button" data-scope="all">Все вместе</button>
         </div>
-        <div class="period-mode segmented-control" role="group" aria-label="Длительность периода"><button type="button" id="periodModeMonth" class="active" aria-pressed="true">Месяц</button><button type="button" id="periodModeRange" aria-pressed="false">Диапазон</button><button type="button" id="periodModeDates" aria-pressed="false">Даты</button></div>
+        <div class="period-mode segmented-control" role="group" aria-label="Режим выбора периода"><button type="button" id="periodModeMonth" class="active" aria-pressed="true">Месяц</button><button type="button" id="periodModeDates" aria-pressed="false">Даты</button></div>
         <div class="period-bar period-selection">
           <label id="periodStartField" hidden><span>С</span><select id="periodStart" aria-label="Начало периода"></select></label>
           <label><span id="periodEndLabel" hidden>По</span><select id="periodSelect" aria-label="Период отчёта"></select></label>
@@ -766,8 +766,8 @@
 <script src="/assets/sku-products.js?v=20261019-products1"></script>
 <script src="/assets/profit-notice.js?v=20261027-sales1"></script>
 <script src="/assets/dashboard.js?v=20261210-loyalty-reference1"></script>
-<script src="/assets/period-range.js?v=20261210-dates1"></script>
-<script src="/assets/overview-dates.js?v=20261210-dates1"></script>
+<script src="/assets/period-range.js?v=20261210-period-modes2"></script>
+<script src="/assets/overview-dates.js?v=20261210-period-modes2"></script>
 <script src="/assets/loyalty.js?v=20261210-loyalty1"></script>
 <script src="/assets/manual-expenses.js?v=20261210-dates1"></script>
 <script src="/assets/analysis.js?v=20261012-api-ai1"></script>
@@ -1378,7 +1378,7 @@
     } catch (error) {
       if (request !== dashboardRequest) return;
       loadError = (window.WBRange?.active || window.WBOverviewDates?.active) ? error.message : 'Повторите выбор площадки или периода. Если ошибка сохраняется, проверьте подключение к интернету.';
-      if(window.WBRange?.active || window.WBOverviewDates?.active) document.getElementById('rangeNotice').textContent='Диапазон не рассчитан: проверьте полноту данных и выбранные месяцы.';
+      if(window.WBRange?.active || window.WBOverviewDates?.active) document.getElementById('rangeNotice').textContent='Период не рассчитан: проверьте полноту данных и выбранные даты.';
       if (!overviewPending) beginOverviewLoad();
     } finally {
       if (request === dashboardRequest && overviewPending) setOverviewPending(false, loadError);
@@ -1392,7 +1392,7 @@
     if(!result||!isCurrent())return;
     if(!result.ready){
       const pending=result.pending||[],needApi=pending.some(p=>p.status==='needs_api'),ozon=pending.some(p=>p.marketplace==='ozon');
-      const message=needApi?'Для выбора дней WB подключите API в настройках. Файловые итоги WB доступны в режимах «Месяц» и «Диапазон».':ozon?'За выбранные даты нет полной детализации Ozon. Загрузите отчёт по начислениям в разделе «Отчёты».':pending.some(p=>p.status==='loading')?'Данные за эти даты ещё загружаются. После загрузки повторите выбор периода.':'За часть периода сохранены только месячные итоги. Обновите эти месяцы в настройках WB.';
+      const message=needApi?'Для выбора дней WB подключите API в настройках. Файловые итоги WB доступны в режиме «Месяц».':ozon?'За выбранные даты нет полной детализации Ozon. Загрузите отчёт по начислениям в разделе «Отчёты».':pending.some(p=>p.status==='loading')?'Данные за эти даты ещё загружаются. После загрузки повторите выбор периода.':'За часть периода сохранены только месячные итоги. Обновите эти месяцы в настройках WB.';
       throw new Error(message+' '+[...new Set(pending.map(p=>(p.marketplace==='ozon'?'Ozon':'WB')+' · '+p.month))].join(', '));
     }
     renderDashboardKpis(result.derived,result.previous,scope);

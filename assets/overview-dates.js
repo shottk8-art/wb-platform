@@ -45,7 +45,7 @@
     el('periodModeDates').addEventListener('click',()=>{
       if(active)return;root.WBRange.reset();active=true;
       document.querySelector('.period-selection').hidden=true;el('overviewDateSelection').hidden=false;
-      for(const id of ['periodModeMonth','periodModeRange']){el(id).classList.remove('active');el(id).setAttribute('aria-pressed','false');}
+      el('periodModeMonth').classList.remove('active');el('periodModeMonth').setAttribute('aria-pressed','false');
       el('periodModeDates').classList.add('active');el('periodModeDates').setAttribute('aria-pressed','true');changed();reload();
     });
   }
