@@ -929,12 +929,12 @@ function ownerInboxSections(owner,funds,skuButton){
   const count=owner.length+funds.length+requests.length;
   const manual=(inbox?.decisions||[]).filter(d=>d.choice==='approve'&&d.outcome==='manual_required');
   const manualCards=manual.map(d=>'<article><b>'+esc(d.mode==='native_setup'?'Настроить автопополнение WB':'Проверить в кабинете WB')+'</b>'+ownerCampaign(d)+'<small>'+esc(ownerNativeStep(d))+'</small>'+
-    '<div class="fund-actions"><button type="button" class="btn" data-owner-choice="checked_in_wb" data-request="'+esc(d.id)+'"'+(ownerReplyBusy||!fresh?' disabled':'')+'>Я проверил в WB</button></div><small>Отметка владельца о ручной проверке.</small></article>').join('');
+    '<div class="fund-actions"><button type="button" class="btn" data-owner-choice="checked_in_wb" data-request="'+esc(d.id)+'"'+(ownerReplyBusy||fundingBusy?' disabled':'')+'>Я проверил в WB</button></div><small>Нажмите после проверки в кабинете WB. Кнопка сохраняет вашу отметку.</small></article>').join('');
   const openRows=owner.map(g=>'<article>'+skuButton(g)+'<b>После внешнего изменения работают '+esc(g.active.map(p=>modelName(p.r)).join(' + '))+'. Подтвердить прежний выбор?</b><small>'+esc(ownerChoice(g).task)+'</small></article>').join('')+
     funds.map(({g,t})=>'<article>'+skuButton(g)+'<b>Запрос на первичное финансирование</b><small>'+esc(t.task)+'</small><small>Кампания '+esc(t.campaign)+' · очередь '+stamp(g.queueAt)+'</small>'+fundingControls(g,t)+'</article>').join('')+
     (requests.length?'<p class="owner-note">Одобрение создаёт задачу для ручной работы в кабинете WB. Перевод средств этой кнопкой не выполняется.</p>':'')+
     requests.map(r=>ownerBudgetRequest(r,fresh)).join('');
-  const unavailable=(!inbox?'<p class="owner-note">Запросы по автопополнению недоступны. Обновите данные.</p>':!fresh?'<p class="owner-note">Сверка автопополнения устарела или неполна. Актуальный список ожидает подтверждения.</p>':'')+
+  const unavailable=(!inbox?'<p class="owner-note">Запросы по автопополнению недоступны. Обновите данные.</p>':!fresh?'<p class="owner-note">Сверка автопополнения устарела или неполна. Новые решения по бюджету будут доступны после полной сверки WB.'+(manual.length?' Уже одобренные проверки можно отметить ниже.':'')+'</p>':'')+
     (!funding?'<p class="owner-note">Решения по первичному финансированию недоступны. Обновите данные.</p>':'');
   const history=(funding?.decisions||[]).map(d=>({at:d.at,html:'<article><b>Первичное финансирование · '+(d.choice==='approve'?'одобрено':'отклонено')+'</b><small>Кампания '+esc(d.campaign)+' · WB '+esc(d.sku)+' · '+stamp(d.at)+'</small><small>'+esc(fundingStatus(d))+'</small>'+
     (d.expires&&d.choice==='approve'?'<small>1 000 ₽ · разрешение до '+stamp(d.expires)+' по Тбилиси</small>':'')+(d.reason?'<small>'+esc(d.reason)+'</small>':'')+'</article>'}));
@@ -957,7 +957,7 @@ async function decideOwnerRequest(button){
   if(ownerReplyBusy||fundingBusy)return;
   const {ownerChoice:choice,request:id}=button.dataset;
   const inbox=data?.ownerInbox;
-  if(!inbox?.fresh)return;
+  if(!inbox||(choice!=='checked_in_wb'&&inbox.fresh!==true))return;
   const found=choice==='checked_in_wb'?inbox.decisions.some(d=>String(d.id)===id&&d.choice==='approve'&&d.outcome==='manual_required'):
     ['approve','reject'].includes(choice)&&inbox.requests.some(r=>String(r.id)===id);
   if(!found)return;
