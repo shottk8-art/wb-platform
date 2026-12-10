@@ -226,7 +226,7 @@ function registryPage(){
   const settings=campaignType==='unified'?'<button class="btn" data-observation>'+icon('rules')+'Настройки наблюдения</button>':
     (typeLabels[campaignType]?'<button class="btn" data-config="'+campaignType+'">'+icon('rules')+'Настройки '+campaignType+'</button>':'');
   return title('Кампании',periodLabel()+' · статистика WB',rangeSelector())+box+
-    '<section class="box">'+section(groupNames[campaignType],campaignType==='unified'?'Оценка ДРР за 28 полных дней':'',settings)+
+    '<section class="box">'+section(groupNames[campaignType],campaignType==='unified'?'Оценка ДРР за 28 полных дней':'',settings+functionButton(campaignType))+
     toolbar([['all','Все статусы'],['9','Активные'],['11','На паузе'],['4','Черновики'],['7','Завершённые'],['over','ДРР выше цели за выбранный период'],['unpaid','Расход без заказов']],'Название, ID или артикул')+'<div id="results"></div></section>';
 }
 const metricColumns=[
@@ -363,6 +363,45 @@ function registryDetails(id) {
     '<p>'+observedVerdict(r)+' · 28 полных дней</p>'+(r.ownerWatch?'<p class="note">Наблюдение по решению владельца.</p>':'')+
     '<a class="btn" href="https://cmp.wildberries.ru/campaigns/edit/'+encodeURIComponent(id)+'" target="_blank" rel="noopener">Открыть в WB</a>'+exclusionControl(id));
 }
+function functionButton(model){
+  if(!['CPC','CPM','unified'].includes(model))return '';
+  return '<button type="button" class="btn" data-function-model="'+model+'">Функции · '+(model==='unified'?'Единые':model)+'</button>';
+}
+async function openFunctionSettings(model){
+  dialog('Функции · '+esc(groupNames[model]),'<p id="functionLoading" role="status">Загрузка настроек…</p>');
+  const loading=$('functionLoading');
+  try{
+    const {data:p,error}=await window.supabaseClient.rpc('wear_plus_function_settings',{p_model:model});
+    if(error)throw error;
+    if(loading!==$('functionLoading')||!$('modal').open)return;
+    const fields=document.createElement('form');
+    fields.className='policy-form';
+    const stage={list:'сверка реестра',wb:'остатки ФБО',seller:'остатки ФБС',budget:'бюджеты',today:'статистика за сегодня',closed:'статистика за 28 дней',evaluate:'расчёт решений',complete:'сверка завершена',blocked:'сверка отложена'};
+    fields.innerHTML='<p>Теневой режим. Функции рассчитывают решения, а команды в WB отправляют действующие агенты.</p>'+
+      '<label><span><input name="queue" type="checkbox" style="width:auto"> Очередь</span></label>'+
+      '<label><span><input name="monitor" type="checkbox" style="width:auto"> Мониторинг</span></label>'+
+      '<label>Дополнительный потолок ДРР, %<input name="ceiling" type="number" min="0.01" max="10" step="0.01" placeholder="По настройкам типа"></label>'+
+      '<p class="sub">Действующая цель ДРР '+esc(p.target)+'%. '+(p.paused?'Включена общая пауза. ':'')+'Последняя полная сверка: '+esc(p.count)+' решений. Сейчас: '+esc(stage[p.stage]||'ожидание')+'.</p>'+
+      (p.issue?'<p>'+esc(p.issue)+'</p>':'')+
+      '<p role="alert"></p><div class="dialogfoot"><button type="button" class="btn">Закрыть</button><button type="submit" class="btn primary">Сохранить</button></div>';
+    fields.elements.queue.checked=p.queue_enabled;
+    fields.elements.monitor.checked=p.monitor_enabled;
+    fields.elements.ceiling.value=p.drr_ceiling??'';
+    loading.replaceWith(fields);
+    fields.querySelector('[type=button]').onclick=()=>$('modal').close();
+    fields.onsubmit=async e=>{
+      e.preventDefault();
+      const submit=fields.querySelector('[type=submit]');if(submit.disabled)return;submit.disabled=true;
+      try{
+        const {error}=await window.supabaseClient.rpc('wear_plus_function_settings',{p_model:model,p_queue:fields.elements.queue.checked,p_monitor:fields.elements.monitor.checked,p_ceiling:fields.elements.ceiling.value===''?null:fields.elements.ceiling.valueAsNumber,p_revision:p.revision});
+        if(error)throw error;
+        if(fields.isConnected)$('modal').close();say('Настройки функций сохранены');
+      }catch(err){fields.querySelector('[role=alert]').textContent=err.message}finally{submit.disabled=false}
+    };
+  }catch(err){if(loading.isConnected)loading.textContent=err.message}
+}
+document.addEventListener('click',e=>{const button=e.target.closest('[data-function-model]');if(button)openFunctionSettings(button.dataset.functionModel)});
+
 function observationSettings(){
   const pref=data.registry?.preferences;if(!pref){say('Сначала загрузите реестр WB');return}
   dialog('Настройки единых кампаний','<p>Оценка за 28 дней учитывает рекламные заказы и ДРР. Порог предупреждения общий для всех типов рекламы.</p>'+
@@ -843,7 +882,7 @@ function rules(){
   const native=data.journal.find(e=>/нативн.*автопополн|автопополн.*нативн/i.test(e.action)&&e.reason);
   const capacity='<section class="box">'+section('Нативное автопополнение WB','Последняя запись мониторинга')+
     (native?'<b>'+esc(status[native.result]||native.result)+' · '+stamp(native.time)+'</b><p>'+esc(readableReason(native))+'</p>':'<p>Подтверждение настройки в доступном журнале отсутствует.</p>')+'<a href="#journal">Журнал проверок →</a></section>';
-  return title('Управление','WEAR PLUS · полномочия автопилота')+'<div class="grid">'+'<section class="box">'+section('Режим автопилота')+'<p>'+modeBadge()+'</p><p class="sub">'+(data.paused?'Автопилот собирает статистику. Изменения в WB приостановлены.':'Автопилот может менять рекламу в рамках заданных правил.')+'</p><p><button class="btn '+(data.paused?'primary':'')+'" id="changeMode">'+(data.paused?'Возобновить изменения':'Приостановить изменения')+'</button></p><p class="note">При общей паузе активные кампании и нативное автопополнение WB могут продолжать расход. Уже отправленная операция может завершиться.</p></section>'+' '+capacity+'</div><div class="tools type-jump">'+typeLink('CPC','Настройки CPC')+typeLink('CPM','Настройки CPM')+'</div>'+regulation()+apiCard();
+  return title('Управление','WEAR PLUS · полномочия автопилота')+'<div class="grid">'+'<section class="box">'+section('Режим автопилота')+'<p>'+modeBadge()+'</p><p class="sub">'+(data.paused?'Автопилот собирает статистику. Изменения в WB приостановлены.':'Автопилот может менять рекламу в рамках заданных правил.')+'</p><p><button class="btn '+(data.paused?'primary':'')+'" id="changeMode">'+(data.paused?'Возобновить изменения':'Приостановить изменения')+'</button></p><p class="note">При общей паузе активные кампании и нативное автопополнение WB могут продолжать расход. Уже отправленная операция может завершиться.</p></section>'+' '+capacity+'</div><div class="tools type-jump">'+typeLink('CPC','Настройки CPC')+typeLink('CPM','Настройки CPM')+['CPC','CPM','unified'].map(functionButton).join('')+'</div>'+regulation()+apiCard();
 }
 // Hourly WEAR PLUS schedule, anchored to the scheduler's DTSTART.
 const pilotScheduleStart = Date.parse('2026-12-08T11:14:18Z');
