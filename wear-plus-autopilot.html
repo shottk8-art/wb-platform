@@ -1162,9 +1162,11 @@ function ownerNativeStep(r){
   return r.mode==='native_setup'?'Проверьте настройку в кабинете WB. Если она выключена и кампания по-прежнему допущена, включите пополнение на 1 000 ₽ при остатке ниже 1 000 ₽, до двух раз в сутки.':
     'Проверьте в кабинете WB остаток, настройку автопополнения и число пополнений за сутки. Разрешена только проверка.';
 }
+function ownerRequestFresh(request,globalFresh){return request?.fresh===true||(request?.fresh==null&&globalFresh===true)}
 function ownerBudgetRequest(r,fresh){
   const balance=typeof r.budget_rub==='number'&&Number.isFinite(r.budget_rub)?budgetAmount(r.budget_rub):'ожидает сверки';
-  const attrs=' data-request="'+esc(r.id)+'"'+(ownerReplyBusy||!fresh?' disabled':'');
+  const itemFresh=ownerRequestFresh(r,fresh);
+  const attrs=' data-request="'+esc(r.id)+'"'+(ownerReplyBusy||!itemFresh?' disabled':'');
   const title=r.requested_amount_rub>0?'Пополнение эффективной кампании':r.mode==='native_setup'?'Проверить и при необходимости включить автопополнение WB':'Проверить автопополнение WB';
   const requestDetail=r.requested_amount_rub>0?'<small><b>Требуется '+esc(budgetAmount(r.requested_amount_rub))+'</b></small>'+(r.reason?'<p class="owner-note">'+esc(r.reason)+'</p>':''):'';
   return '<article><div class="owner-task-line"><b>'+title+'</b><span class="owner-balance">Остаток '+esc(balance)+'</span></div>'+ownerCampaign(r)+requestDetail+
@@ -1234,7 +1236,7 @@ function ownerInboxSections(owner,funds,skuButton){
     funds.map(({g,t})=>'<article>'+skuButton(g)+'<b>Запрос на первичное финансирование</b><small>'+esc(t.task)+'</small><small>Кампания '+esc(t.campaign)+' · очередь '+stamp(g.queueAt)+'</small>'+fundingControls(g,t)+'</article>').join('')+
     (requests.length?'<p class="owner-note">Одобрение открывает задачу на проверку в кабинете WB.</p>':'')+
     queuedCards;
-  const unavailable=(!inbox?'<p class="owner-note">Запросы по автопополнению недоступны. Обновите данные.</p>':!fresh?'<p class="owner-note">Сверка автопополнения устарела или неполна. Новые решения по бюджету будут доступны после полной сверки WB.'+(manual.length?' Уже одобренные проверки можно отметить ниже.':'')+'</p>':'')+
+  const unavailable=(!inbox?'<p class="owner-note">Запросы по автопополнению недоступны. Обновите данные.</p>':!fresh?'<p class="owner-note">'+(requests.some(r=>r.fresh===true)?'Общий итог ещё не обновлён. Доступные запросы подтверждены отдельной свежей сверкой бюджета.':'Сверка автопополнения устарела или неполна. Новые решения по бюджету будут доступны после полной сверки WB.')+(manual.length?' Уже одобренные проверки можно отметить ниже.':'')+'</p>':'')+
     (!funding?'<p class="owner-note">Решения по первичному финансированию недоступны. Обновите данные.</p>':'')+
     (!alerts?'<p class="owner-note">Запросы по тестам ставок недоступны. Обновите данные.</p>':'');
   const history=(funding?.decisions||[]).map(d=>({at:d.at,html:'<article><b>Первичное финансирование · '+(d.choice==='approve'?'одобрено':'отклонено')+'</b><small>Кампания '+esc(d.campaign)+' · WB '+esc(d.sku)+' · '+stamp(d.at)+'</small><small>'+esc(fundingStatus(d))+'</small>'+
@@ -1259,7 +1261,9 @@ async function decideOwnerRequest(button){
   if(ownerReplyBusy||fundingBusy)return;
   const {ownerChoice:choice,request:id}=button.dataset;
   const inbox=data?.ownerInbox;
-  if(!inbox||(choice!=='checked_in_wb'&&inbox.fresh!==true))return;
+  const request=inbox?.requests.find(r=>String(r.id)===id);
+  const fresh=ownerRequestFresh(request,inbox?.fresh);
+  if(!inbox||(choice!=='checked_in_wb'&&!fresh))return;
   const found=choice==='checked_in_wb'?inbox.decisions.some(d=>String(d.id)===id&&d.choice==='approve'&&d.outcome==='manual_required'):
     ['approve','reject'].includes(choice)&&inbox.requests.some(r=>String(r.id)===id);
   if(!found)return;
