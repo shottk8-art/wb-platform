@@ -2419,7 +2419,7 @@ function runtimeWarning(health){
   return '';
 }
 async function refreshPanel(){setRefreshBusy(true);try{const [state,inbox,health,ownerInbox,cpcTestInbox,operationalControl]=await Promise.all([call('/api/state'),readFundingInbox(),readFunctionHealth(),readOwnerInbox(),readCpcTestInbox(),readOperationalControl()]);data={...state,funding:inbox,functionHealth:health,ownerInbox,cpcTestInbox,operationalControl};$('offline').textContent=runtimeWarning(health);render();return true}catch(e){$('offline').textContent='Не удалось обновить данные. '+e.message+'. Нажмите «Обновить данные».';if(e.login||e.forbidden){data=null;closeRouteMenu();$('routeMenuButton').hidden=true;$('nav').innerHTML='';$('offline').textContent='';$('page').innerHTML='<div class="title"><h1>Рекламный автопилот</h1></div><section class="box"><h2>'+esc(e.message)+'</h2><p>Откройте кабинет под учётной записью администратора. Вернитесь на эту вкладку и обновите данные.</p><a class="btn primary" href="/index.html" target="_blank" rel="noopener">Открыть вход в кабинет</a></section>'}else if(!data)$('page').innerHTML='<h1>Обзор рекламы</h1>'}finally{setRefreshBusy(false)}}
-document.addEventListener('click',e=>{const c=e.target.closest('[data-camp]'),b=e.target.closest('[data-chart]');if(c)detail(c.dataset.camp);if(b){chartType=b.dataset.chart;drawChart();for(const btn of b.parentElement.querySelectorAll('[data-chart]')){btn.classList.toggle('sel',btn===b);btn.setAttribute('aria-pressed',String(btn===b))}}});setupRouteMenu();window.addEventListener('hashchange',onPanelRouteChange);let resize;window.addEventListener('resize',()=>{clearTimeout(resize);resize=setTimeout(drawChart,100)});$('refresh').onclick=async()=>{if(await refresh())say('Данные панели обновлены')};refresh();function refreshVisiblePanel(){if(data&&!fundingBusy&&!ownerReplyBusy&&!apiSaving&&!$('wbPromoToken')?.value&&!document.hidden&&!$('modal').open&&!document.querySelector('.agent-feed details[open]')&&!['INPUT','SELECT','TEXTAREA'].includes(document.activeElement?.tagName))refresh()}
+document.addEventListener('click',e=>{const c=e.target.closest('[data-camp]'),b=e.target.closest('[data-chart]');if(c)detail(c.dataset.camp);if(b){chartType=b.dataset.chart;drawChart();for(const btn of b.parentElement.querySelectorAll('[data-chart]')){btn.classList.toggle('sel',btn===b);btn.setAttribute('aria-pressed',String(btn===b))}}});setupRouteMenu();window.addEventListener('hashchange',onPanelRouteChange);let resize;window.addEventListener('resize',()=>{clearTimeout(resize);resize=setTimeout(drawChart,100)});$('refresh').onclick=async()=>{if(await refresh())say('Данные панели обновлены')};/* Initial read starts after the Folka layer is installed. */function refreshVisiblePanel(){if(data&&!fundingBusy&&!ownerReplyBusy&&!apiSaving&&!$('wbPromoToken')?.value&&!document.hidden&&!$('modal').open&&!document.querySelector('.agent-feed details[open]')&&!['INPUT','SELECT','TEXTAREA'].includes(document.activeElement?.tagName))refresh()}
 setInterval(refreshVisiblePanel,60000);
 document.addEventListener('visibilitychange',()=>{refreshVisiblePanel();if(document.visibilityState==='visible')watchOwnerRequestDisplays();else ownerDisplayObserver?.disconnect()});
 </script><script>/* Visual composition only. Existing authenticated RPCs and action guards remain authoritative. */
@@ -2551,8 +2551,33 @@ function folkaStockSummary(){
 }
 const folkaBaseRender=render;
 render=function(){folkaBaseRender();if(data){folkaStockSummary();folkaPaintShell();if(folkaPausedRequested&&page==='campaigns'&&$('filter')){folkaPausedRequested=false;filter='11';$('filter').value='11';registryTable()}}};
-const folkaBaseRefreshPanel=refreshPanel;
-refreshPanel=async function(){const result=await folkaBaseRefreshPanel();folkaPaintShell();return result};
+const folkaBaseOperationalSection=operationalControlSection;
+operationalControlSection=function(){
+  if(data?.operationalLoading)return '<section class="box ops-control" id="operationalControl">'+section('Контроль работы автопилота','Паузы, запас и исполнение',pill('Загружается'))+'<p class="note">Сверяем операционные показатели отдельно. Основные разделы уже доступны; отсутствие ответа не означает отсутствие проблем.</p></section>';
+  return folkaBaseOperationalSection();
+};
+refreshPanel=async function(){
+  setRefreshBusy(true);
+  const safe=async fn=>{try{return await fn()}catch{return null}};
+  try{
+    // Publish the authenticated core before independent, potentially expensive read models.
+    const state=await call('/api/state');
+    const current={...state,funding:null,functionHealth:null,ownerInbox:null,cpcTestInbox:null,operationalControl:null,operationalLoading:true};
+    data=current;$('offline').textContent='Проверяем остатки и запросы владельцу…';render();
+    const [funding,functionHealth,ownerInbox,cpcTestInbox]=await Promise.all([safe(readFundingInbox),safe(readFunctionHealth),safe(readOwnerInbox),safe(readCpcTestInbox)]);
+    if(data!==current)return false;
+    Object.assign(current,{funding,functionHealth,ownerInbox,cpcTestInbox});
+    $('offline').textContent=runtimeWarning(functionHealth);render();
+    const operationalControl=await safe(readOperationalControl);
+    if(data!==current)return false;
+    Object.assign(current,{operationalControl,operationalLoading:false});render();return true;
+  }catch(e){
+    $('offline').textContent='Не удалось обновить данные. '+e.message+'. Нажмите «Обновить данные».';
+    if(e.login||e.forbidden){data=null;closeRouteMenu();$('routeMenuButton').hidden=true;$('nav').innerHTML='';$('offline').textContent='';$('page').innerHTML='<div class="title"><h1>Рекламный автопилот</h1></div><section class="box"><h2>'+esc(e.message)+'</h2><p>Откройте кабинет под учётной записью администратора. Вернитесь на эту вкладку и обновите данные.</p><a class="btn primary" href="/index.html" target="_blank" rel="noopener">Открыть вход в кабинет</a></section>'}
+    else if(!data)$('page').innerHTML='<h1>Обзор рекламы</h1>';
+    return false;
+  }finally{setRefreshBusy(false);folkaPaintShell()}
+};
 const folkaBaseDetails=registryDetails;
 registryDetails=function(id){
   folkaBaseDetails(id);const r=data.registry?.rows.find(row=>String(row.id)===String(id));if(!r)return;
@@ -2603,6 +2628,6 @@ document.addEventListener('click',e=>{
   if(b.hasAttribute('data-folka-paused')){e.preventDefault();folkaPausedRequested=true;location.hash='#campaigns'}
   if(b.hasAttribute('data-folka-control'))$('showOperationalControl')?.click();
 });
-if(data)render();else folkaPaintShell();
+if(data)render();else{folkaPaintShell();void refresh()}
 </script></body></html>
 
