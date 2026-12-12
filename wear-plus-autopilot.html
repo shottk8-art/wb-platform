@@ -1499,7 +1499,7 @@ async function loadRegistry() {
   if(current.registry||current.registryLoading||current.registryError)return;
   current.registryLoading=true;
   try{current.registry=await readPanelRegistry(current);
-  }catch(error){current.registryError=error.code==='55000'?'WB ещё не подтвердил полный реестр кампаний. Повторите обновление после окончания сбора.':'Реестр WB недоступен. Нажмите «Обновить данные».'}
+  }catch(error){current.registryError=panelRegistryError(error)}
   finally{current.registryLoading=false;if(data===current)render()}
 }
 function exclusionControl(id){
@@ -3163,7 +3163,7 @@ function runtimeWarning(health){
   return '';
 }
 async function refreshPanel(){setRefreshBusy(true);try{const [state,inbox,health,ownerInbox,cpcTestInbox,operationalControl]=await Promise.all([call('/api/state'),readFundingInbox(),readFunctionHealth(),readOwnerInbox(),readCpcTestInbox(),readOperationalControl()]);data={...state,funding:inbox,functionHealth:health,ownerInbox,cpcTestInbox,operationalControl};$('offline').textContent=runtimeWarning(health);render();return true}catch(e){$('offline').textContent='Не удалось обновить данные. '+e.message+'. Нажмите «Обновить данные».';if(e.login||e.forbidden){data=null;closeRouteMenu();$('routeMenuButton').hidden=true;$('nav').innerHTML='';$('offline').textContent='';$('page').innerHTML='<div class="title"><h1>Рекламный автопилот</h1></div><section class="box"><h2>'+esc(e.message)+'</h2><p>Откройте кабинет под учётной записью администратора. Вернитесь на эту вкладку и обновите данные.</p><a class="btn primary" href="/index.html" target="_blank" rel="noopener">Открыть вход в кабинет</a></section>'}else if(!data)$('page').innerHTML='<h1>Обзор рекламы</h1>'}finally{setRefreshBusy(false)}}
-document.addEventListener('click',e=>{const c=e.target.closest('[data-camp]'),b=e.target.closest('[data-chart]');if(c)detail(c.dataset.camp);if(b){chartType=b.dataset.chart;drawChart();for(const btn of b.parentElement.querySelectorAll('[data-chart]')){btn.classList.toggle('sel',btn===b);btn.setAttribute('aria-pressed',String(btn===b))}}});setupRouteMenu();window.addEventListener('hashchange',onPanelRouteChange);let resize;window.addEventListener('resize',()=>{clearTimeout(resize);resize=setTimeout(drawChart,100)});$('refresh').onclick=async()=>{if(await refresh())say('Данные панели обновлены')};/* Initial read starts after the Folka layer is installed. */function refreshVisiblePanel(){if(data&&!fundingBusy&&!ownerReplyBusy&&!apiSaving&&!$('wbPromoToken')?.value&&!document.hidden&&!$('modal').open&&!document.querySelector('.agent-feed details[open]')&&!['INPUT','SELECT','TEXTAREA'].includes(document.activeElement?.tagName))refresh()}
+document.addEventListener('click',e=>{const c=e.target.closest('[data-camp]'),b=e.target.closest('[data-chart]');if(c)detail(c.dataset.camp);if(b){chartType=b.dataset.chart;drawChart();for(const btn of b.parentElement.querySelectorAll('[data-chart]')){btn.classList.toggle('sel',btn===b);btn.setAttribute('aria-pressed',String(btn===b))}}});setupRouteMenu();window.addEventListener('hashchange',onPanelRouteChange);let resize;window.addEventListener('resize',()=>{clearTimeout(resize);resize=setTimeout(drawChart,100)});$('refresh').onclick=async()=>{if(await refresh())say('Данные панели обновлены')};/* Initial read starts after the Folka layer is installed. */function refreshVisiblePanel(){if(data&&!panelInteractionActive())void refresh(true)}
 setInterval(refreshVisiblePanel,60000);
 document.addEventListener('visibilitychange',()=>{refreshVisiblePanel();if(document.visibilityState==='visible')watchOwnerRequestDisplays();else ownerDisplayObserver?.disconnect()});
 </script><script>async function panelReadUser() {
@@ -3263,10 +3263,19 @@ function readPanelWithRetry() {
   return retryPanelRead(panelReadSnapshot);
 }
 
+function panelRegistryError(error) {
+  return error.code === '55000'
+    ? 'WB ещё не подтвердил полный реестр кампаний. Повторите обновление после окончания сбора.'
+    : 'Реестр WB недоступен. Нажмите «Обновить данные».';
+}
+
 function readPanelRegistry(current) {
   return retryPanelRead(() => {
     if (current !== data) throw new Error('Экран уже обновлён');
-    return panelReadRpc('wear_plus_campaign_registry', {});
+    return panelReadRpc('wear_plus_campaign_registry', {}).then(registry => {
+      if (!Array.isArray(registry?.rows)) throw new Error('Реестр WB недоступен');
+      return registry;
+    });
   });
 }
 
@@ -3334,6 +3343,9 @@ function folkaCheckReadUser(userId){
   $('offline').textContent='';$('page').innerHTML=title('Автопилот рекламы','Проверяем доступ к панели…');
   folkaPaintShell();
 }
+function refreshForPanelUser(user){
+  setTimeout(async()=>{await refreshJob;if(folkaLastRead?.user!==user)await refresh()},0);
+}
 window.supabaseClient?.auth?.onAuthStateChange?.((event,session)=>{
   if(event==='SIGNED_OUT'&&folkaLastRead){
     folkaCheckReadUser(null);
@@ -3342,7 +3354,7 @@ window.supabaseClient?.auth?.onAuthStateChange?.((event,session)=>{
            ((folkaLastRead&&session.user.id!==folkaLastRead.user)||folkaReadStatus==='auth')){
     const userId=session.user.id;
     folkaCheckReadUser(userId);
-    setTimeout(async()=>{await refreshJob;if(folkaLastRead?.user!==userId)await refresh()},0);
+    refreshForPanelUser(userId);
   }
 });
 async function folkaReadFailed(error){
@@ -3388,29 +3400,79 @@ operationalControlSection=function(){
   if(data?.operationalLoading)return '<section class="box ops-control" id="operationalControl">'+section('Контроль работы автопилота','Паузы, запас и исполнение',pill('Загружается'))+'<p class="note">Сверяем операционные показатели отдельно. Основные разделы уже доступны; отсутствие ответа не означает отсутствие проблем.</p></section>';
   return folkaBaseOperationalSection();
 };
-refreshPanel=async function(){
+// Only disclosures opened by the reader suspend polling. Some sections open by default.
+document.addEventListener('click',event=>{
+  const details=event.target.closest?.('#page summary')?.parentElement;
+  if(details?.tagName==='DETAILS')details.dataset.readerDisclosure='';
+},true);
+function panelInteractionActive(){
+  return document.hidden || fundingBusy || ownerReplyBusy || apiSaving || savingPolicy || savingExclusion ||
+    Boolean($('wbPromoToken')?.value || document.querySelector('dialog[open], :popover-open, #page details[data-reader-disclosure][open], .agent-feed details[open]')) ||
+    document.activeElement?.matches('input,select,textarea,[contenteditable=true],.so-chart-field') ||
+    window.getSelection()?.isCollapsed===false;
+}
+async function readPanelInboxes(){
+  const [funding,functionHealth,ownerInbox,cpcTestInbox]=await Promise.all([
+    readFundingInbox(),readFunctionHealth(),readOwnerInbox(),readCpcTestInbox()
+  ]);
+  return {funding,functionHealth,ownerInbox,cpcTestInbox};
+}
+let backgroundJob=false;
+refresh=function(background=false){
+  // A manual retry or a refresh after saving must see changes made after the poll began.
+  if(refreshJob && backgroundJob && !background)return refreshJob.then(()=>refresh());
+  if(!refreshJob){
+    backgroundJob=background;
+    refreshJob=refreshPanel(background).finally(()=>{refreshJob=null;backgroundJob=false});
+  }
+  return refreshJob;
+};
+refreshPanel=async function(background=false){
   setRefreshBusy(true);
   const retry=document.querySelector('[data-folka-retry]');
   if(retry){retry.disabled=true;retry.textContent='Повторяем загрузку…'}
-  const safe=async fn=>{try{return await fn()}catch{return null}};
+  const previous=data, previousFunding=previous?.funding;
   try{
-    // Publish the authenticated core before independent, potentially expensive read models.
     const state=await readPanelWithRetry();
+    const user=state.panelSessionUser;
+    folkaCheckReadUser(user);
     const current={...state,funding:null,functionHealth:null,ownerInbox:null,cpcTestInbox:null,operationalControl:null,operationalLoading:true};
-    folkaCheckReadUser(state.panelSessionUser);
-    folkaLastRead={user:state.panelSessionUser,at:Date.now()};folkaReadStatus='ready';
+    if(previous && data===previous && previous.panelSessionUser===user){
+      // Stage every part of this seller's new snapshot while the published page stays usable.
+      const needsRegistry=Boolean(previous.registry || previous.registryLoading || page!=='rules');
+      const registry=needsRegistry ? readPanelRegistry(previous).then(
+        result=>({registry:result}), error=>({registryError:panelRegistryError(error),error})
+      ) : null;
+      const inboxes=await readPanelInboxes();
+      const [operationalControl,registryResult]=await Promise.all([readOperationalControl(),registry]);
+      const activeUser=await panelReadUser();
+      if(activeUser!==user){refreshForPanelUser(activeUser);return false}
+      if(data!==previous || (!needsRegistry && page!=='rules'))return false;
+      if(registryResult?.error?.login || registryResult?.error?.forbidden)throw registryResult.error;
+      if((background && panelInteractionActive()) || previous.funding!==previousFunding || fundingBusy || ownerReplyBusy)return false;
+      Object.assign(current,inboxes,{operationalControl,operationalLoading:false});
+      if(registryResult?.registryError)current.registryError=registryResult.registryError;
+      else if(registryResult)current.registry=registryResult.registry;
+      const x=window.scrollX, y=window.scrollY;
+      data=current;folkaLastRead={user,at:Date.now()};folkaReadStatus='ready';
+      $('offline').textContent=runtimeWarning(current.functionHealth);render();
+      if(background && (window.scrollX!==x || window.scrollY!==y))window.scrollTo({left:x,top:y,behavior:'instant'});
+      return true;
+    }
+    // A first load or a new session can show the core before its independent sources finish.
+    folkaLastRead={user,at:Date.now()};folkaReadStatus='ready';
     data=current;$('offline').textContent='Проверяем остатки и запросы владельцу…';render();
-    const [funding,functionHealth,ownerInbox,cpcTestInbox]=await Promise.all([safe(readFundingInbox),safe(readFunctionHealth),safe(readOwnerInbox),safe(readCpcTestInbox)]);
+    const inboxes=await readPanelInboxes();
     if(data!==current)return false;
-    Object.assign(current,{funding,functionHealth,ownerInbox,cpcTestInbox});
-    $('offline').textContent=runtimeWarning(functionHealth);render();
-    const operationalControl=await safe(readOperationalControl);
+    Object.assign(current,inboxes);
+    $('offline').textContent=runtimeWarning(current.functionHealth);render();
+    const operationalControl=await readOperationalControl();
     if(data!==current)return false;
     Object.assign(current,{operationalControl,operationalLoading:false});render();return true;
   }catch(e){
-    await folkaReadFailed(e);
+    await folkaReadFailed(e);folkaPaintShell();
     return false;
-  }finally{setRefreshBusy(false);folkaPaintShell()}
+  }finally{setRefreshBusy(false)}
 };
 const folkaBaseDetails=registryDetails;
 registryDetails=function(id){
