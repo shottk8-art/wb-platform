@@ -763,9 +763,8 @@ async function loadRegistry() {
   const current=data;
   if(current.registry||current.registryLoading||current.registryError)return;
   current.registryLoading=true;
-  try{const response=await window.supabaseClient.rpc('wear_plus_campaign_registry');if(response.error)throw response.error;
-    current.registry=response.data;
-  }catch{current.registryError='Реестр WB недоступен. Нажмите «Обновить данные».'}
+  try{current.registry=await readPanelRegistry(current);
+  }catch(error){current.registryError=error.code==='55000'?'WB ещё не подтвердил полный реестр кампаний. Повторите обновление после окончания сбора.':'Реестр WB недоступен. Нажмите «Обновить данные».'}
   finally{current.registryLoading=false;if(data===current){if(page==='campaigns')render();if(['stock','journal','agents'].includes(page))render();if(['decisions','requests','tests'].includes(page))renderBoard()}}
 }
 function exclusionControl(id){
@@ -2515,14 +2514,25 @@ async function panelReadSnapshot() {
   return {...state, journal, panelJournal: rows, panelSessionUser: userId};
 }
 
-async function readPanelWithRetry() {
+async function retryPanelRead(read) {
   try {
-    return await panelReadSnapshot();
+    return await read();
   } catch (error) {
     if (!['57014', 'snapshot_changed'].includes(error.code)) throw error;
     await new Promise(resolve => setTimeout(resolve, 650));
-    return panelReadSnapshot();
+    return read();
   }
+}
+
+function readPanelWithRetry() {
+  return retryPanelRead(panelReadSnapshot);
+}
+
+function readPanelRegistry(current) {
+  return retryPanelRead(() => {
+    if (current !== data) throw new Error('Экран уже обновлён');
+    return panelReadRpc('wear_plus_campaign_registry', {});
+  });
 }
 
 /* Visual composition only. Existing authenticated RPCs and action guards remain authoritative. */
