@@ -380,6 +380,11 @@ body .folka-header #desktopRoutes #nav a:hover:not(.on){background:#22272c0b;col
 .folka-notices{display:grid;gap:12px;margin:0 0 18px}.folka-notices .ops-trends{border-radius:20px;margin:0;padding:19px 22px;box-shadow:var(--folka-shadow)}.folka-notices h3{font-size:14px}.folka-notices .ops-list{margin-bottom:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 24px}.folka-notices .ops-list li{min-width:0}.folka-notices .ops-list :is(strong,span,small){display:block;overflow-wrap:anywhere}.folka-notices .ops-list span{font-size:11px}.folka-notices .ops-list strong{font-size:12px}.folka-notices .ops-trends>.note{margin-bottom:0}
 @media(max-width:800px){body .folka-header #desktopRoutes #nav a,button,.btn,select,summary,.seg button,.type-tabs a,.type-tabs button,.title .tools .btn,.folka-middle #homeTrend .sectionhead #range{min-height:44px}.iconbtn{min-width:44px;min-height:44px}.table button,.home-link{min-height:44px}.seg button{display:inline-flex;align-items:center;justify-content:center}.folka-notices .ops-list{grid-template-columns:1fr}.folka-notices .ops-trends{padding:18px}.home-details summary{align-content:center}}
 @media(max-width:800px){.seg button,.type-tabs a,.type-tabs button{min-width:44px}body .folka-header #desktopRoutes #nav a{flex:none;min-width:44px;padding:11px 14px}}
+.ticker-link:not([href]) .pulse{background:var(--mute)}
+.folka-recovery{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:16px}
+.folka-recovery h2{margin:0}
+.folka-recovery button{min-height:44px}
+.folka-top.folka-saved-metrics{display:block}
 
 .folka-dock #refresh>span{display:none}.registry-card-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}.folka-campaign-card{background:var(--paper);border:1px solid var(--line);border-radius:18px;padding:18px;min-width:0}.campaign-card-name{padding-bottom:14px;border-bottom:1px solid var(--line);font-size:13px;font-weight:700}.campaign-card-name small{display:block;font-size:10px;margin-top:4px}.campaign-card-name button{border:0;background:none;color:var(--blue);padding:0;text-align:left;font:inherit}.folka-campaign-card dl{display:grid;grid-template-columns:1fr 1fr;gap:13px;margin-bottom:0}.folka-campaign-card dt{font-size:10px;color:var(--mute)}.folka-campaign-card dd{font-size:13px;margin:4px 0 0;overflow-wrap:anywhere}.folka-campaign-card dd small{display:block;font-size:10px}.folka-campaign-card dd button{border:0;background:none;color:var(--blue);padding:0;font:inherit}.folka-view-tools{margin-left:auto}.folka-campaign-card .pill{font-size:10px}@media(max-width:1100px){.registry-card-grid{grid-template-columns:1fr 1fr}}@media(max-width:600px){.registry-card-grid{grid-template-columns:1fr}.folka-view-tools{margin-left:0}}
 </style></head><body>
@@ -2427,7 +2432,100 @@ async function refreshPanel(){setRefreshBusy(true);try{const [state,inbox,health
 document.addEventListener('click',e=>{const c=e.target.closest('[data-camp]'),b=e.target.closest('[data-chart]');if(c)detail(c.dataset.camp);if(b){chartType=b.dataset.chart;drawChart();for(const btn of b.parentElement.querySelectorAll('[data-chart]')){btn.classList.toggle('sel',btn===b);btn.setAttribute('aria-pressed',String(btn===b))}}});setupRouteMenu();window.addEventListener('hashchange',onPanelRouteChange);let resize;window.addEventListener('resize',()=>{clearTimeout(resize);resize=setTimeout(drawChart,100)});$('refresh').onclick=async()=>{if(await refresh())say('Данные панели обновлены')};/* Initial read starts after the Folka layer is installed. */function refreshVisiblePanel(){if(data&&!fundingBusy&&!ownerReplyBusy&&!apiSaving&&!$('wbPromoToken')?.value&&!document.hidden&&!$('modal').open&&!document.querySelector('.agent-feed details[open]')&&!['INPUT','SELECT','TEXTAREA'].includes(document.activeElement?.tagName))refresh()}
 setInterval(refreshVisiblePanel,60000);
 document.addEventListener('visibilitychange',()=>{refreshVisiblePanel();if(document.visibilityState==='visible')watchOwnerRequestDisplays();else ownerDisplayObserver?.disconnect()});
-</script><script>/* Visual composition only. Existing authenticated RPCs and action guards remain authoritative. */
+</script><script>async function panelReadUser() {
+  const client = window.supabaseClient;
+  if (!client) throw new Error('Сервис панели продавца недоступен');
+  const session = await client.auth.getSession();
+  const userId = session.data?.session?.user?.id;
+  folkaCheckReadUser(userId);
+  if (!userId) {
+    throw Object.assign(new Error('Требуется вход в панель продавца'), {login: true});
+  }
+  return userId;
+}
+
+async function panelReadRpc(name, args) {
+  const {data: result, error} = await window.supabaseClient.rpc(name, args);
+  if (!error) return result;
+  const denied = error.code === '42501';
+  const login = error.code === 'PGRST301' || error.code === 'PGRST303';
+  const message = denied ? 'У этой учётной записи нет доступа к пульту WEAR PLUS'
+    : login ? 'Требуется вход в панель продавца' : error.message;
+  throw Object.assign(new Error(message), {code: error.code, forbidden: denied, login});
+}
+
+async function panelReadSnapshot() {
+  const userId = await panelReadUser();
+  const previous = data?.panelSessionUser === userId ? data.panelJournal : null;
+  const state = await panelReadRpc('wear_plus_pilot_panel', {p_mode: 'read_manifest'});
+  const manifest = state?.journalManifest;
+  if (!Array.isArray(manifest)) throw new Error('Сервер не вернул состав журнала');
+  const rows = new Map();
+  const batches = [];
+  let batch = [], bytes = 0;
+  for (const [id, version, size] of manifest) {
+    const cached = previous?.get(id);
+    if (cached && cached.version === version) {
+      rows.set(id, cached);
+      continue;
+    }
+    if (batch.length && (batch.length >= 384 || bytes + size > 800000)) {
+      batches.push(batch);
+      batch = [];
+      bytes = 0;
+    }
+    batch.push(id);
+    bytes += size;
+  }
+  if (batch.length) batches.push(batch);
+  const progress = !data && document.querySelector('#page .folka-loading')
+    ? document.querySelector('#page .title .sub') : null;
+  function showProgress() {
+    if (progress) progress.textContent = 'Получаем журнал: ' + num(rows.size) + ' из ' + num(manifest.length) + ' записей';
+  }
+  if (batches.length) showProgress();
+
+  // Drain in-flight reads on failure before retrying. New batches stop immediately.
+  let next = 0, failure;
+  async function readBatches() {
+    while (!failure && next < batches.length) {
+      try {
+        const ids = batches[next++];
+        const page = await panelReadRpc('wear_plus_pilot_journal_rows', {p_ids: ids});
+        if (!Array.isArray(page)) throw new Error('Сервер не вернул записи журнала');
+        for (const {version, ...row} of page) rows.set(row.id, {version, row});
+        showProgress();
+      } catch (error) {
+        failure ??= error;
+      }
+    }
+  }
+  await Promise.all(Array.from({length: Math.min(3, batches.length)}, readBatches));
+  if (failure) throw failure;
+  if (await panelReadUser() !== userId) throw Object.assign(new Error('Учётная запись изменилась'), {code: 'snapshot_changed'});
+  // Keep exact snapshot order, raw before/after strings and deletions. Never publish partial history.
+  const journal = manifest.map(([id, version]) => {
+    const entry = rows.get(id);
+    if (!entry || entry.version !== version) {
+      throw Object.assign(new Error('Журнал изменился во время загрузки'), {code: 'snapshot_changed'});
+    }
+    return entry.row;
+  });
+  delete state.journalManifest;
+  return {...state, journal, panelJournal: rows, panelSessionUser: userId};
+}
+
+async function readPanelWithRetry() {
+  try {
+    return await panelReadSnapshot();
+  } catch (error) {
+    if (!['57014', 'snapshot_changed'].includes(error.code)) throw error;
+    await new Promise(resolve => setTimeout(resolve, 650));
+    return panelReadSnapshot();
+  }
+}
+
+/* Visual composition only. Existing authenticated RPCs and action guards remain authoritative. */
 paths.search='<circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 4.5 4.5"/>';
 paths.bell='<path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/>';
 paths.moon='<path d="M20 14a8 8 0 0 1-10-10 9 9 0 1 0 10 10Z"/>';
@@ -2438,6 +2536,7 @@ paths.tests='<path d="M9 3h6M10 3v6l-6 10a1.4 1.4 0 0 0 1 2h14a1.4 1.4 0 0 0 1-2
 paths.arrow='<path d="M5 12h14m-5-5 5 5-5 5"/>';
 
 let folkaTheme='light',folkaLayout='table',folkaFinderItems=[],folkaFinderIndex=0,folkaPausedRequested=false;
+let folkaLastRead=null,folkaReadStatus='loading';
 try{folkaTheme=localStorage.getItem('wear-plus-folka-theme')==='dark'?'dark':'light';folkaLayout=localStorage.getItem('wear-plus-folka-campaign-view')==='cards'?'cards':'table'}catch{}
 document.documentElement.dataset.theme=folkaTheme;
 function folkaSetTheme(){
@@ -2458,10 +2557,79 @@ function folkaPaintShell(){
   const count=folkaPendingCount(),complete=Boolean(data?.ownerInbox&&data?.funding&&data?.cpcTestInbox),badge=$('notificationCount');
   badge.hidden=count==null||count===0;badge.textContent=count==null?'':num(count)+(complete?'':'+');$('notificationButton').setAttribute('aria-label',count==null?'Решения · полнота списка не сверена':'Решения · '+(complete?'открытых запросов ':'не менее ')+num(count));
   const event=data?.journal?.find(e=>e.result==='confirmed')||data?.journal?.[0];
-  $('tickerText').textContent=event?event.action+(event.campaign?' · кампания '+event.campaign:'')+' · '+stamp(event.time):data?'Проверьте свежесть источников перед решением':'Загружаем данные рекламного контура…';
+  const unavailable={loading:'Загружаем данные рекламного контура…',failed:'Свежие данные недоступны',auth:'Для просмотра нужен доступ к панели'};
+  $('tickerText').textContent=event?event.action+(event.campaign?' · кампания '+event.campaign:'')+' · '+stamp(event.time):data?'Проверьте свежесть источников перед решением':unavailable[folkaReadStatus];
+  const ticker=$('tickerText').closest('a');
+  ticker.querySelector('.ticker-label').textContent=data?'Последнее':'Статус';
+  if(data){ticker.href='#journal';ticker.setAttribute('aria-label','Последнее событие · открыть журнал')}
+  else{ticker.removeAttribute('href');ticker.removeAttribute('aria-label')}
+  $('notificationButton').disabled=!data;
+  document.querySelector('.folka-dock [data-folka-search]').disabled=!data;
+  for(const link of document.querySelectorAll('.folka-dock a,#accountMenu [data-folka-nav]'))link.inert=!data;
   $('tickerDate').textContent=df(new Date(),{day:'numeric',month:'long',year:'numeric'})+' · Тбилиси';
   const requests=data?.ownerInbox?.requests||[],alerts=data?.cpcTestInbox?.pending||[];
   $('notificationMenu').innerHTML='<h3>Требуют решения</h3>'+(requests.slice(0,3).map(r=>'<a href="#requests" data-folka-nav><span>'+esc(r.name||'Кампания '+r.campaign)+'<small>'+esc(r.requested_amount_rub!=null?rub(r.requested_amount_rub):'Проверка в кабинете WB')+' · '+(ownerRequestFresh(r,data.ownerInbox?.fresh)?'свежая сверка':'нужна сверка')+'</small></span>'+icon('arrow')+'</a>').join(''))+alerts.slice(0,2).map(a=>'<a href="#tests" data-folka-nav><span>Тест CPC · '+esc(a.sku||a.campaign)+'<small>Расход с начала теста '+rub(a.spent_rub)+'</small></span>'+icon('tests')+'</a>').join('')+(count===0?'<p class="note" style="padding:0 9px">Открытых запросов в загруженном срезе нет.</p>':count==null?'<p class="note" style="padding:0 9px">Полный список пока не сверён. Обновите данные.</p>':'')+'<div class="pop-divider"></div><a href="#requests" data-folka-nav>Все решения '+icon('arrow')+'</a>';
+}
+function folkaClearPrivateView(){
+  data=null;ownerDisplayObserver?.disconnect();closeRouteMenu();
+  $('routeMenuButton').hidden=true;$('nav').replaceChildren();
+  for(const id of ['modal','folkaFinder'])if($(id).open)$(id).close();
+  for(const id of ['notificationMenu','accountMenu'])if($(id).matches(':popover-open'))$(id).hidePopover();
+  $('dialogcontent').replaceChildren();$('finderResults').replaceChildren();$('finderInput').value='';folkaFinderItems=[];
+  $('toast').textContent='';
+  homeSeries=[];folkaPausedRequested=false;
+}
+function folkaCheckReadUser(userId){
+  if(!folkaLastRead||folkaLastRead.user===userId)return;
+  folkaLastRead=null;folkaReadStatus='loading';folkaClearPrivateView();
+  $('offline').textContent='';$('page').innerHTML=title('Автопилот рекламы','Проверяем доступ к панели…');
+  folkaPaintShell();
+}
+window.supabaseClient?.auth?.onAuthStateChange?.((event,session)=>{
+  if(event==='SIGNED_OUT'&&folkaLastRead){
+    folkaCheckReadUser(null);
+    void folkaReadFailed({login:true,message:'Требуется вход в панель продавца'}).then(folkaPaintShell);
+  }else if(event==='SIGNED_IN'&&session?.user?.id&&
+           ((folkaLastRead&&session.user.id!==folkaLastRead.user)||folkaReadStatus==='auth')){
+    const userId=session.user.id;
+    folkaCheckReadUser(userId);
+    setTimeout(async()=>{await refreshJob;if(folkaLastRead?.user!==userId)await refresh()},0);
+  }
+});
+async function folkaReadFailed(error){
+  let keep=false;
+  if(folkaLastRead?.user&&!error.login&&!error.forbidden){
+    try{
+      const session=await window.supabaseClient.auth.getSession();
+      keep=!session.error&&session.data?.session?.user?.id===folkaLastRead.user;
+    }catch{}
+  }
+  if(keep&&data){
+    folkaLastRead.metrics=document.querySelector('.folka-top .metrics')?.cloneNode(true);
+    folkaLastRead.event=data.journal?.length?$('tickerText').textContent:'';
+  }
+  if(!keep)folkaLastRead=null;
+  folkaClearPrivateView();
+  const host=$('page'),warning=$('offline');
+  warning.textContent='';
+  if(error.login||error.forbidden){
+    folkaReadStatus='auth';
+    host.innerHTML='<div class="title"><h1>Рекламный автопилот</h1></div><section class="box"><h2>'+esc(error.message)+'</h2><p>Откройте кабинет под учётной записью администратора. Вернитесь на эту вкладку и обновите данные.</p><a class="btn primary" href="/index.html" target="_blank" rel="noopener">Открыть вход в кабинет</a></section>';
+    return;
+  }
+  folkaReadStatus='failed';
+  const timedOut=error.code==='57014'||/statement timeout/i.test(error.message);
+  const explanation=timedOut?'Сервер не успел подготовить данные.':'Не удалось получить данные с сервера.';
+  const retry='<button type="button" class="btn primary" data-folka-refresh data-folka-retry>Повторить загрузку</button>';
+  host.innerHTML=title('Автопилот рекламы','WEAR PLUS')+'<section class="box folka-recovery"><h2>'+explanation+'</h2>'+retry+'</section>';
+  if(!folkaLastRead)return;
+  const when=stamp(folkaLastRead.at)+' · Тбилиси';
+  warning.textContent='Показаны последние полученные данные ('+when+'). Для решений нужна свежая сверка.';
+  if(folkaLastRead.metrics){
+    const snapshot=document.createElement('section');snapshot.className='folka-top folka-saved-metrics';
+    snapshot.setAttribute('aria-label','Показатели предыдущей загрузки');snapshot.append(folkaLastRead.metrics);host.append(snapshot);
+  }
+  if(folkaLastRead.event){const last=document.createElement('p');last.className='note';last.textContent='Последнее событие · '+folkaLastRead.event;host.append(last)}
 }
 function folkaHero(){
   const reg=data.registry,excluded=new Set(data.excludedCampaigns.map(r=>String(r.id))),unique=new Map();
@@ -2562,11 +2730,15 @@ operationalControlSection=function(){
 };
 refreshPanel=async function(){
   setRefreshBusy(true);
+  const retry=document.querySelector('[data-folka-retry]');
+  if(retry){retry.disabled=true;retry.textContent='Повторяем загрузку…'}
   const safe=async fn=>{try{return await fn()}catch{return null}};
   try{
     // Publish the authenticated core before independent, potentially expensive read models.
-    const state=await call('/api/state');
+    const state=await readPanelWithRetry();
     const current={...state,funding:null,functionHealth:null,ownerInbox:null,cpcTestInbox:null,operationalControl:null,operationalLoading:true};
+    folkaCheckReadUser(state.panelSessionUser);
+    folkaLastRead={user:state.panelSessionUser,at:Date.now()};folkaReadStatus='ready';
     data=current;$('offline').textContent='Проверяем остатки и запросы владельцу…';render();
     const [funding,functionHealth,ownerInbox,cpcTestInbox]=await Promise.all([safe(readFundingInbox),safe(readFunctionHealth),safe(readOwnerInbox),safe(readCpcTestInbox)]);
     if(data!==current)return false;
@@ -2576,9 +2748,7 @@ refreshPanel=async function(){
     if(data!==current)return false;
     Object.assign(current,{operationalControl,operationalLoading:false});render();return true;
   }catch(e){
-    $('offline').textContent='Не удалось обновить данные. '+e.message+'. Нажмите «Обновить данные».';
-    if(e.login||e.forbidden){data=null;closeRouteMenu();$('routeMenuButton').hidden=true;$('nav').innerHTML='';$('offline').textContent='';$('page').innerHTML='<div class="title"><h1>Рекламный автопилот</h1></div><section class="box"><h2>'+esc(e.message)+'</h2><p>Откройте кабинет под учётной записью администратора. Вернитесь на эту вкладку и обновите данные.</p><a class="btn primary" href="/index.html" target="_blank" rel="noopener">Открыть вход в кабинет</a></section>'}
-    else if(!data)$('page').innerHTML='<h1>Обзор рекламы</h1>';
+    await folkaReadFailed(e);
     return false;
   }finally{setRefreshBusy(false);folkaPaintShell()}
 };
@@ -2592,7 +2762,7 @@ registryDetails=function(id){
 };
 
 function folkaOpenSearch(){
-  const modal=$('folkaFinder');if(modal.open)return;
+  const modal=$('folkaFinder');if(!data||modal.open)return;
   $('finderInput').value='';folkaFinderIndex=0;folkaFind('');modal.showModal();$('finderInput').focus();
 }
 function folkaFind(q){
