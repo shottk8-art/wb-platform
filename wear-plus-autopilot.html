@@ -317,6 +317,7 @@ body,button,select,input{font-variant-numeric:tabular-nums}button:focus-visible,
 .mg-bid-status:empty{display:none}
 @media(max-width:650px){.mg-bid-control{align-items:flex-start}.mg-bid-status{text-align:start}.mg-bid-label{flex-direction:row-reverse}}
 @media(forced-colors:active){.mg-bid-label input{appearance:auto;width:22px;height:22px}.mg-bid-label input:after{display:none}}
+@media(max-width:690px),(pointer:coarse){.table button{min-height:44px;min-width:44px;padding:6px 8px}.table .article-action{min-height:44px}.table .reset{min-height:44px}}
 </style></head><body>
 <aside><a class="brand" href="/app.html" aria-label="Панель продавца"><img src="/assets/icons/icon-light.svg?v=20261019-icon1" width="38" height="38" alt=""><b>Панель продавца</b></a><div class="workspace"><i>WB</i><div>Wear Plus<small>Wildberries</small></div></div><div id="desktopRoutes"><nav id="nav" aria-label="Разделы WEAR PLUS"></nav></div><div class="sidebottom"><span class="pulse"></span><div>Автопилот WB<small>Ежечасная проверка</small></div></div></aside>
 <main><header><div class="route-controls"><a class="platform-home" href="/app.html" aria-label="Панель продавца"><img src="/assets/icons/icon-light.svg?v=20261019-icon1" width="26" height="26" alt=""></a><span class="crumb">Wear Plus</span><span class="slash">/</span><b id="crumb">Обзор</b><button type="button" id="routeMenuButton" hidden aria-expanded="false" aria-controls="routePanel">Разделы</button><div id="routePanel" hidden></div></div><button id="refresh" class="iconbtn" title="Обновить данные" aria-label="Обновить данные"></button></header><div id="offline" role="status"></div><div id="page" aria-live="polite"><h1>Рекламный автопилот</h1><p>Загружаем данные WEAR PLUS…</p></div></main>
@@ -1370,8 +1371,12 @@ function monitorOverview(cycle,old){
     (data.functionHealth?.owners?.monitor!==true||isFunctionEvent(e));
   const confirmed=agentEvents().find(e=>isMonitorEnd(e)&&journalValue(e.after)?.complete===true);
   const complete=cycle?journalValue(cycle.after)?.complete:null;
-  const state=!cycle?'Нет данных':complete===false?'Неполная сверка':old?'Данные устарели':complete===true?'Данные сверены':'Полнота неизвестна';
-  const color=complete===true&&!old?'ok':'';
+  const h=data.functionHealth,stockDates=[h?.stocks?.wb,h?.stocks?.seller];
+  const stockKnown=stockDates.every(t=>t&&Number.isFinite(Date.parse(t)));
+  const stockFresh=stockKnown&&stockDates.every(t=>Date.now()-Date.parse(t)<=2*60*60*1000&&Date.parse(t)<=Date.now()+60000);
+  const blocked=h?.current?.stage==='blocked';
+  const state=!h?'Состояние недоступно':blocked?'Сбор прерван':!stockKnown?'Остатки не подтверждены':!stockFresh?'Остатки устарели':!cycle?'Нет данных':complete===false?'Неполная сверка':old?'Данные устарели':complete===true?'Данные сверены':'Полнота неизвестна';
+  const color=h&&stockFresh&&!blocked&&complete===true&&!old?'ok':'bad';
   const row=(label,time)=>'<div><dt>'+label+'</dt><dd>'+esc(time?stamp(time):'Нет данных')+'</dd></div>';
   return '<section class="box sync-panel">'+section('Мониторинг WB','',pill(state,color))+
     '<dl>'+row('Последняя полная сверка',confirmed?.time)+(cycle&&cycle.id!==confirmed?.id?row('Последняя попытка',cycle.time):'')+'</dl>'+
@@ -2213,7 +2218,14 @@ function setRefreshBusy(busy){
   button.setAttribute('aria-label',busy?'Обновляем данные':'Обновить данные');
   button.innerHTML=icon('refresh')+'<span>'+(busy?'Обновляем…':'Обновить')+'</span>';
 }
-async function refreshPanel(){setRefreshBusy(true);try{const [state,inbox,health,ownerInbox,cpcTestInbox]=await Promise.all([call('/api/state'),readFundingInbox(),readFunctionHealth(),readOwnerInbox(),readCpcTestInbox()]);data={...state,funding:inbox,functionHealth:health,ownerInbox,cpcTestInbox};$('offline').textContent='';render();return true}catch(e){$('offline').textContent='Не удалось обновить данные. '+e.message+'. Нажмите «Обновить данные».';if(e.login||e.forbidden){data=null;closeRouteMenu();$('routeMenuButton').hidden=true;$('nav').innerHTML='';$('offline').textContent='';$('page').innerHTML='<div class="title"><h1>Рекламный автопилот</h1></div><section class="box"><h2>'+esc(e.message)+'</h2><p>Откройте кабинет под учётной записью администратора. Вернитесь на эту вкладку и обновите данные.</p><a class="btn primary" href="/index.html" target="_blank" rel="noopener">Открыть вход в кабинет</a></section>'}else if(!data)$('page').innerHTML='<h1>Обзор рекламы</h1>'}finally{setRefreshBusy(false)}}
+function runtimeWarning(health){
+  if(!health)return 'Не удалось проверить состояние автопилота и доступные остатки WB. Нажмите «Обновить». Последние итоги показаны по журналу.';
+  const dates=[health.stocks?.wb,health.stocks?.seller];
+  if(dates.some(t=>!t||!Number.isFinite(Date.parse(t))))return 'Доступные остатки ФБО и ФБС подтверждены не полностью. Запуск рекламы требует свежей сверки WB.';
+  if(dates.some(t=>Date.now()-Date.parse(t)>2*60*60*1000||Date.parse(t)>Date.now()+60000))return 'Сверка доступных остатков WB устарела. Нажмите «Обновить» и проверьте расписание сборов.';
+  return '';
+}
+async function refreshPanel(){setRefreshBusy(true);try{const [state,inbox,health,ownerInbox,cpcTestInbox]=await Promise.all([call('/api/state'),readFundingInbox(),readFunctionHealth(),readOwnerInbox(),readCpcTestInbox()]);data={...state,funding:inbox,functionHealth:health,ownerInbox,cpcTestInbox};$('offline').textContent=runtimeWarning(health);render();return true}catch(e){$('offline').textContent='Не удалось обновить данные. '+e.message+'. Нажмите «Обновить данные».';if(e.login||e.forbidden){data=null;closeRouteMenu();$('routeMenuButton').hidden=true;$('nav').innerHTML='';$('offline').textContent='';$('page').innerHTML='<div class="title"><h1>Рекламный автопилот</h1></div><section class="box"><h2>'+esc(e.message)+'</h2><p>Откройте кабинет под учётной записью администратора. Вернитесь на эту вкладку и обновите данные.</p><a class="btn primary" href="/index.html" target="_blank" rel="noopener">Открыть вход в кабинет</a></section>'}else if(!data)$('page').innerHTML='<h1>Обзор рекламы</h1>'}finally{setRefreshBusy(false)}}
 document.addEventListener('click',e=>{const c=e.target.closest('[data-camp]'),b=e.target.closest('[data-chart]');if(c)detail(c.dataset.camp);if(b){chartType=b.dataset.chart;drawChart();for(const btn of b.parentElement.querySelectorAll('[data-chart]')){btn.classList.toggle('sel',btn===b);btn.setAttribute('aria-pressed',String(btn===b))}}});setupRouteMenu();window.addEventListener('hashchange',onPanelRouteChange);let resize;window.addEventListener('resize',()=>{clearTimeout(resize);resize=setTimeout(drawChart,100)});$('refresh').onclick=async()=>{if(await refresh())say('Данные панели обновлены')};refresh();function refreshVisiblePanel(){if(data&&!fundingBusy&&!ownerReplyBusy&&!apiSaving&&!$('wbPromoToken')?.value&&!document.hidden&&!$('modal').open&&!document.querySelector('.agent-feed details[open]')&&!['INPUT','SELECT','TEXTAREA'].includes(document.activeElement?.tagName))refresh()}
 setInterval(refreshVisiblePanel,60000);
 document.addEventListener('visibilitychange',refreshVisiblePanel);
