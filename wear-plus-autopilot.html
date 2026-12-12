@@ -318,6 +318,7 @@ body,button,select,input{font-variant-numeric:tabular-nums}button:focus-visible,
 @media(max-width:650px){.mg-bid-control{align-items:flex-start}.mg-bid-status{text-align:start}.mg-bid-label{flex-direction:row-reverse}}
 @media(forced-colors:active){.mg-bid-label input{appearance:auto;width:22px;height:22px}.mg-bid-label input:after{display:none}}
 @media(max-width:690px),(pointer:coarse){.table button{min-height:44px;min-width:44px;padding:6px 8px}.table .article-action{min-height:44px}.table .reset{min-height:44px}}
+.journal-pagination{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:14px;margin-top:20px}.journal-pagination .btn{min-height:44px}.journal-pagination span{font-size:14px;color:var(--mute)}
 </style></head><body>
 <aside><a class="brand" href="/app.html" aria-label="Панель продавца"><img src="/assets/icons/icon-light.svg?v=20261019-icon1" width="38" height="38" alt=""><b>Панель продавца</b></a><div class="workspace"><i>WB</i><div>Wear Plus<small>Wildberries</small></div></div><div id="desktopRoutes"><nav id="nav" aria-label="Разделы WEAR PLUS"></nav></div><div class="sidebottom"><span class="pulse"></span><div>Автопилот WB<small>Ежечасная проверка</small></div></div></aside>
 <main><header><div class="route-controls"><a class="platform-home" href="/app.html" aria-label="Панель продавца"><img src="/assets/icons/icon-light.svg?v=20261019-icon1" width="26" height="26" alt=""></a><span class="crumb">Wear Plus</span><span class="slash">/</span><b id="crumb">Обзор</b><button type="button" id="routeMenuButton" hidden aria-expanded="false" aria-controls="routePanel">Разделы</button><div id="routePanel" hidden></div></div><button id="refresh" class="iconbtn" title="Обновить данные" aria-label="Обновить данные"></button></header><div id="offline" role="status"></div><div id="page" aria-live="polite"><h1>Рекламный автопилот</h1><p>Загружаем данные WEAR PLUS…</p></div></main>
@@ -843,7 +844,27 @@ function journalCell(e,value){
   return label&&label!==raw?esc(label)+'<details><summary>Исходная запись</summary>'+esc(raw)+'</details>':esc(raw);
 }
 function filteredEvents(){let q=search.trim().toLowerCase();return data.journal.filter(e=>(filter==='all'||e.result===filter)&&[e.action,e.reason,e.campaign,e.sku,e.actor,e.before,e.after].join(' ').toLowerCase().includes(q))}
-function fill(){if(!$('results'))return;if(page==='stock'){$('results').innerHTML=articleTable(search.trim().toLowerCase());return}if(page==='campaigns'){registryTable();if(campaignType!=='excluded')void loadRegistry();return}let head,rows;{head=['Время / автор','Действие','До','После','Причина','Результат'];rows=filteredEvents().map(e=>'<tr><td>'+stamp(e.time)+'<small>'+esc(e.actor)+'</small></td><td class="wrap">'+esc(e.action)+'<small>'+esc([e.campaign&&'ID '+e.campaign,e.sku&&'WB '+e.sku].filter(Boolean).join(' · '))+'</small></td><td class="wrap">'+journalCell(e,e.before)+'</td><td class="wrap">'+(e.action==='Очередь задач'?esc(num(reportQueue(e)?.length)+' задач'):journalCell(e,e.after))+'</td><td class="wrap">'+esc(readableReason(e))+'</td><td>'+pill(status[e.result],e.result==='confirmed'?'ok':e.result==='blocked'||e.result==='uncertain'?'bad':'blue')+'</td></tr>')}$('resultCount').textContent='Строк: '+rows.length;$('results').innerHTML=table(head,rows)}
+let journalPage=0,journalQueryKey='';
+const journalPageSize=100;
+function journalWindow(){
+  const key=filter+'\n'+search.trim().toLowerCase();
+  if(key!==journalQueryKey){journalPage=0;journalQueryKey=key}
+  const all=filteredEvents(),pages=Math.max(1,Math.ceil(all.length/journalPageSize));
+  journalPage=Math.max(0,Math.min(journalPage,pages-1));
+  const start=journalPage*journalPageSize;
+  return {rows:all.slice(start,start+journalPageSize),total:all.length,start,pages};
+}
+function journalPagination(){
+  const w=journalWindow();
+  if(w.pages<=1)return '';
+  return '<nav class="journal-pagination" aria-label="Страницы журнала"><button class="btn" data-journal-page="-1" '+(journalPage===0?'disabled':'')+'>Назад</button><span>Страница '+num(journalPage+1)+' из '+num(w.pages)+'</span><button class="btn" data-journal-page="1" '+(journalPage===w.pages-1?'disabled':'')+'>Далее</button></nav>';
+}
+document.addEventListener('click',e=>{
+  const b=e.target.closest('[data-journal-page]');
+  if(!b||b.disabled||page!=='journal')return;
+  journalPage+=Number(b.dataset.journalPage);fill();$('results').scrollIntoView({block:'start'});
+});
+function fill(){if(!$('results'))return;if(page==='stock'){$('results').innerHTML=articleTable(search.trim().toLowerCase());return}if(page==='campaigns'){registryTable();if(campaignType!=='excluded')void loadRegistry();return}let head,rows;{head=['Время / автор','Действие','До','После','Причина','Результат'];rows=journalWindow().rows.map(e=>'<tr><td>'+stamp(e.time)+'<small>'+esc(e.actor)+'</small></td><td class="wrap">'+esc(e.action)+'<small>'+esc([e.campaign&&'ID '+e.campaign,e.sku&&'WB '+e.sku].filter(Boolean).join(' · '))+'</small></td><td class="wrap">'+journalCell(e,e.before)+'</td><td class="wrap">'+(e.action==='Очередь задач'?esc(num(reportQueue(e)?.length)+' задач'):journalCell(e,e.after))+'</td><td class="wrap">'+esc(readableReason(e))+'</td><td>'+pill(status[e.result],e.result==='confirmed'?'ok':e.result==='blocked'||e.result==='uncertain'?'bad':'blue')+'</td></tr>')}const w=journalWindow();$('resultCount').textContent=w.total?'Строки '+num(w.start+1)+'–'+num(w.start+rows.length)+' из '+num(w.total):'Строк: 0';$('results').innerHTML=table(head,rows)+journalPagination()}
 let apiSaving=false;
 function apiCard(){
  return '<details class="mg-disclosure api-connection" data-management-section="connection"><summary>Подключение WB <span id="apiState" role="status" class="pill">Проверяем…</span></summary><div class="mg-detail-body">'+
