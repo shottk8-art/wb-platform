@@ -2557,14 +2557,18 @@ function folkaSetTheme(){
 function folkaPaintTheme(){
   for(const b of document.querySelectorAll('[data-folka-theme]')){b.innerHTML=icon(folkaTheme==='dark'?'sun':'moon')+(b.closest('.folka-dock')?'<span class="dock-tip">Сменить тему</span>':'<span>'+(folkaTheme==='dark'?'Светлая тема':'Тёмная тема')+'</span>');b.setAttribute('aria-label',folkaTheme==='dark'?'Включить светлую тему':'Включить тёмную тему')}
 }
+function folkaPendingComplete(){
+  return Boolean(data?.ownerInbox?.fresh===true&&data.ownerInbox.complete!==false&&
+    Array.isArray(data.ownerInbox.requests)&&Array.isArray(data?.funding?.requests)&&Array.isArray(data?.cpcTestInbox?.pending));
+}
 function folkaPendingCount(){
   if(!data)return null;
   const n=(data.ownerInbox?.requests?.length||0)+(data.funding?.requests?.length||0)+(data.cpcTestInbox?.pending?.length||0);
-  return data.ownerInbox&&data.funding&&data.cpcTestInbox?n:n||null;
+  return folkaPendingComplete()?n:n||null;
 }
 function folkaPaintShell(){
   folkaPaintTheme();
-  const count=folkaPendingCount(),complete=Boolean(data?.ownerInbox&&data?.funding&&data?.cpcTestInbox),badge=$('notificationCount');
+  const count=folkaPendingCount(),complete=folkaPendingComplete(),badge=$('notificationCount');
   badge.hidden=count==null||count===0;badge.textContent=count==null?'':num(count)+(complete?'':'+');$('notificationButton').setAttribute('aria-label',count==null?'Решения · полнота списка не сверена':'Решения · '+(complete?'открытых запросов ':'не менее ')+num(count));
   const event=data?.journal?.find(e=>e.result==='confirmed')||data?.journal?.[0];
   const unavailable={loading:'Загружаем данные рекламного контура…',failed:'Свежие данные недоступны',auth:'Для просмотра нужен доступ к панели'};
