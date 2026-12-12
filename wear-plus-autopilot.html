@@ -387,6 +387,741 @@ body .folka-header #desktopRoutes #nav a:hover:not(.on){background:#22272c0b;col
 .folka-top.folka-saved-metrics{display:block}
 
 .folka-dock #refresh>span{display:none}.registry-card-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}.folka-campaign-card{background:var(--paper);border:1px solid var(--line);border-radius:18px;padding:18px;min-width:0}.campaign-card-name{padding-bottom:14px;border-bottom:1px solid var(--line);font-size:13px;font-weight:700}.campaign-card-name small{display:block;font-size:10px;margin-top:4px}.campaign-card-name button{border:0;background:none;color:var(--blue);padding:0;text-align:left;font:inherit}.folka-campaign-card dl{display:grid;grid-template-columns:1fr 1fr;gap:13px;margin-bottom:0}.folka-campaign-card dt{font-size:10px;color:var(--mute)}.folka-campaign-card dd{font-size:13px;margin:4px 0 0;overflow-wrap:anywhere}.folka-campaign-card dd small{display:block;font-size:10px}.folka-campaign-card dd button{border:0;background:none;color:var(--blue);padding:0;font:inherit}.folka-view-tools{margin-left:auto}.folka-campaign-card .pill{font-size:10px}@media(max-width:1100px){.registry-card-grid{grid-template-columns:1fr 1fr}}@media(max-width:600px){.registry-card-grid{grid-template-columns:1fr}.folka-view-tools{margin-left:0}}
+/* Shared reading surface, navigation and controls for the seller workspace. */
+:root {
+  --studio-canvas: 1576px;
+  --studio-left: clamp(86px, 7vw, 104px);
+  --studio-right: clamp(24px, 2.45vw, 42px);
+  --studio-gap: 18px;
+  --studio-radius: 22px;
+  --studio-ink: #252b2e;
+  --studio-mute: #626963;
+  --studio-line: #dbddd3;
+  --studio-paper: #fffefb;
+  --studio-slate: #252d2f;
+  --studio-blue: #466981;
+  --studio-gold: #ebcb76;
+  --studio-mint: #b9d3bd;
+  --studio-rose: #e3b7a9;
+  --studio-good: #32634a;
+  --studio-bad: #8c4437;
+  --studio-glass: #fffdf7b5;
+  --studio-ring: #ffffffbf;
+  --studio-hover: #e9eae2;
+  --studio-shadow: 0 2px 3px -2px #28332615, 0 10px 32px -25px #25372540;
+  --ink: var(--studio-ink);
+  --mute: var(--studio-mute);
+  --line: var(--studio-line);
+  --paper: var(--studio-paper);
+  --blue: var(--studio-blue);
+  --green: var(--studio-good);
+  --red: var(--studio-bad);
+  --soft: var(--studio-hover);
+  --bg: #f2f2eb;
+  --folka-shadow: var(--studio-shadow);
+  --display: Manrope, system-ui, sans-serif;
+  font-family: var(--display);
+  font-size: 14px;
+  font-synthesis: none;
+}
+
+:root[data-theme=dark] {
+  --studio-ink: #edf0e9;
+  --studio-mute: #b1b9b2;
+  --studio-line: #444d48;
+  --studio-paper: #2b3230;
+  --studio-slate: #242c2e;
+  --studio-blue: #a9c8dd;
+  --studio-gold: #dfc174;
+  --studio-mint: #94b69f;
+  --studio-rose: #d7a89a;
+  --studio-good: #afd4b9;
+  --studio-bad: #f0b6a8;
+  --studio-glass: #353d36d4;
+  --studio-ring: #f6f6e611;
+  --studio-hover: #38423b;
+  --studio-shadow: 0 5px 20px -17px #070c0899;
+  --ink: var(--studio-ink);
+  --mute: var(--studio-mute);
+  --line: var(--studio-line);
+  --paper: var(--studio-paper);
+  --blue: var(--studio-blue);
+  --green: var(--studio-good);
+  --red: var(--studio-bad);
+  --soft: var(--studio-hover);
+  --bg: #222925;
+  --folka-shadow: var(--studio-shadow);
+}
+
+body {
+  background:
+    radial-gradient(ellipse 58vw 36rem at 7% 0, #f0dfcb8c, transparent 78%),
+    radial-gradient(ellipse 39vw 34rem at 70% -7rem, #f2e4b595, transparent 86%),
+    radial-gradient(ellipse 55vw 58rem at 100% 110%, #d9e3df80, transparent 80%),
+    var(--bg);
+  background-attachment: fixed;
+  font-family: var(--display);
+  color: var(--ink);
+  -webkit-font-smoothing: antialiased;
+}
+:root[data-theme=dark] body {
+  background:
+    radial-gradient(ellipse 55vw 42rem at 5% -10rem, #4841335c, transparent 84%),
+    radial-gradient(ellipse 46vw 54rem at 100% 85%, #36483f4d, transparent 80%),
+    var(--bg);
+  background-attachment: fixed;
+}
+body > main { width: 100%; max-width: none; padding: 0; }
+body > .folka-header,
+body > .folka-ticker,
+body > main > #page {
+  width: 100%;
+  max-width: var(--studio-canvas);
+  margin-inline: auto;
+  padding-inline: var(--studio-left) var(--studio-right);
+  box-sizing: border-box;
+}
+body > main > #page { padding-top: 24px; padding-bottom: 80px; }
+body > main > #offline:not(:empty) {
+  max-width: calc(var(--studio-canvas) - var(--studio-left) - var(--studio-right));
+  margin-inline: max(var(--studio-left),calc((100vw - var(--studio-canvas))/2 + var(--studio-left)))
+                 max(var(--studio-right),calc((100vw - var(--studio-canvas))/2 + var(--studio-right)));
+  border-radius: 14px;
+}
+
+body > .folka-header {
+  display: grid;
+  grid-template-columns: auto minmax(0,1fr) auto;
+  align-items: center;
+  gap: clamp(12px,1.6vw,28px);
+  min-height: unset;
+  padding-block: 23px 15px;
+}
+.folka-header > .folka-brand {
+  gap: 10px;
+  padding-block: 2px;
+  font-size: clamp(15px,1.2vw,18px);
+  font-weight: 730;
+  letter-spacing: -.045em;
+  line-height: 1.28;
+  white-space: nowrap;
+}
+.folka-header .folka-brand small {
+  margin-top: 3px;
+  font-size: 11px;
+  font-weight: 650;
+  letter-spacing: .095em;
+}
+.folka-header .folka-brand .brand-mark { width: 38px; height: 38px; }
+.folka-header .route-controls {
+  min-width: 0;
+  width: auto;
+  display: flex;
+  justify-content: center;
+  overflow: visible;
+  order: initial;
+}
+.folka-header #desktopRoutes {
+  max-width: 100%;
+  min-width: 0;
+  overflow-x: auto;
+  overflow-y: hidden;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+  border-radius: 999px;
+}
+.folka-header #desktopRoutes::-webkit-scrollbar { display: none; }
+body .folka-header #desktopRoutes #nav {
+  display: flex;
+  align-items: center;
+  flex-wrap: nowrap;
+  isolation: isolate;
+  position: relative;
+  gap: 2px;
+  width: max-content;
+  max-width: none;
+  margin: 0;
+  padding: 3px;
+  border: 1px solid var(--studio-ring);
+  border-radius: 999px;
+  background: var(--studio-glass);
+}
+body .folka-header #desktopRoutes #nav:empty { visibility: hidden; }
+body .folka-header #desktopRoutes #nav a {
+  position: relative;
+  z-index: 1;
+  flex: none;
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  min-height: 37px;
+  width: auto;
+  padding: 8px clamp(10px,.88vw,15px);
+  border: 0;
+  border-radius: 999px;
+  font-size: 13.5px;
+  font-weight: 600;
+  line-height: 1.4;
+  letter-spacing: -.025em;
+}
+body .folka-header #desktopRoutes #nav a span { font-size: inherit; line-height: inherit; }
+body .folka-header #desktopRoutes #nav a:hover:not(.on) { color: var(--ink); background: var(--studio-hover); }
+body .folka-header #desktopRoutes #nav a:focus-visible { outline-offset: -2px; }
+body .folka-header #desktopRoutes #nav a.on,
+body .folka-header #desktopRoutes #nav::before { background: var(--studio-slate); color: #fffef8; }
+:root[data-theme=dark] body .folka-header #desktopRoutes #nav a.on,
+:root[data-theme=dark] body .folka-header #desktopRoutes #nav::before { background: #e6e9de; color: #242d28; }
+body .folka-header #desktopRoutes #nav[data-slider]::before {
+  content: "";
+  position: absolute;
+  z-index: 0;
+  left: 0; top: 0;
+  width: var(--tab-w);
+  height: var(--tab-h);
+  transform: translate(var(--tab-x), var(--tab-y));
+  pointer-events: none;
+  border-radius: 999px;
+  transition: transform .23s cubic-bezier(.2,.75,.25,1), width .2s;
+}
+body .folka-header #desktopRoutes #nav[data-slider] a.on,
+:root[data-theme=dark] body .folka-header #desktopRoutes #nav[data-slider] a.on { background: transparent; }
+.folka-header .folka-account { gap: 7px; justify-self: end; }
+.folka-header .folka-account .iconbtn {
+  height: 41px; width: 41px;
+  display: grid; place-items: center;
+  margin: 0; padding: 0;
+  border: 1px solid var(--studio-ring);
+  background: var(--studio-glass);
+  color: var(--ink);
+}
+.folka-header .folka-account .iconbtn .ico { width: 18px; height: 18px; }
+.folka-header .folka-account .folka-avatar {
+  background: #e2d3b5!important;
+  color: #4b4939!important;
+  font-size: 12px;
+  letter-spacing: -.04em;
+  box-shadow: inset 0 0 0 3px #faf8edb3;
+}
+.folka-header .notification-count {
+  background: #b8664f;
+  border-color: var(--bg);
+  top: -3px; right: -3px;
+  font-size: 11px;
+  line-height: 15px;
+  min-width: 17px;
+}
+body > .folka-ticker { gap: 16px; }
+.folka-ticker .ticker-link {
+  min-height: 32px;
+  max-width: min(750px,72%);
+  padding: 5px 12px;
+  gap: 9px;
+  width: fit-content;
+  font-weight: 520;
+  font-size: 11px;
+  line-height: 1.5;
+  color: var(--ink);
+  background: var(--studio-glass);
+  border-color: var(--studio-ring);
+}
+.folka-ticker .ticker-link .pulse { width: 6px; height: 6px; background: #598666; }
+.folka-ticker .ticker-link:not([href]) .pulse { background: var(--mute); }
+.folka-ticker .ticker-label { font-size: 11px; font-weight: 650; }
+.folka-ticker .ticker-date { font-size: 11px; font-weight: 500; }
+
+.folka-dock {
+  left: max(18px,calc((100vw - var(--studio-canvas))/2 + 18px));
+  gap: 2px;
+  padding: 8px 5px;
+  background: var(--studio-slate);
+  border: 1px solid #ffffff0c;
+  border-radius: 28px;
+  box-shadow: 0 11px 30px -18px #192c2680;
+}
+body .folka-dock :is(a,button) {
+  display: grid;
+  place-items: center;
+  width: 42px; height: 42px;
+  min-height: 42px; min-width: 42px;
+  color: #d4dcd5;
+  border: 1px solid transparent;
+  border-radius: 50%;
+  padding: 10px;
+}
+body .folka-dock :is(a,button) .ico { width: 18px; height: 18px; }
+body .folka-dock :is(a,button):hover { background: #ffffff18; color: white; }
+body .folka-dock :is(a,button)[aria-current="page"] { color: #fbefc7; background: #ffffff12; }
+body .folka-dock .dock-sep { margin: 6px 6px; }
+body .folka-dock .dock-tip {
+  left: calc(100% + 11px);
+  font-size: 11px;
+  line-height: 1.45;
+  font-weight: 650;
+  padding: 7px 11px;
+  border: 1px solid var(--studio-line);
+  border-radius: 10px;
+  box-shadow: var(--studio-shadow);
+}
+
+body .title { margin: 0 0 21px; align-items: end; gap: 12px 20px; }
+body .title h1 {
+  margin: 0; color: var(--ink);
+  font-family: var(--display);
+  font-size: clamp(30px,2.4vw,39px);
+  line-height: 1.13;
+  letter-spacing: -.054em;
+  font-weight: 590;
+}
+body .title .sub { font-size: 13px; line-height: 1.55; margin-block: 6px 0; color: var(--mute); }
+body .sectionhead h2 { font-weight: 665; line-height: 1.3; font-size: 17px; letter-spacing: -.035em; }
+body .sectionhead .sub { line-height: 1.55; font-size: 12px; }
+:root:not([data-studio-keyboard]) #page h1[tabindex="-1"]:focus { outline: none; }
+:root[data-studio-keyboard] #page h1[tabindex="-1"]:focus-visible { outline: 2px solid var(--blue); outline-offset: 3px; border-radius: 4px; }
+body .box {
+  padding: clamp(17px,1.55vw,25px);
+  border: 1px solid var(--studio-ring);
+  border-radius: var(--studio-radius);
+  box-shadow: var(--studio-shadow);
+  background-color: var(--paper);
+}
+body .box .box { box-shadow: none; }
+body :is(.btn,.search,select:not([multiple])) {
+  min-height: 39px;
+  color: var(--ink);
+  border-color: var(--line);
+  background-color: var(--paper);
+  font-size: 13px;
+  font-weight: 560;
+  line-height: 1.35;
+}
+body .btn { border-radius: 999px; padding: 9px 15px; }
+body .btn.primary { background: var(--studio-slate); border-color: var(--studio-slate); color: #fffdf6; }
+body .btn.primary:not(:disabled):hover { background: #414d46; color: white; }
+:root[data-theme=dark] body .btn.primary { background: #e6e9de; color: #202824; border-color: #e6e9de; }
+:root[data-theme=dark] body .btn.primary:not(:disabled):hover { background: #ffffff; color: #202824; }
+body .btn:not(.primary):not(:disabled):hover { background: var(--studio-hover); color: var(--ink); }
+body :is(.search,input:not([type=checkbox],[type=radio],[type=range]),textarea) { font-size: 13px; }
+body .pill { padding: 4px 9px; font-size: 11px; font-weight: 620; line-height: 1.45; }
+:is(.btn,.search,select,.type-tabs a,.seg button,summary,a,button):focus-visible { outline: 2px solid var(--blue); outline-offset: 3px; }
+body .type-tabs, body .seg { background: var(--studio-hover); border: 1px solid var(--studio-line); border-radius: 999px; }
+body .type-tabs a, body .seg button { min-height: 34px; padding: 7px 14px; font-size: 12.5px; font-weight: 570; }
+body :is(.type-tabs [aria-current], .seg .sel) { font-weight: 680; }
+body .controls .search { min-width: min(210px,100%); }
+body .tablewrap { max-width: 100%; scrollbar-width: thin; overscroll-behavior-x: contain; }
+body .table { font-size: 13px; }
+body .table :is(th,td) { padding: 13px 12px; }
+body .table th { color: var(--mute); font-size: 11px; line-height: 1.4; font-weight: 600; }
+body .table td { line-height: 1.55; font-variant-numeric: tabular-nums; }
+body .table small { font-size: 11px; line-height: 1.5; }
+body .table tbody tr:hover { background: color-mix(in srgb, var(--studio-mint) 12%, transparent); }
+body .table button:not(.btn) { font-size: inherit; }
+body .table .wrap { overflow-wrap: anywhere; }
+body .folka-pop {
+  top: var(--shell-menu-y,72px);
+  right: var(--shell-menu-right,24px);
+  max-height: min(65dvh,500px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  background: var(--paper);
+  color: var(--ink);
+  border: 1px solid var(--line);
+  border-radius: 19px;
+  box-shadow: 0 18px 48px -25px #1b2a2790;
+}
+.folka-pop a, .folka-pop button { font-size: 13px; }
+body dialog { color: var(--ink); background: var(--paper); border: 1px solid var(--studio-ring); border-radius: 23px; }
+body dialog::backdrop { background: #1a25253b; backdrop-filter: blur(4px); }
+#modal .sectionhead h2 { font-size: 21px; }
+#modal :is(.kv,.rule) { border-color: var(--line); padding-block: 12px; }
+#modal .dialogfoot { gap: 8px; }
+#modal p:not(.note) { font-size: 14px; }
+.folka-finder .finder-field input[type=search] { font-size: 16px; }
+.folka-finder [role=option] { font-size: 13px; }
+.folka-finder :is(.finder-group,.finder-footer,kbd) { font-size: 11px; line-height: 1.5; }
+.folka-finder .finder-result small, .folka-pop a small { font-size: 12px; line-height: 1.5; }
+#finderClose {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 44px;
+  height: 44px;
+  margin-left: auto;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 50%;
+  background: transparent;
+  color: var(--ink);
+  font: 22px/1 var(--display);
+  cursor: pointer;
+}
+#finderClose:hover { background: var(--soft); }
+#page :is(.ops-list small,.ops-list .note,.note,.source-coverage,.owner-note),
+#modal .note, body > main > #offline:not(:empty) { font-size: 12px; line-height: 1.5; }
+#page :is(.studio-event .pill,.table .pill) { font-size: 11px; }
+
+
+@media (max-width:1140px) {
+  body > .folka-header { grid-template-columns: minmax(0,1fr) auto; gap: 13px; padding-block: 17px 12px; }
+  .folka-header > .route-controls { grid-column: 1 / -1; grid-row: 2; width: 100%; flex: auto; justify-content: flex-start; }
+  .folka-header > .folka-account { grid-column: 2; grid-row: 1; }
+  .folka-header #desktopRoutes { max-width: 100%; }
+  .folka-header .folka-brand .brand-mark { width: 36px; height: 36px; }
+}
+@media (max-width:800px) {
+  :root { --studio-left: 21px; --studio-right: 21px; --studio-gap: 14px; --studio-radius: 20px; }
+  body > .folka-header { gap: 12px; padding-block: 15px 11px; }
+  body > main > #page { padding-top: 19px; padding-bottom: calc(93px + env(safe-area-inset-bottom)); }
+  body .folka-header #desktopRoutes #nav a,
+  body :is(.btn,.search,select:not([multiple]),.type-tabs a,.seg button) { min-height: 44px; }
+  body .folka-header #desktopRoutes #nav a { padding-inline: 13px; }
+  .folka-header .folka-account .iconbtn { width: 44px; height: 44px; min-width: 44px; }
+  body .folka-dock { left: 50%; gap: 1px; padding: 4px; bottom: max(10px,env(safe-area-inset-bottom)); max-width: calc(100% - 12px); border-radius: 30px; }
+  body .folka-dock :is(a,button) { width: 44px; height: 44px; min-width: 44px; min-height: 44px; }
+  body .folka-dock .dock-sep { margin: 7px 2px; }
+  body .folka-dock .dock-tip { display: none; }
+  body .title { margin-bottom: 17px; align-items: start; }
+  body .title h1 { font-size: clamp(28px,5.25vw,35px); }
+  .folka-ticker .ticker-link { max-width: 100%; }
+  body .folka-header #desktopRoutes #nav a.on { scroll-margin-inline: 12px; }
+}
+@media (max-width:520px) {
+  :root { --studio-left: 16px; --studio-right: 16px; --studio-radius: 19px; }
+  .folka-header .route-controls { margin: 0; padding: 0; }
+  .folka-header > .folka-brand { font-size: 16px; }
+  .folka-header #desktopRoutes { border-radius: 999px; }
+  .folka-ticker .ticker-date { display: none; }
+  body .folka-dock .dock-settings { display: none; }
+  body .folka-dock { gap: 2px; padding-inline: 7px; }
+  body .sectionhead h2 { font-size: 16px; }
+  body .title .sub { font-size: 12px; }
+  body .controls .search { min-width: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  body .folka-header #desktopRoutes #nav[data-slider]::before { transition: none; }
+}
+
+.studio-section-nav{display:flex;gap:4px;flex-wrap:wrap;align-items:center;margin:8px 0 20px}
+.studio-section-nav a{display:inline-flex;align-items:center;padding:9px 15px;min-height:40px;border-radius:40px;color:var(--mute);font-weight:650;font-size:13px}
+.studio-section-nav a:hover{background:var(--paper);color:var(--ink)}
+.studio-section-nav a[aria-current]{background:var(--ink);color:var(--bg)}
+.studio-agent-body .agent-pair{margin-bottom:16px}
+.studio-settings.mg-page{width:100%;max-width:none}
+.studio-settings-panel .mg-disclosure{margin:0;border:0;border-radius:0}
+.studio-settings-panel .mg-disclosure+.mg-disclosure{border-top:1px solid var(--line)}
+.studio-settings-panel .mg-disclosure>summary{padding:18px 0;font-size:16px}
+.studio-settings .mg-mode,.studio-settings .mg-settings,.studio-settings .studio-observation-settings{margin:0 0 16px}
+.studio-analysis-tools{display:flex;gap:8px;flex-wrap:wrap;margin:13px 0 15px}
+.studio-analysis-tools .search{flex:1 1 210px}.studio-analysis-tools select{width:auto}
+.studio-analysis-directory .sectionhead span,#studioGroupCount{font-size:12px;color:var(--mute)}
+.studio-journal .controls{padding:0 0 13px;border:0;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.studio-journal .controls .search{max-width:390px;width:100%;flex:1 1 220px}
+.studio-journal #resultCount{margin-left:auto;color:var(--mute);font-size:12px}
+.studio-journal-day{margin:20px 0 7px;color:var(--mute);font-size:12px;letter-spacing:.025em}
+.studio-event{display:grid;width:100%;grid-template-columns:56px 34px minmax(0,1fr) auto 16px;gap:13px;align-items:center;background:transparent;border:0;border-bottom:1px solid var(--line);border-radius:0;min-height:65px;padding:10px 5px;text-align:left;color:var(--ink)}
+.studio-event:hover{background:var(--soft)}.studio-event-time,.studio-event-copy small{font-size:12px;color:var(--mute)}
+.studio-event-icon{display:grid;place-items:center;border-radius:10px;background:var(--soft);color:var(--blue);width:34px;height:34px}
+.studio-event-icon svg{width:16px;height:16px}.studio-event-copy{min-width:0}.studio-event-copy strong,.studio-event-copy small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.studio-event-copy strong{font-size:14px;font-weight:650}.studio-event-copy small{margin-top:3px}.studio-next{font-size:18px;color:var(--mute)}
+.studio-event-meta{display:flex;align-items:center;flex-wrap:wrap;gap:10px;font-size:12px;margin:14px 0}
+.studio-raw{border-top:1px solid var(--line);padding:12px 0}.studio-raw summary{cursor:pointer}.studio-raw pre{max-height:32vh;white-space:pre-wrap;overflow-wrap:anywhere;overflow:auto;font:12px/1.6 ui-monospace,monospace;color:var(--mute)}
+[data-studio-route=control] .ops-summary{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+[data-studio-route=control] .ops-summary>div{display:flex;flex-direction:column;align-items:flex-start;justify-content:space-between;gap:20px;padding:16px;background:var(--soft);border-radius:15px;border:0}
+[data-studio-route=control] .ops-summary dt{font-size:12px;color:var(--mute)}
+[data-studio-route=control] .ops-summary dd{font-size:17px;text-align:start;line-height:1.3}
+@media(max-width:740px){.studio-section-nav{flex-wrap:nowrap;overflow:auto;scrollbar-width:none}.studio-section-nav a{flex:none;min-height:44px}.studio-event{grid-template-columns:40px minmax(0,1fr) auto;gap:9px}.studio-next,.studio-event-icon{display:none}.studio-event .pill{font-size:11px}.studio-analysis-tools input,.studio-analysis-tools select{min-width:0;max-width:100%;min-height:44px}.studio-journal .controls .search{max-width:none}[data-studio-route=control] .ops-summary{grid-template-columns:1fr 1fr}}
+.studio-agent-body .agent-card>small{display:block;margin-top:5px;color:var(--mute);font-size:12px;line-height:1.55}
+
+.wf-workspace{--wf-surface:var(--studio-paper,var(--paper));--wf-light:color-mix(in srgb,var(--studio-slate,var(--blue)) 6%,var(--wf-surface));--wf-card-line:color-mix(in srgb,var(--studio-ink,var(--ink)) 10%,transparent);display:grid;gap:18px;min-width:0}
+.wf-heading{display:flex;align-items:flex-end;justify-content:space-between;gap:18px;padding:6px 0 3px}
+.wf-heading h1{margin:0;font-weight:640;font-size:clamp(30px,2.55vw,41px);letter-spacing:-.056em;line-height:1.03}
+.wf-heading p{margin:10px 0 0;font-size:14px;color:var(--mute);line-height:1.5}
+.wf-heading-tools,.wf-head-actions{display:flex;align-items:center;justify-content:flex-end;gap:8px;flex-wrap:wrap}
+.wf-heading-tools:empty{display:none}
+.wf-tabs,.wf-workspace .wf-tabs.type-tabs{display:flex;gap:5px;align-items:center;flex-wrap:wrap;max-width:100%;margin:0;padding:4px;background:transparent;border:0;border-bottom:1px solid var(--wf-card-line);border-radius:0;box-shadow:none}
+.wf-tabs>button,.wf-workspace .wf-tabs>a{position:relative;display:inline-flex;gap:7px;align-items:center;justify-content:center;min-height:40px;color:var(--mute);padding:6px 15px;font-family:inherit;font-size:13px;font-weight:650;line-height:1.3;border:1px solid transparent;border-radius:12px;background:none;box-shadow:none;text-decoration:none;white-space:nowrap;transition:color .16s ease,background .16s ease}
+.wf-tabs>button:hover,.wf-workspace .wf-tabs>a:hover{background:var(--wf-light);color:var(--ink)}
+.wf-tabs>button[aria-pressed=true],.wf-workspace .wf-tabs>a[aria-current]{background:var(--wf-surface);color:var(--ink);border-color:var(--wf-card-line);box-shadow:0 2px 7px #21272d0a}
+.wf-tabs>button>span{padding:2px 6px;font-size:11px;color:var(--ink);background:var(--wf-light);border-radius:6px}
+.wf-sheet{min-width:0;background:var(--wf-surface);border:1px solid var(--wf-card-line);border-radius:var(--studio-radius,23px);padding:clamp(17px,2.2vw,29px);box-shadow:0 8px 24px -20px #24272c33}
+.wf-sheet-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:17px;flex-wrap:wrap}
+.wf-sheet-head h2{margin:0;font-weight:660;letter-spacing:-.035em;font-size:clamp(19px,1.55vw,22px)}
+.wf-policy,.wf-count,.wf-pager span{color:var(--mute);font-size:12px}
+.wf-tools{display:flex;align-items:center;gap:9px;flex-wrap:wrap;padding-bottom:17px}
+.wf-workspace select,.wf-search{min-height:39px;border:1px solid var(--wf-card-line);border-radius:12px;background:var(--wf-light);color:var(--ink)}
+.wf-workspace select{padding:7px 30px 7px 12px;font-size:12px;max-width:100%;white-space:normal}
+.wf-search{display:flex;align-items:center;gap:9px;min-width:190px;width:min(100%,330px);max-width:100%;padding:0 11px;cursor:text}
+.wf-search .ico{width:16px;height:16px;color:var(--mute);flex:none}
+.wf-workspace .wf-search>input{font-size:13px;color:var(--ink);background:transparent;width:100%;min-width:0;min-height:37px;border:0;border-radius:0;padding:5px 0;box-shadow:none}
+.wf-search:focus-within{outline:2px solid var(--studio-blue,var(--blue));outline-offset:2px}
+.wf-search input:focus-visible{outline:none}
+.wf-count{margin-left:auto}
+.wf-empty,.wf-footnote{color:var(--mute);font-size:13px;line-height:1.55}
+.wf-empty{padding:25px 0 22px;border-top:1px solid var(--wf-card-line);margin:0}
+.wf-footnote{margin:15px 0 0}
+.wf-view-switch{display:inline-flex;padding:3px;gap:2px;border-radius:11px;background:var(--wf-light)}
+.wf-view-switch button{display:grid;place-items:center;width:34px;height:31px;padding:5px;border:0;border-radius:8px;background:transparent;color:var(--mute)}
+.wf-view-switch .ico{width:17px;height:17px}
+.wf-view-switch button[aria-pressed=true]{color:var(--ink);background:var(--wf-surface);box-shadow:0 1px 4px #0002}
+.wf-sheet .tablewrap{border:0;background:transparent;max-width:100%;overflow-x:auto}
+.wf-sheet table{border-spacing:0;border-collapse:collapse;width:100%}
+.wf-sheet .table thead th{background:var(--wf-light);color:var(--mute);font-size:11px;font-weight:650;letter-spacing:0;padding:10px 12px;text-transform:none}
+.wf-sheet .table thead th:first-child{border-radius:8px 0 0 8px}
+.wf-sheet .table thead th:last-child{border-radius:0 8px 8px 0}
+.wf-sheet .table tbody td{padding:13px 12px;font-size:13px;border-bottom:1px solid var(--wf-card-line);vertical-align:middle}
+.wf-sheet .table tbody td:first-child button,.wf-cover .wf-product b{font-weight:650}
+.wf-sheet .table tbody td:first-child{min-width:180px}
+.wf-sheet .table tbody tr:last-child td{border:0}
+.wf-sheet .table .pill{font-size:11px}
+.wf-sheet .table button[data-registry],.wf-sheet .home-link,.wf-inbox [data-registry]{color:var(--ink);text-decoration:none}
+.wf-sheet .table button[data-registry]:hover,.wf-sheet .home-link:hover,.wf-inbox [data-registry]:hover{text-decoration:underline}
+.wf-pager{display:flex;gap:14px;align-items:center;justify-content:center;margin-top:15px}
+.wf-pager button:disabled{opacity:.42}
+.wf-card-grid{display:grid;gap:12px;grid-template-columns:repeat(3,minmax(0,1fr))}
+.wf-campaign{display:flex;flex-direction:column;align-items:flex-start;min-width:0;background:var(--wf-surface);border:1px solid var(--wf-card-line);border-radius:18px;padding:17px;transition:border-color .16s,box-shadow .16s}
+.wf-campaign:focus-within,.wf-campaign:hover{border-color:color-mix(in srgb,var(--blue) 40%,transparent);box-shadow:0 4px 12px #24272d08}
+.wf-card-meta{display:flex;gap:8px;align-items:center;justify-content:space-between;width:100%;font-size:11px;color:var(--mute);margin-bottom:14px}
+.wf-format,.wf-signal{display:inline-flex;align-items:center;width:fit-content;gap:6px;background:var(--wf-light);border-radius:7px;font-size:11px;padding:4px 8px;font-weight:650}
+.wf-campaign .wf-card-title{padding:0;background:transparent;border:0;font:inherit;font-size:16px;font-weight:730;color:var(--ink);text-align:left;letter-spacing:-.025em;overflow-wrap:anywhere;line-height:1.3}
+.wf-campaign .wf-card-title:hover{text-decoration:underline}
+.wf-campaign>small,.wf-card-numbers span,.wf-cover small,.wf-cover-details,.wf-history small,.wf-manual small,.wf-inbox small{color:var(--mute);font-size:12px;line-height:1.45}
+.wf-campaign>small{margin-top:3px}
+.wf-card-numbers{display:grid;grid-template-columns:1fr 1fr;gap:12px;width:100%;margin:15px 0;padding:13px 0;border-top:1px solid var(--wf-card-line);border-bottom:1px solid var(--wf-card-line)}
+.wf-card-numbers div,.wf-cell,.wf-product{display:grid;gap:3px}
+.wf-card-numbers b{font-size:17px;font-weight:700;letter-spacing:-.035em}
+.wf-card-state{margin-top:auto;font-size:11px}
+.wf-card-state small{display:block;margin-top:5px;color:var(--mute)}
+.wf-covers{border-top:1px solid var(--wf-card-line)}
+.wf-cover{border-bottom:1px solid var(--wf-card-line)}
+.wf-cover>summary{display:grid;grid-template-columns:minmax(150px,1.6fr) minmax(83px,.6fr) minmax(85px,.55fr) minmax(140px,.8fr) 18px;align-items:center;gap:16px;list-style:none;cursor:pointer;padding:13px 5px}
+.wf-cover summary::-webkit-details-marker{display:none}
+.wf-cover summary:hover{background:var(--wf-light)}
+.wf-product{overflow-wrap:anywhere;font-size:14px}
+.wf-cell b{font-size:16px;letter-spacing:-.03em}
+.wf-disclose{font-style:normal;font-size:17px;transition:transform .16s}
+.wf-cover[open] .wf-disclose{transform:rotate(180deg)}
+.wf-signal{color:var(--ink)}
+.wf-signal::before{content:"";width:6px;height:6px;border-radius:50%;background:#8c8e8d}
+.wf-signal.risk:before{background:#bc714d}.wf-signal.resume:before{background:#bb9744}.wf-signal.ok:before{background:#64846f}
+.wf-cover-details{display:flex;gap:7px 24px;flex-wrap:wrap;padding:3px 6px 15px}
+.wf-inbox,.wf-history,.wf-manual{display:grid;gap:0}
+.wf-inbox>article,.wf-manual article,.wf-history>article{position:relative;min-width:0;padding:17px 8px 17px 48px;border-top:1px solid var(--wf-card-line);font-size:14px;line-height:1.45}
+.wf-inbox>article::before,.wf-history>article:before,.wf-manual article:before{content:"";position:absolute;left:0;top:18px;display:block;width:33px;height:33px;border-radius:11px;background:var(--wf-light)}
+.wf-inbox>article::after,.wf-history>article:after,.wf-manual article:after{position:absolute;left:10px;top:24px;content:'·';font-size:26px;line-height:18px;font-weight:650;color:var(--blue)}
+.wf-history>article:after{content:'✓';color:var(--green)}.wf-tests>article:after{content:'↗'}
+.wf-inbox .owner-task-line{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.wf-inbox b,.wf-history b{font-size:14px}
+.wf-inbox .owner-balance{background:var(--wf-light);color:var(--ink);border:0;font-size:12px;padding:4px 8px;border-radius:7px}
+.wf-inbox article>small,.wf-manual article>small,.wf-history article>small{display:block;margin:3px 0 0}
+.wf-inbox .fund-actions,.wf-manual .fund-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.wf-inbox .owner-note,.wf-sheet>.owner-note,.wf-manual>.owner-check-list>p{font-size:13px;line-height:1.5;color:var(--mute)}
+.wf-manual .owner-check-list{padding:0;background:transparent;box-shadow:none;border:0}
+.wf-guide{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(210px,100%),1fr));gap:12px}
+.wf-guide article{padding:18px;border-radius:14px;background:var(--wf-light,var(--soft));border:1px solid var(--wf-card-line,var(--line))}
+.wf-guide strong{display:block;font-size:27px;color:var(--ink);letter-spacing:-.04em}.wf-guide h3{margin:12px 0 4px;font-size:15px}.wf-guide p{margin:0;font-size:13px;line-height:1.5;color:var(--mute)}
+@media(max-width:1100px){.wf-card-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.wf-cover>summary{gap:10px}.wf-sheet-head{align-items:flex-start}}
+@media(max-width:760px){.wf-workspace{gap:12px}.wf-heading{align-items:flex-start;flex-wrap:wrap;gap:10px}.wf-heading h1{font-size:31px}.wf-heading p{font-size:13px}.wf-sheet{padding:16px}.wf-tabs,.wf-workspace .wf-tabs.type-tabs{flex-wrap:nowrap;overflow-x:auto;padding:3px 0 7px}.wf-tabs>button,.wf-workspace .wf-tabs>a{min-height:44px;flex:none}.wf-workspace button.btn,.wf-heading-tools select,.wf-view-switch button,.wf-workspace select{min-height:44px}.wf-view-switch button{width:44px}.wf-search{min-height:44px}.wf-search input{height:42px}.wf-tools{gap:8px}.wf-sheet .table{min-width:660px}.wf-cover>summary{grid-template-columns:1fr 1fr 20px;gap:8px 15px;padding:14px 3px}.wf-product{grid-column:1/3;grid-row:1}.wf-disclose{grid-column:3;grid-row:1}.wf-cell{grid-row:2}.wf-signal{grid-row:3;grid-column:1/3}.wf-sheet .wf-head-actions{justify-content:flex-start}.wf-sheet-head{margin-bottom:12px}.wf-sheet .table tbody td{padding:10px}.wf-inbox .owner-task-line{align-items:flex-start;flex-wrap:wrap;gap:5px}.wf-inbox>article,.wf-history>article,.wf-manual article{padding-left:43px}}
+@media(max-width:500px){.wf-card-grid{grid-template-columns:1fr}.wf-count{margin-left:0}.wf-search{width:100%}.wf-heading-tools{justify-content:flex-start}.wf-sheet-head{gap:10px}.wf-policy{width:100%}.wf-pager{gap:7px}.wf-workspace .wf-sheet{border-radius:17px}}
+@media(prefers-reduced-motion:reduce){.wf-workspace *{transition:none!important}}
+.wf-reg-id>div{display:flex;align-items:center;gap:12px}.wf-reg-id>div>span{min-width:0;overflow-wrap:anywhere}
+.wf-format-icon,.wf-request-list i,.wf-request-type .ico{display:grid;place-items:center;flex:none;border-radius:11px}
+.wf-format-icon{width:36px;height:36px;color:#536e88;background:#e2ebf4}
+.wf-format-icon.cpm{color:#716454;background:#eee5d8}.wf-format-icon.unified{color:#527865;background:#dfebe2}
+.wf-format-icon .ico{width:17px;height:17px}.wf-reg-id .budget-flag{display:block;width:max-content;max-width:100%;margin:4px 0 0}
+:root[data-theme=dark] .wf-format-icon{color:#b1c9df;background:#33424e}:root[data-theme=dark] .wf-format-icon.cpm{color:#dac8ac;background:#473f34}:root[data-theme=dark] .wf-format-icon.unified{color:#bddbc6;background:#334539}
+.wf-sort-select{display:none;gap:8px;align-items:center;color:var(--mute);font-size:12px;margin-bottom:14px}
+.wf-sort-select.cards{display:flex}
+.wf-request-layout{display:grid;grid-template-columns:minmax(230px,.83fr) minmax(300px,1.35fr);gap:clamp(14px,2.2vw,32px);border-top:1px solid var(--wf-card-line);padding-top:16px;align-items:start}
+.wf-request-list{display:grid;gap:5px}
+.wf-request-list button{display:flex;align-items:center;gap:11px;text-align:left;min-width:0;width:100%;padding:12px;border-radius:13px;background:transparent;color:var(--ink);border:1px solid transparent;font-family:inherit}
+.wf-request-list button[aria-pressed=true]{background:var(--wf-light);border-color:var(--wf-card-line)}
+.wf-request-list button:hover{background:var(--wf-light)}
+.wf-request-list button>span{min-width:0;display:grid;gap:3px}.wf-request-list b{font-size:13px;line-height:1.42;font-weight:680}
+.wf-request-list small{display:block;color:var(--mute);font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.5}
+.wf-request-list i{width:32px;height:32px;background:color-mix(in srgb,var(--blue) 11%,var(--wf-surface));color:var(--blue)}
+.wf-request-list .ico{width:16px;height:16px}
+.wf-active-request{border:1px solid var(--wf-card-line);padding:clamp(16px,2vw,25px);border-radius:17px;min-width:0}
+.wf-request-type{display:flex;align-items:center;gap:7px;color:var(--mute);font-size:12px;font-weight:650;margin-bottom:15px}
+.wf-request-type .ico{width:17px;height:17px}
+.wf-active-request article>b,.wf-active-request .owner-task-line>b{display:block;font-size:clamp(18px,1.65vw,24px);font-weight:680;letter-spacing:-.035em;line-height:1.24}
+.wf-active-request .owner-task-line{display:grid;gap:9px}
+.wf-active-request .owner-balance{width:fit-content;padding:4px 8px;border:0;border-radius:7px;font-size:13px;background:var(--wf-light);color:var(--ink)}
+.wf-active-request article>small{display:block;margin:6px 0;color:var(--mute);font-size:13px;line-height:1.5}
+.wf-active-request article>small [data-registry]{background:transparent;border:0;padding:0;font:inherit;color:var(--blue)}
+.wf-active-request .fund-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:15px}
+.wf-request-scope{margin:17px 0 0;padding-top:13px;border-top:1px solid var(--wf-card-line);font-size:12px;line-height:1.5;color:var(--mute)}
+@media(max-width:760px){
+.wf-sort-select{display:flex}
+.wf-request-layout{display:flex;flex-direction:column;gap:10px}.wf-request-list,.wf-active-request{width:100%}.wf-request-list{display:flex;overflow-x:auto;padding-bottom:3px}.wf-request-list button{flex:0 0 min(210px,83%);padding:9px}.wf-request-list b{font-size:12px}
+.wf-reg-table.tablewrap{overflow:visible}.wf-reg-table .table{display:block;min-width:0;width:100%}.wf-reg-table .table thead{display:none}.wf-reg-table .table tbody{display:grid}
+.wf-reg-table .table tbody tr{display:grid;grid-template-columns:1fr 1fr;gap:8px 12px;padding:13px 0;border-top:1px solid var(--wf-card-line)}
+.wf-reg-table .table tbody td,.wf-reg-table .table tbody td:first-child{display:block;min-width:0;padding:0;border:0;text-align:left;white-space:normal}
+.wf-reg-table .table tbody td:first-child,.wf-reg-table .table tbody td:last-child{grid-column:1/-1}
+.wf-reg-table td[data-wf-label]:before{content:attr(data-wf-label);display:block;color:var(--mute);font-size:11px}
+.wf-reg-table .table tbody td:nth-child(2){grid-column:1/-1;color:var(--mute);font-size:12px}.wf-reg-table .table tbody td:nth-child(2):before{display:none}
+}
+
+.wf-source-time,.wf-cover-source{font-size:12px;line-height:1.55;color:var(--mute)}
+.wf-source-time{margin:5px 0 0}
+.wf-cover-source{display:flex;align-items:baseline;flex-wrap:wrap;gap:5px 14px;margin:-2px 0 14px;padding:11px 13px;border-radius:11px;background:var(--wf-light)}
+.wf-cover-source>div{display:flex;gap:5px 13px;flex-wrap:wrap}.wf-cover-source b{color:var(--ink);font-weight:650}
+.wf-cover-source p{margin:0}.wf-cover-source a{margin-left:auto;color:var(--blue);white-space:nowrap}
+@media(max-width:760px){
+#results .wf-reg-table .table:not(:has(.parallel-campaign)) tbody tr>td.wf-reg-id:first-child{position:static;left:auto;min-width:0;max-width:none;width:100%;background:transparent;box-shadow:none;z-index:auto}
+.wf-reg-id>div{width:100%}.wf-reg-id>div>span{flex:1;min-width:0}
+.wf-reg-table .wf-reg-id button[data-registry]{display:block;width:100%;max-width:none;white-space:normal;overflow-wrap:break-word;text-align:left}
+.wf-cover-source a{margin-left:0}
+}
+
+.studio-overview {
+  --so-paper: var(--studio-paper, var(--paper));
+  --so-ink: var(--studio-ink, var(--ink));
+  --so-muted: var(--studio-mute, var(--mute));
+  --so-border: var(--studio-line, var(--line));
+  --so-slate: #42698c;
+  --so-gold: #efd078;
+  --so-gap: clamp(13px,1.2vw,20px);
+  color:var(--so-ink);
+}
+.studio-overview *, .studio-metrics * {box-sizing:border-box}
+.studio-overview h1,.studio-overview h2,.studio-overview p {margin:0}
+.so-intro {display:flex;align-items:flex-end;justify-content:space-between;gap:16px;margin:0 0 20px}
+.studio-overview .so-intro h1 {font-size:clamp(29px,2.55vw,43px);font-weight:630;letter-spacing:-.055em;line-height:1.13}
+.so-intro p {padding-top:7px;color:var(--so-muted);font-size:13px;line-height:1.5}
+.so-intro p span {color:#b1aaa0;margin:0 3px}
+.so-actions {display:flex;align-items:center;gap:9px;flex:none}
+.so-period,.so-main-link {display:inline-flex;align-items:center;justify-content:center;gap:8px;border-radius:999px;min-height:41px;padding:0 16px;font-size:13px;font-weight:600;white-space:nowrap}
+.so-period {border:1px solid var(--so-border);background:var(--so-paper);padding:0 12px;gap:5px}
+.so-period:focus-within {outline:2px solid var(--blue);outline-offset:2px}
+.so-period .ico,.so-main-link .ico {width:15px;height:15px}
+.so-period select#range {background-color:transparent;color:inherit;border:0;box-shadow:none;min-height:39px;padding:0 20px 0 2px;font-size:13px;font-weight:600;outline:none}
+.so-main-link {background:#252a2e;color:#fffefa;border:1px solid #252a2e;transition:background .16s,transform .16s}
+.so-main-link:hover {background:#3b434a;color:#fff;transform:translateY(-1px)}
+.so-feature {display:grid;grid-template-columns:minmax(0,1.08fr) minmax(0,1fr);gap:var(--so-gap);align-items:stretch;margin-bottom:var(--so-gap)}
+.studio-hero,.so-kpi,.so-panel {border-radius:22px;min-width:0}
+.studio-hero {background:#242a2d;color:#faf8f1;box-shadow:0 14px 32px -25px #13191dcc;padding:clamp(22px,1.9vw,32px);min-height:270px;display:flex;flex-direction:column;overflow:hidden}
+.so-hero-head,.so-panel-head {display:flex;align-items:center;justify-content:space-between;gap:12px}
+.studio-overview h2 {font-size:clamp(16px,1.15vw,20px);font-weight:660;letter-spacing:-.035em;line-height:1.3}
+.so-hero-head .so-asof {display:inline-flex;gap:6px;align-items:center;color:#d0d4d2;font-size:11px;white-space:nowrap}
+.so-asof:before {content:"";width:6px;height:6px;border-radius:50%;background:#b3c9b8}
+.so-order-number {display:flex;align-items:baseline;flex-wrap:wrap;gap:12px;margin:16px 0 18px}
+.so-order-number strong {font-size:clamp(50px,5.05vw,85px);letter-spacing:-.065em;font-weight:590;line-height:.97;color:#f1d174;font-variant-numeric:tabular-nums}
+.so-order-number span {font-size:15px;color:#d2d5d3}
+.so-order-number strong.so-unavailable {font-size:clamp(24px,2.3vw,38px);line-height:1.15}
+.so-format-bar {height:12px;background:#383e42;border-radius:6px;display:flex;gap:3px;overflow:hidden;margin-top:auto}
+.so-fill {min-width:2px;border-radius:3px}
+.studio-hero .so-mint {background:#a7cbbb}
+.studio-hero .so-apricot {background:#e9af88}
+.studio-hero .so-lilac {background:#a4b8d8}
+.so-format-split {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));margin:12px 0 15px}
+.so-format-split a {padding:3px 10px 1px 14px;display:grid;gap:3px;border-left:1px solid #41474b;color:inherit;border-radius:0;transition:background .15s}
+.so-format-split a:first-child {border:0;padding-left:0}
+.so-format-split a:hover {background:#343a3d}
+.so-format-split a span {font-size:11.5px;color:#d5d8d6;display:flex;align-items:center;gap:6px;line-height:1.3}
+.so-format-split i {display:inline-block;width:7px;height:7px;border-radius:2px;flex:none}
+.so-format-split b {font-size:19px;font-weight:550;line-height:1.1;letter-spacing:-.045em}
+.so-hero-foot {border-top:1px solid #41474b;padding-top:11px;display:flex;justify-content:space-between;gap:5px 12px;flex-wrap:wrap;font-size:12px;color:#c1c7c4}
+.studio-metrics {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(2,minmax(0,1fr));gap:var(--so-gap,15px);min-width:0}
+.so-kpi {position:relative;display:flex;align-items:flex-start;flex-direction:column;gap:0;min-height:125px;padding:clamp(16px,1.5vw,24px);background:var(--paper);border:1px solid #ffffffae;overflow:hidden;isolation:isolate;box-shadow:0 10px 22px -23px #202726}
+.so-kpi-label {font-size:13px;line-height:1.25;font-weight:550;color:var(--mute);display:flex;align-items:center;justify-content:space-between;width:100%;gap:6px}
+.so-kpi strong {font-size:clamp(23px,2.1vw,36px);font-weight:625;letter-spacing:-.055em;line-height:1.2;margin:6px 0 10px;white-space:nowrap}
+.so-kpi strong.so-unavailable {font-size:clamp(15px,1.4vw,22px);white-space:normal}
+.so-kpi small {font-size:12px;color:var(--mute);line-height:1.3;margin-top:auto;position:relative;z-index:1}
+.so-kpi-gold {color:#3b3017;background:var(--so-gold,#efd078);border-color:#f6dc98}
+.so-kpi-gold .so-kpi-label,.so-kpi-gold small {color:#5b4a25}
+.so-kpi-gold:hover {background:#f4d985;color:#302710}
+.so-diagonal {font-size:17px;line-height:1;font-weight:500}
+.so-kpi-slate {color:#fffefa;background:var(--so-slate,#42698c);border-color:#5980a1}
+.so-kpi-slate .so-kpi-label,.so-kpi-slate small {color:#e7eff4}
+.so-spark {width:clamp(46px,31%,120px);height:22px;position:absolute;right:15px;bottom:15px;z-index:-1;pointer-events:none;color:#7ca196;opacity:.95}
+.so-spark path {stroke:currentColor;stroke-width:2;fill:none;stroke-linejoin:round;stroke-linecap:round;vector-effect:non-scaling-stroke}
+.so-kpi-paper:nth-child(2) .so-spark {color:#c28b65}
+.so-kpi-slate .so-spark {color:#d6e6f3}
+.so-kpi:has(.so-spark) small {max-width:66%}
+.so-second {display:grid;grid-template-columns:minmax(0,1.65fr) minmax(290px,1fr);gap:var(--so-gap);align-items:start;margin-bottom:var(--so-gap)}
+.so-panel {background:var(--so-paper);border:1px solid color-mix(in srgb,var(--so-border) 66%,transparent);padding:clamp(18px,1.6vw,26px);box-shadow:0 10px 24px -27px #202726}
+.so-panel-head {align-items:center;flex-wrap:wrap;row-gap:9px}
+.so-panel-head p {font-size:11.5px;color:var(--so-muted);margin-top:3px}
+.so-switch {display:flex;gap:2px;padding:3px;border-radius:999px;background:var(--soft,#f1f0ec);border:1px solid var(--so-border)}
+.so-switch button {min-height:31px;min-width:47px;border-radius:999px;padding:3px 10px;border:0;background:transparent;color:var(--so-muted);font-size:11.5px;font-weight:600;transition:background .16s,color .16s}
+.so-switch button:hover {color:var(--so-ink)}
+.so-switch button[aria-pressed=true] {background:#293035;color:#fffefa}
+.so-chart {margin-top:17px}
+.so-axis-name {font-size:11px;color:var(--so-muted);margin-bottom:8px}
+.so-chart-body {display:grid;grid-template-columns:44px minmax(0,1fr);gap:4px;height:clamp(145px,11.6vw,195px)}
+.so-axis,.so-guides {display:flex;flex-direction:column;justify-content:space-between;height:95.3%}
+.so-axis {font-size:11px;color:var(--so-muted);text-align:right;line-height:1;transform:translateY(-1px)}
+.so-chart-field {min-width:0;position:relative}
+.so-guides {position:absolute;inset:0 0 auto 0;pointer-events:none}
+.so-guides i {border-top:1px dashed var(--so-border)}
+.so-chart-field svg {width:100%;height:100%;position:relative;display:block;overflow:visible}
+.so-chart-field [data-studio-point] {fill:#799bbb}
+.so-chart-field [data-studio-point].so-point-active {fill:#315f86}
+.so-chart-line {stroke:#507ea6;stroke-width:2.2px;fill:none;stroke-linecap:round;stroke-linejoin:round}
+.so-chart-hit {cursor:crosshair}
+.so-chart-tip {display:block;position:absolute;top:4px;transform:translateX(-50%);background:#252d32;color:#fff;padding:6px 9px;border-radius:8px;white-space:nowrap;font:600 11px/1.4 Manrope,system-ui;pointer-events:none}
+.so-chart-tip[hidden] {display:none}
+.so-dates {display:flex;justify-content:space-between;padding-left:47px;color:var(--so-muted);font-size:11px;margin-top:1px}
+.so-values {margin-top:8px}
+.so-values summary {cursor:pointer;font-size:11px;color:var(--so-muted);width:fit-content;min-height:29px;line-height:29px}
+.so-values>div {max-height:208px;overflow:auto}
+.so-values table {width:100%;border-collapse:collapse;font-size:12px}
+.so-values td,.so-values th {padding:6px 1px;text-align:start;border-bottom:1px solid var(--so-border)}
+.so-values :is(td,th):last-child {text-align:end}
+.so-chart-source {color:var(--so-muted);font-size:12px;margin-top:2px}
+.so-link {font-size:12px;font-weight:600;color:var(--blue);white-space:nowrap;display:inline-flex;gap:5px;align-items:center;min-height:32px}
+.so-link:hover {text-decoration:underline}
+.so-tasks {margin-top:6px}
+.so-task {display:grid;grid-template-columns:34px minmax(0,1fr) 13px;align-items:center;gap:11px;min-height:63px;padding:11px 1px;border-bottom:1px solid var(--so-border);color:inherit;transition:background .16s}
+.so-task:last-child {border-bottom:0;padding-bottom:1px}
+.so-task:hover {background:var(--soft,#f4f3f0);border-radius:7px;color:inherit}
+.so-task-icon {width:33px;height:33px;display:grid;place-items:center;border-radius:11px}
+.so-task-icon .ico {width:17px;height:17px}
+.so-task-icon.so-blue {background:#dce8f2;color:#3a6284}
+.so-task-icon.so-peach {background:#fae0d7;color:#995845}
+.so-task-icon.so-gold {background:#f7ebc8;color:#7e662b}
+.so-task-icon.so-sage {background:#e1ecdf;color:#48624c}
+.so-task-icon.so-neutral {background:var(--soft,#f1f0ea);color:var(--so-muted)}
+.so-task-copy {min-width:0;display:grid;gap:2px;overflow-wrap:anywhere}
+.so-task-copy b {font-size:13px;font-weight:620;line-height:1.4}
+.so-task-copy small {font-size:11px;color:var(--so-muted);line-height:1.45}
+.so-chevron {color:var(--so-muted);font-size:20px;line-height:1;text-align:right}
+.so-empty,.so-pending p {color:var(--so-muted);font-size:13px;line-height:1.6;padding:13px 0}
+.so-leader-grid {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));margin-top:12px;gap:11px}
+.so-leader-grid button {display:grid;gap:9px;align-content:start;text-align:left;min-width:0;padding:14px 15px;border-radius:13px;border:1px solid var(--so-border);color:inherit;background:transparent}
+.so-leader-grid button:hover {background:var(--soft,#f3f2ed);border-color:var(--mute)}
+.so-leader-type,.so-leader-result small {font-size:11px;color:var(--so-muted);font-weight:500}
+.so-leader-grid b {font-size:13px;font-weight:600;line-height:1.4;overflow-wrap:anywhere}
+.so-leader-result {font-size:15px;font-weight:650;letter-spacing:-.025em;display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+:root[data-theme=dark] .so-kpi-paper {border-color:var(--line)}
+:root[data-theme=dark] .studio-hero {background:#1f2529;border:1px solid #3d4549}
+:root[data-theme=dark] .so-main-link,:root[data-theme=dark] .so-switch button[aria-pressed=true] {background:#eae6da;color:#262b2f}
+:root[data-theme=dark] .so-chart-field [data-studio-point] {fill:#96b6d1}
+:root[data-theme=dark] .so-chart-line {stroke:#96b6d1}
+@media(min-width:1600px){.studio-hero{min-height:305px}.so-kpi {min-height:143px}.so-format-split b {font-size:23px}}
+@media(max-width:1050px){.studio-hero {padding:21px;min-height:255px}.so-feature {grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.so-kpi {padding:16px;min-height:117px}.so-second {grid-template-columns:minmax(0,1.4fr) minmax(245px,1fr)}.so-hero-foot {font-size:12px}.so-kpi small {font-size:12px}.so-task {gap:8px;grid-template-columns:29px minmax(0,1fr) 11px}.so-task-icon {width:29px;height:29px}.so-chart-body {height:139px}.so-panel {padding:17px}}
+@media(max-width:760px){.so-intro {align-items:flex-start}.so-feature {grid-template-columns:1fr}.studio-hero {min-height:0;padding:20px}.so-order-number {margin:12px 0}.so-format-split {margin:10px 0}.so-order-number strong {font-size:54px}.studio-metrics {grid-template-columns:repeat(4,minmax(0,1fr));grid-template-rows:auto}.so-kpi {min-height:107px;padding:13px}.so-kpi strong {font-size:21px}.so-kpi-label {font-size:11px}.so-kpi:has(.so-spark) small {max-width:none}.so-spark {display:none}.so-second {grid-template-columns:minmax(0,1.4fr) minmax(215px,1fr)}.so-panel-head {gap:9px}.so-switch button,.so-link,.so-values summary,.so-main-link,.so-period,.so-period select#range {min-height:44px}.so-switch {padding:1px}.so-switch button {padding:3px 8px;min-width:44px}.so-values summary {line-height:44px}.so-hero-foot {margin-top:0}}
+@media(max-width:650px){.so-intro {flex-wrap:wrap;gap:12px}.so-intro p {font-size:12px}.so-actions {flex-wrap:wrap;gap:7px}.so-intro {margin-bottom:14px}.studio-metrics {grid-template-columns:repeat(2,minmax(0,1fr))}.so-kpi {min-height:110px;padding:15px}.so-kpi strong {font-size:25px}.so-kpi-label {font-size:12px}.so-kpi small {font-size:12px}.so-kpi:has(.so-spark) small {max-width:68%}.so-spark {display:block;width:23%;right:12px;bottom:13px;height:17px}.so-second {grid-template-columns:minmax(0,1fr)}.so-chart-body {height:152px}.so-leader-grid {grid-template-columns:minmax(0,1fr);gap:6px}.so-leader-grid button {grid-template-columns:minmax(0,1fr) auto;gap:4px 8px}.so-leader-type {grid-column:1}.so-leader-grid b {grid-column:1}.so-leader-result {grid-column:2;grid-row:1/3;align-content:center;display:grid;gap:2px}.so-hero-foot {font-size:12px}.so-feature,.so-second {margin-bottom:12px}.so-kpi,.so-panel,.studio-hero {border-radius:18px}}
+@media(max-width:380px){.so-order-number strong {font-size:47px}.so-kpi {padding:12px;min-height:105px}.so-kpi-label {font-size:11.5px}.so-kpi strong {font-size:22px}.so-hero-foot {gap:3px 9px}.so-format-split a {padding-left:9px}.so-format-split a span {font-size:11px}.so-main-link,.so-period {font-size:12px;padding-inline:10px}.so-panel {padding:14px}.so-chart-body {grid-template-columns:34px minmax(0,1fr)}.so-dates {padding-left:37px}}
+@media(prefers-reduced-motion:reduce){.studio-overview * {transition:none!important;animation:none!important}}
+.so-period {position:relative}
+.so-period:after {content:"";position:absolute;width:6px;height:6px;right:14px;top:50%;border-right:1.5px solid currentColor;border-bottom:1.5px solid currentColor;transform:translateY(-70%) rotate(45deg);pointer-events:none}
+.so-period select#range {appearance:none;background-image:none;padding-right:20px;cursor:pointer}
+@media(max-width:900px) {
+  .so-switch button,.so-link,.so-values summary,.so-main-link,.so-period,.so-period select#range,.so-format-split a {min-height:44px}
+  .so-switch button,.so-link,.so-values summary {min-width:44px}
+  .so-values summary {line-height:44px}
+}
+@media(max-width:440px) {
+  .so-kpi:has(.so-spark) small {max-width:65%}
+  .so-kpi .so-spark {width:21%;right:11px}
+}
+.so-title-line {display:flex;align-items:center;flex-wrap:wrap;gap:8px 12px}
+.so-mode {display:inline-flex;align-items:center;border:1px solid #d6b778;border-radius:999px;color:#644e23;background:#fcf0d3;padding:4px 10px;font-size:11.5px;font-weight:600}
+:root[data-theme=dark] .so-mode {background:#453b28;color:#f2dca9;border-color:#6e5d3f}
+@media(max-width:650px){.so-second>.so-work {order:-1}.so-mode {min-height:44px}}
+
+.so-registry-time {display:block;margin-top:3px;font-size:12px;line-height:1.35}
+.so-panel-head p.so-control-status {font-size:12px}
+
 </style></head><body>
 <a class="folka-skip" href="#page">Перейти к содержимому</a>
 <header class="folka-header"><a class="folka-brand" href="/app.html" aria-label="Панель продавца — на главную"><span class="brand-mark"><img class="brandmark-light" src="/assets/icons/icon-light.svg?v=20261019-icon1" width="40" height="40" alt=""><img class="brandmark-dark" src="/assets/icons/icon-dark.svg?v=20261019-icon1" width="40" height="40" alt=""></span><span>Панель продавца<small>РЕКЛАМНЫЙ АВТОПИЛОТ</small></span></a>
@@ -397,7 +1132,7 @@ body .folka-header #desktopRoutes #nav a:hover:not(.on){background:#22272c0b;col
 <main><div id="offline" role="status"></div><div id="page" aria-live="polite"><div class="title"><div><h1>Автопилот рекламы</h1><p class="sub">Загружаем данные WEAR PLUS…</p></div></div><div class="folka-loading" aria-hidden="true"><i></i><i></i></div></div></main>
 <div class="folka-pop" id="notificationMenu" popover="auto" aria-label="Запросы владельцу"></div>
 <div class="folka-pop" id="accountMenu" popover="auto" aria-label="Рабочее пространство"><h3>WEAR PLUS</h3><p class="note" style="padding:0 9px">Рекламный автопилот · Wildberries</p><a href="/app.html">Открыть панель продавца</a><a href="#rules" data-folka-nav>Настройки и разрешения</a><a href="#agents" data-folka-nav>Работа агентов</a><div class="pop-divider"></div><button type="button" data-folka-theme>Сменить тему</button><button type="button" data-folka-help>Помощь и горячие клавиши</button></div>
-<dialog class="folka-finder" id="folkaFinder" aria-label="Поиск по автопилоту"><div class="finder-field"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 4.5 4.5"/></svg><input type="search" id="finderInput" autocomplete="off" placeholder="Раздел, кампания или артикул…" aria-label="Поиск по автопилоту" role="combobox" aria-expanded="true" aria-controls="finderResults" aria-autocomplete="list"><kbd>esc</kbd></div><div id="finderResults" role="listbox" aria-label="Результаты поиска"></div><div class="finder-footer"><span><kbd>↑ ↓</kbd> выбор</span><span><kbd>Enter</kbd> открыть</span><span><kbd>Esc</kbd> закрыть</span></div></dialog>
+<dialog class="folka-finder" id="folkaFinder" aria-label="Поиск по автопилоту"><div class="finder-field"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 4.5 4.5"/></svg><input type="search" id="finderInput" autocomplete="off" placeholder="Раздел, кампания или артикул…" aria-label="Поиск по автопилоту" role="combobox" aria-expanded="true" aria-controls="finderResults" aria-autocomplete="list"><button type="button" id="finderClose" aria-label="Закрыть поиск"><span aria-hidden="true">×</span></button></div><div id="finderResults" role="listbox" aria-label="Результаты поиска"></div><div class="finder-footer"><span><kbd>↑ ↓</kbd> выбор</span><span><kbd>Enter</kbd> открыть</span><span><kbd>Esc</kbd> закрыть</span></div></dialog>
 <dialog id="modal" aria-labelledby="panelDialogTitle"><div id="dialogcontent"></div></dialog><div id="toast" role="status"></div><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script><script src="/assets/config.js"></script><script src="/assets/supabaseClient.js"></script><script>const $=id=>document.getElementById(id), pages={decisions:'Обзор',campaigns:'Кампании',requests:'Решения',stock:'Товары',tests:'CPC-тесты',journal:'Журнал',agents:'Агенты',rules:'Управление'};
 const paths={decisions:'<path d="M3 6h6v6H3zM15 13h6v6h-6zM9 9h4l3 4M6 12v5h9"/>',agents:'<circle cx="8" cy="8" r="3"/><path d="M2 20v-2a6 6 0 0 1 12 0v2m1-14a3 3 0 0 1 0 6m2 2a5 5 0 0 1 5 5"/>',overview:'<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>',campaigns:'<path d="M3 15V9l15-5v16ZM7 16l2 5h3l-2-4M21 9v6"/>',stock:'<path d="m3 7 9-4 9 4-9 4Zm0 0v10l9 4 9-4V7M12 11v10"/>',journal:'<path d="M6 3h13v18H6zM3 6h5M3 12h5M3 18h5m3-11h5m-5 4h5m-5 4h4"/>',rules:'<path d="M4 7h8m5 0h3M4 17h3m5 0h8"/><circle cx="14" cy="7" r="2.5"/><circle cx="9" cy="17" r="2.5"/>',refresh:'<path d="M20 11a8 8 0 0 0-14-5L3 9m0-6v6h6m-5 4a8 8 0 0 0 14 5l3-3m0 6v-6h-6"/>',ratio:'<path d="m5 16 5-6 4 3 6-8m-5 0h5v5"/>',money:'<rect x="3" y="6" width="18" height="13" rx="2"/><path d="M4 9h16m-5 6h3"/>',bag:'<path d="M5 8h14l1 13H4zM9 9V6a3 3 0 0 1 6 0v3"/>',revenue:'<path d="M4 20h16M6 17v-5m6 5V8m6 9V4"/>',clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',download:'<path d="M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5"/>',close:'<path d="m5 5 14 14M19 5 5 19"/>'};
 function icon(k){return '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+(paths[k]||'')+'</svg>'}
@@ -765,7 +1500,7 @@ async function loadRegistry() {
   current.registryLoading=true;
   try{current.registry=await readPanelRegistry(current);
   }catch(error){current.registryError=error.code==='55000'?'WB ещё не подтвердил полный реестр кампаний. Повторите обновление после окончания сбора.':'Реестр WB недоступен. Нажмите «Обновить данные».'}
-  finally{current.registryLoading=false;if(data===current){if(page==='campaigns')render();if(['stock','journal','agents'].includes(page))render();if(['decisions','requests','tests'].includes(page))renderBoard()}}
+  finally{current.registryLoading=false;if(data===current)render()}
 }
 function exclusionControl(id){
   return '<p class="note">Исключение уберёт кампанию из статистики за все периоды и из работы автопилота. Активная реклама и автопополнение WB продолжат действовать по настройкам кабинета.</p>'+
@@ -2572,7 +3307,7 @@ function folkaPaintShell(){
   badge.hidden=count==null||count===0;badge.textContent=count==null?'':num(count)+(complete?'':'+');$('notificationButton').setAttribute('aria-label',count==null?'Решения · полнота списка не сверена':'Решения · '+(complete?'открытых запросов ':'не менее ')+num(count));
   const event=data?.journal?.find(e=>e.result==='confirmed')||data?.journal?.[0];
   const unavailable={loading:'Загружаем данные рекламного контура…',failed:'Свежие данные недоступны',auth:'Для просмотра нужен доступ к панели'};
-  $('tickerText').textContent=event?event.action+(event.campaign?' · кампания '+event.campaign:'')+' · '+stamp(event.time):data?'Проверьте свежесть источников перед решением':unavailable[folkaReadStatus];
+  $('tickerText').textContent=event?(operationNames[event.action]||event.action)+(event.campaign?' · кампания '+event.campaign:'')+' · '+stamp(event.time):data?'Проверьте свежесть источников перед решением':unavailable[folkaReadStatus];
   const ticker=$('tickerText').closest('a');
   ticker.querySelector('.ticker-label').textContent=data?'Последнее':'Статус';
   if(data){ticker.href='#journal';ticker.setAttribute('aria-label','Последнее событие · открыть журнал')}
@@ -2589,7 +3324,7 @@ function folkaClearPrivateView(){
   $('routeMenuButton').hidden=true;$('nav').replaceChildren();
   for(const id of ['modal','folkaFinder'])if($(id).open)$(id).close();
   for(const id of ['notificationMenu','accountMenu'])if($(id).matches(':popover-open'))$(id).hidePopover();
-  $('dialogcontent').replaceChildren();$('finderResults').replaceChildren();$('finderInput').value='';folkaFinderItems=[];
+  $('dialogcontent').replaceChildren();$('finderResults').replaceChildren();$('finderInput').value='';folkaFinderItems=[];folkaFinderOpener=null;
   $('toast').textContent='';
   homeSeries=[];folkaPausedRequested=false;
 }
@@ -2619,7 +3354,8 @@ async function folkaReadFailed(error){
     }catch{}
   }
   if(keep&&data){
-    folkaLastRead.metrics=document.querySelector('.folka-top .metrics')?.cloneNode(true);
+    folkaLastRead.metrics=document.querySelector('.studio-metrics')?.cloneNode(true);
+    folkaLastRead.metrics?.querySelectorAll('a').forEach(link=>link.removeAttribute('href'));
     folkaLastRead.event=data.journal?.length?$('tickerText').textContent:'';
   }
   if(!keep)folkaLastRead=null;
@@ -2645,98 +3381,8 @@ async function folkaReadFailed(error){
   }
   if(folkaLastRead.event){const last=document.createElement('p');last.className='note';last.textContent='Последнее событие · '+folkaLastRead.event;host.append(last)}
 }
-function folkaHero(){
-  const reg=data.registry,excluded=new Set(data.excludedCampaigns.map(r=>String(r.id))),unique=new Map();
-  for(const r of reg.rows)if(!excluded.has(String(r.id)))unique.set(String(r.id),r);
-  const rows=[...unique.values()],active=rows.filter(r=>Number(r.status)===9),paused=rows.filter(r=>Number(r.status)===11),other=rows.length-active.length-paused.length;
-  const counts={CPC:active.filter(r=>registryGroup(r)==='CPC').length,CPM:active.filter(r=>registryGroup(r)==='CPM').length,unified:active.filter(r=>registryGroup(r)==='unified').length,paused:paused.length};
-  const latest=rows.map(r=>r.checked).filter(Boolean).sort().at(-1),total=rows.length;
-  const pauses=data.operationalControl?.effective_pauses,confirmed=pauses?.confirmed_effective_count;
-  const pauseAlert=Number.isFinite(confirmed)&&confirmed>0?'<button type="button" class="hero-pause-alert" data-folka-control>'+icon('clock')+'Эффективных на паузе: '+num(confirmed)+' · проверить причины</button>':'';
-  return '<section class="folka-hero" aria-label="Реклама сейчас"><div class="hero-heading"><span>Реклама сейчас</span><small>Реестр WB · '+esc(stamp(latest))+'</small></div><div class="hero-number"><strong>'+num(active.length)+'</strong><span>активных кампаний из '+num(total)+' в наблюдаемом реестре</span></div><div><div class="hero-bar" aria-hidden="true">'+[active.length,paused.length,other].map(n=>'<i style="width:'+(total?100*n/total:0)+'%"></i>').join('')+'</div><div class="hero-legend"><span><i></i>'+num(active.length)+' активны</span><span><i></i>'+num(paused.length)+' на паузе</span><span><i></i>'+num(other)+' прочие</span></div></div><div class="hero-formats">'+[['CPC','CPC','#campaigns-cpc'],['CPM','CPM','#campaigns-cpm'],['unified','Единые','#campaigns-unified'],['paused','На паузе','#campaigns']].map(([key,label,href])=>'<a class="hero-format" href="'+href+'"'+(key==='paused'?' data-folka-paused':'')+'><small>'+label+'</small><b>'+num(counts[key])+'</b><span>'+(key==='paused'?'в реестре':'активных')+'</span></a>').join('')+'</div>'+pauseAlert+'<div class="hero-foot">Исключённые кампании вне расчёта. Активный статус не подтверждает наличие трафика.</div></section>';
-}
-function folkaSpark(key){
-  const end=data.registry?.asOfDay;if(!end)return '';
-  const values=Array.from({length:28},(_,i)=>{const day=minus(end,27-i);return aggregate(homeSeries.filter(r=>r[0]===day))[key]});
-  const known=values.filter(Number.isFinite);if(known.length<2)return '';
-  const min=Math.min(...known),max=Math.max(...known),scale=max-min||1;let groups=[],pts=[];
-  values.forEach((v,i)=>{if(!Number.isFinite(v)){if(pts.length>1)groups.push(pts);pts=[]}else pts.push((3+i*114/27).toFixed(2)+','+(24-(v-min)*20/scale).toFixed(2))});if(pts.length>1)groups.push(pts);
-  return '<svg class="folka-spark" viewBox="0 0 120 28" aria-hidden="true">'+groups.map(p=>'<polyline points="'+p.join(' ')+'" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>').join('')+'</svg>';
-}
-function folkaTestsContent(rows){
-  const inbox=data.cpcTestInbox,pending=inbox?.pending||[],history=inbox?.history||[];
-  const groups=rows.filter(g=>g.pairs.some(p=>p.r.payment.toUpperCase()==='CPC'));
-  return '<section class="box">'+section('Как оцениваем тест','Действующие правила WEAR PLUS')+'<div class="cpc-guide"><div><b>1 000 ₽</b><small>Накопленный расход всего теста на артикул. После порога изменения ставки завершаются, решение передаётся владельцу.</small></div><div><b>24 часа</b><small>Минимальное ожидание следующей оценки после подтверждения повышения для артикула без заказов.</small></div><div><b>3 полных дня</b><small>Оценка следующей ступени при заказах: сопоставимые закрытые дни по Москве, заказы и суммарный ДРР.</small></div></div><p class="note">Лимит теста не останавливает базовый расход кампании. Наблюдения до и после изменения показывают динамику; причинный эффект ставки остаётся неопределённым.</p></section><section class="box"><div class="sectionhead"><h2>Нужно рассмотреть</h2>'+pill(inbox?num(pending.length):'Не сверено',pending.length?'bad':'')+'</div>'+(inbox?pending.length?'<div class="cpc-alert-grid">'+pending.map(a=>cpcTestAlertCard(a)).join('')+'</div>':'<p class="empty">Нет открытых запросов по тестам в загруженном срезе. Кампании CPC доступны ниже.</p>':'<p class="empty">Список тестов недоступен. Обновите данные, чтобы получить подтверждённые результаты.</p>')+'</section><section class="box">'+section('Кампании с CPC','Откройте артикул для подтверждённых ставок, истории и сравнения периодов')+table(['Артикул','Кампании CPC','Заказы · 28 дней','ДРР · 28 дней','Следующий шаг'],groups.map(g=>{const pairs=g.pairs.filter(p=>p.r.payment.toUpperCase()==='CPC'),single=pairs.length===1?pairs[0]:null;return '<tr><td class="wrap"><button data-board-sku="'+esc(g.sku)+'">'+esc(g.name)+'</button><small>WB '+esc(g.sku)+'</small></td><td>'+pairs.map(p=>'<button data-registry="'+esc(p.r.id)+'">'+esc(p.r.id)+'</button><small>'+esc(registryStatus[p.r.status]||p.r.status)+'</small>').join('')+'</td><td>'+num(single?.month?.orders)+'</td><td>'+pct(single?.ratio)+'</td><td class="wrap">'+esc(g.decision.next)+'</td></tr>'}))+'</section><details class="box home-details"><summary>Рассмотренные запросы · '+num(history.length)+'</summary><div class="cpc-alert-grid">'+(history.map(a=>cpcTestAlertCard(a,true)).join('')||'<p class="empty">В доступной истории нет рассмотренных запросов.</p>')+'</div></details>';
-}
-function folkaEnhanceBoard(){
-  const host=$('decisionBoard'),grid=$('homeOverview');if(!host||!grid)return;
-  const rows=boardRows();
-  if(page==='tests'){host.innerHTML=folkaTestsContent(rows);return}
-  const inbox=grid.querySelector('.home-inbox');
-  if(page==='requests'){
-    if(inbox){const full=document.createElement('div');full.className='folka-full-inbox';full.append(inbox);host.replaceChildren(full)}
-    watchOwnerRequestDisplays();return;
-  }
-  const manual=$('ownerManual');
-  if(manual){const fold=document.createElement('details');fold.className='owner-manual-collapse';fold.innerHTML='<summary>'+esc(manual.querySelector('h3')?.textContent||'Одобренные проверки в WB')+'</summary>';manual.before(fold);fold.append(manual)}
-  const report=grid.querySelector('.home-report'),metrics=report?.querySelector('.metrics'),trend=$('homeTrend'),range=$('range');
-  if(!report||!metrics||!trend||!inbox)return;
-  const top=document.createElement('div');top.className='folka-top';top.innerHTML=folkaHero();
-  const keys=['orders','revenue','spend','ratio'];[...metrics.children].forEach((el,i)=>{el.classList.remove('lead');el.insertAdjacentHTML('beforeend',folkaSpark(keys[i]))});top.append(metrics);
-  const middle=document.createElement('div');middle.className='folka-middle';
-  trend.open=true;trend.querySelector('summary').textContent='Динамика рекламы';
-  if(range)trend.querySelector('.sectionhead').append(range);
-  const meta=report.querySelector('.board-meta');if(meta){meta.className='source-coverage';trend.append(meta)}
-  report.remove();middle.append(trend,inbox);grid.className='folka-lower';grid.removeAttribute('style');
-  host.prepend(top,middle);
-  const op=$('operationalControl');
-  if(op){
-    const notices=[...op.querySelectorAll('.ops-trends')];
-    if(notices.length){const strip=document.createElement('section');strip.className='folka-notices';strip.setAttribute('aria-label','Предупреждения по рекламе');strip.append(...notices);middle.before(strip)}
-  }
-  if(op){const wrap=document.createElement('details');wrap.className='box home-details folka-control-wrapper';wrap.id='folkaControl';wrap.innerHTML='<summary>Контроль работы · паузы, запас и исполнение</summary>';op.before(wrap);wrap.append(op)}
-  if($('showOperationalControl'))$('showOperationalControl').onclick=()=>{const control=$('folkaControl');if(control){control.open=true;const heading=$('operationalControl').querySelector('h2');heading.tabIndex=-1;heading.focus({preventScroll:true});control.scrollIntoView({block:'start',behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'})}};
-  drawChart();watchOwnerRequestDisplays();
-}
-const folkaBaseBoard=renderBoard;
-renderBoard=function(){folkaBaseBoard();folkaEnhanceBoard();folkaPaintShell()};
-// Folka uses a stable grid. The previous masonry observer is deliberately retired.
-packOverview=function(){};
-const folkaBaseBoardPage=boardPage;
-boardPage=function(){
-  if(page==='requests')return title('Решения владельца','Бюджеты, проверки в WB и результаты тестов. Каждый запрос рассматривается отдельно.','<button type="button" class="btn" data-folka-refresh>'+icon('refresh')+'Обновить список</button>')+'<div id="decisionBoard"></div>';
-  if(page==='tests')return title('Тесты ставки CPC','Результат всего теста, подтверждённые изменения и решение о следующем шаге.','<a class="btn" href="#campaigns-cpc">'+icon('campaigns')+'Кампании CPC</a>')+'<div id="decisionBoard"></div>';
-  return title('Автопилот рекламы','WEAR PLUS · '+periodLabel()+' · полные дни по Москве',modeBadge()+'<button type="button" class="btn" id="showOperationalControl">'+icon('overview')+'Контроль работы</button><a class="btn primary" href="#requests">'+icon('requests')+'Решения владельца</a>')+'<div id="decisionBoard"></div><details class="box home-details"><summary>Расписание проверок</summary><div id="homeSchedule"></div></details>';
-};
-function folkaRegistryCards(){
-  if(page!=='campaigns')return;
-  const results=$('results'),tableNode=results?.querySelector('table');if(!results||!tableNode)return;
-  document.querySelector('.folka-view-tools')?.remove();results.querySelector('.registry-card-grid')?.remove();
-  const tools=document.createElement('div');tools.className='seg folka-view-tools';tools.setAttribute('aria-label','Вид кампаний');
-  tools.innerHTML=[['table','Таблица'],['cards','Карточки']].map(([key,label])=>'<button type="button" data-folka-view="'+key+'" aria-pressed="'+(folkaLayout===key)+'" class="'+(folkaLayout===key?'sel':'')+'">'+label+'</button>').join('');
-  const controls=$('query')?.closest('.controls')||$('query')?.parentElement;controls?.append(tools);
-  const tableWrap=tableNode.closest('.tablewrap');tableWrap.hidden=folkaLayout==='cards';
-  if(folkaLayout==='table')return;
-  const headings=[...tableNode.querySelectorAll('thead th')].map(el=>el.textContent.replace(/[↓↑↕]/g,'').trim());
-  const cards=document.createElement('div');cards.className='registry-card-grid';
-  for(const row of tableNode.querySelectorAll('tbody tr')){
-    const cells=[...row.cells];if(!cells.length)continue;
-    const card=document.createElement('article');card.className='folka-campaign-card';
-    card.innerHTML='<div class="campaign-card-name">'+cells[0].innerHTML+'</div><dl>'+cells.slice(1).map((cell,i)=>'<div><dt>'+esc(headings[i+1]||'')+'</dt><dd>'+cell.innerHTML+'</dd></div>').join('')+'</dl>';
-    cards.append(card);
-  }
-  results.append(cards);
-}
+// Directory rendering reuses the canonical WB filtering and sorting logic.
 const folkaBaseRegistry=registryTable;
-registryTable=function(){folkaBaseRegistry();folkaRegistryCards()};
-function folkaStockSummary(){
-  if(page!=='stock'||$('folkaStock'))return;
-  const box=document.createElement('section');box.className='box';box.id='folkaStock';
-  box.innerHTML=section('Запас для рекламы','Доступный ФБО + ФБС / все товарные заказы артикула за 28 полных дней')+operationalStockCover(data.operationalControl?.stock_cover);
-  const tableBox=$('results')?.closest('.box');if(tableBox)tableBox.before(box);else $('page').append(box);
-}
-const folkaBaseRender=render;
-render=function(){folkaBaseRender();if(data){folkaStockSummary();folkaPaintShell();if(folkaPausedRequested&&page==='campaigns'&&$('filter')){folkaPausedRequested=false;filter='11';$('filter').value='11';registryTable()}}};
 const folkaBaseOperationalSection=operationalControlSection;
 operationalControlSection=function(){
   if(data?.operationalLoading)return '<section class="box ops-control" id="operationalControl">'+section('Контроль работы автопилота','Паузы, запас и исполнение',pill('Загружается'))+'<p class="note">Сверяем операционные показатели отдельно. Основные разделы уже доступны; отсутствие ответа не означает отсутствие проблем.</p></section>';
@@ -2775,13 +3421,30 @@ registryDetails=function(id){
   const link=$('dialogcontent').querySelector('a[href*="wildberries"]');if(link)link.insertAdjacentHTML('beforebegin',content);
 };
 
-function folkaOpenSearch(){
+function folkaOpenSearch(opener=document.activeElement){
   const modal=$('folkaFinder');if(!data||modal.open)return;
+  folkaFinderOpener=opener instanceof HTMLElement&&opener!==document.body
+    ? opener : document.querySelector('.folka-dock [data-folka-search]');
   $('finderInput').value='';folkaFinderIndex=0;folkaFind('');modal.showModal();$('finderInput').focus();
 }
+let folkaFinderOpener=null;
+function folkaDismissSearch(){
+  const modal=$('folkaFinder');if(!modal.open)return;
+  const origin=folkaFinderOpener;folkaFinderOpener=null;
+  modal.close();
+  const focusTarget=origin?.isConnected&&!origin.matches(':disabled')&&!origin.closest('[inert]')
+    ? origin : document.querySelector('.folka-dock [data-folka-search]:not(:disabled)');
+  focusTarget?.focus({preventScroll:true});
+}
+$('folkaFinder').addEventListener('keydown',event=>{
+  if(event.key!=='Escape'||event.isComposing)return;
+  event.preventDefault();event.stopPropagation();folkaDismissSearch();
+},true);
+$('folkaFinder').addEventListener('cancel',event=>{event.preventDefault();folkaDismissSearch()});
+$('finderClose')?.addEventListener('click',folkaDismissSearch);
 function folkaFind(q){
   const term=q.trim().toLowerCase(),matches=v=>v.toLowerCase().includes(term),items=[];
-  for(const [key,label]of Object.entries(pages))if(matches(label))items.push({kind:'Разделы',title:label,sub:'Открыть раздел',icon:key,run:()=>{location.hash='#'+key}});
+  for(const [key,label]of Object.entries(studioPageNames))if(matches(label))items.push({kind:'Разделы',title:label,sub:'Открыть раздел',icon:key,run:()=>{location.hash='#'+key}});
   if(data?.registry){
     const seen=new Set();
     for(const r of data.registry.rows){if(seen.has(String(r.id)))continue;seen.add(String(r.id));if(matches([r.name,r.id,...r.skus].join(' ')))items.push({kind:'Кампании',title:r.name||'Кампания '+r.id,sub:r.id+' · '+(registryStatus[r.status]||'Статус не сверён'),icon:'campaigns',run:()=>registryDetails(String(r.id))})}
@@ -2791,13 +3454,13 @@ function folkaFind(q){
   $('finderResults').innerHTML=folkaFinderItems.map((r,i)=>{const heading=group!==r.kind?'<div class="finder-group" role="presentation">'+esc(r.kind)+'</div>':'';group=r.kind;return heading+'<button type="button" class="finder-result" role="option" id="finderOption'+i+'" aria-selected="'+(i===folkaFinderIndex)+'" data-folka-result="'+i+'">'+icon(r.icon)+'<span>'+esc(r.title)+'<small>'+esc(r.sub)+'</small></span><span class="finder-arrow">↵</span></button>'}).join('')||'<p class="finder-empty">Ничего не найдено. Попробуйте название, артикул или ID кампании.</p>';
   $('finderInput').setAttribute('aria-activedescendant',folkaFinderItems.length?'finderOption'+folkaFinderIndex:'');
 }
-function folkaRunFinder(index){const item=folkaFinderItems[index];if(!item)return;$('folkaFinder').close();item.run()}
+function folkaRunFinder(index){const item=folkaFinderItems[index];if(!item)return;folkaFinderOpener=null;$('folkaFinder').close();item.run()}
 $('finderInput').oninput=e=>{folkaFinderIndex=0;folkaFind(e.target.value)};
 $('finderInput').onkeydown=e=>{
   if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();if(!folkaFinderItems.length)return;folkaFinderIndex=(folkaFinderIndex+(e.key==='ArrowDown'?1:-1)+folkaFinderItems.length)%folkaFinderItems.length;document.querySelectorAll('[data-folka-result]').forEach((b,i)=>b.setAttribute('aria-selected',String(i===folkaFinderIndex)));$('finderInput').setAttribute('aria-activedescendant','finderOption'+folkaFinderIndex);$('finderOption'+folkaFinderIndex)?.scrollIntoView({block:'nearest'})}
   if(e.key==='Enter'){e.preventDefault();folkaRunFinder(folkaFinderIndex)}
 };
-$('folkaFinder').addEventListener('click',event=>{const b=event.target.closest('[data-folka-result]');if(b)folkaRunFinder(+b.dataset.folkaResult);else if(event.target===$('folkaFinder')){const r=event.target.getBoundingClientRect();if(event.clientX<r.left||event.clientX>r.right||event.clientY<r.top||event.clientY>r.bottom)event.target.close()}});
+$('folkaFinder').addEventListener('click',event=>{const b=event.target.closest('[data-folka-result]');if(b)folkaRunFinder(+b.dataset.folkaResult);else if(event.target===$('folkaFinder')){const r=event.target.getBoundingClientRect();if(event.clientX<r.left||event.clientX>r.right||event.clientY<r.top||event.clientY>r.bottom)folkaDismissSearch()}});
 function folkaHelp(){dialog('Как работать с автопилотом','<div class="rule"><b>Обзор</b><span>Результат рекламы за 28 дней, состояние реестра и решения владельца.</span></div><div class="rule"><b>Решения</b><span>Рассматривайте каждый запрос отдельно. Одобрение проверки в WB не переводит деньги.</span></div><div class="rule"><b>Товары</b><span>Общий доступный запас и правило 7 / 10 дней. Недостоверные данные обозначены явно.</span></div><div class="rule"><b>CPC-тесты</b><span>Накопленный расход теста и подтверждённые результаты. Порог 1 000 ₽ завершает изменения ставки.</span></div><div class="rule"><b>Быстрый поиск</b><span>⌘K / Ctrl+K или / · стрелки для выбора · Enter для перехода · Escape для закрытия.</span></div><p class="note">Статистика эффективности — полные дни по Москве. Время событий и проверок — Тбилиси. Сведения о свежести источников находятся в контроле работы.</p>')}
 document.addEventListener('keydown',e=>{
   const editing=e.target.closest('input,textarea,select,[contenteditable=true]');
@@ -2806,16 +3469,838 @@ document.addEventListener('keydown',e=>{
   else if(e.key==='?'&&!editing&&!$('modal').open&&!$('folkaFinder').open){e.preventDefault();folkaHelp()}
 });
 document.addEventListener('click',e=>{
-  const b=e.target.closest('[data-folka-theme],[data-folka-search],[data-folka-help],[data-folka-refresh],[data-folka-view],[data-folka-nav],[data-folka-paused],[data-folka-control]');if(!b)return;
+  const b=e.target.closest('[data-folka-theme],[data-folka-search],[data-folka-help],[data-folka-refresh],[data-folka-nav],[data-folka-paused],[data-folka-control]');if(!b)return;
   if(b.hasAttribute('data-folka-theme'))folkaSetTheme();
-  if(b.hasAttribute('data-folka-search'))folkaOpenSearch();
+  if(b.hasAttribute('data-folka-search'))folkaOpenSearch(b);
   if(b.hasAttribute('data-folka-help'))folkaHelp();
   if(b.hasAttribute('data-folka-refresh'))void refresh().then(ok=>{if(ok)say('Данные панели обновлены')});
-  if(b.hasAttribute('data-folka-view')){folkaLayout=b.dataset.folkaView;try{localStorage.setItem('wear-plus-folka-campaign-view',folkaLayout)}catch{}folkaRegistryCards()}
   if(b.hasAttribute('data-folka-nav'))b.closest('[popover]')?.hidePopover();
   if(b.hasAttribute('data-folka-paused')){e.preventDefault();folkaPausedRequested=true;location.hash='#campaigns'}
-  if(b.hasAttribute('data-folka-control'))$('showOperationalControl')?.click();
+  if(b.hasAttribute('data-folka-control'))location.hash='#control';
 });
+
+
+const studioSections = {
+  agents: [['agents','Состояние'],['agents-queue','Очередь'],['agents-events','Активность'],['agents-schedule','Расписание']],
+  analysis: [['analysis','Связки по артикулам'],['analysis-campaigns','Оценка кампаний'],['analysis-budget','Бюджеты'],['analysis-coverage','Покрытие']],
+  rules: [['rules','Режим и разрешения'],['rules-connection','Подключение WB'],['rules-policy','Правила работы'],['control','Контроль работы']]
+};
+
+function studioSectionNav(items, selected) {
+  return '<nav class="studio-section-nav" aria-label="Вкладки раздела">'+items.map(([key,label])=>
+    '<a href="#'+key+'" '+(selected===key?'aria-current="page"':'')+'>'+esc(label)+'</a>').join('')+'</nav>';
+}
+function studioRegistryNotice() {
+  return '<section class="box studio-empty" role="status"><h2>'+ (data.registryError?'Реестр временно недоступен':'Получаем реестр кампаний')+'</h2><p>'+esc(data.registryError||'Загружаем подтверждённые данные WB.')+'</p>'+(data.registryError?'<button class="btn" data-folka-refresh>Обновить данные</button>':'')+'</section>';
+}
+function studioRenderAgents(key) {
+  const names={agents:'Очередь запуска и мониторинг','agents-queue':'Задачи по артикулам','agents-events':'Операции и их подтверждения','agents-schedule':'Сборы и проверки по времени Тбилиси'};
+  const host=$('page');
+  host.innerHTML=title('Агенты',names[key],'<a class="btn" href="#journal">'+icon('journal')+'Журнал</a>')+studioSectionNav(studioSections.agents,key)+'<div class="studio-agent-body"></div>';
+  const body=host.lastElementChild;
+  if(!Array.isArray(data.excludedCampaigns)){body.textContent='Ожидаем сведения об исключённых кампаниях.';return}
+  const events=agentEvents();
+  if(key==='agents-schedule'){body.innerHTML='<section class="box" id="homeSchedule"></section>';showPilotSchedule()}
+  else if(key==='agents-queue')body.innerHTML=queuePanel(events);
+  else if(key==='agents-events')body.innerHTML=activityPanel(events);
+  else body.innerHTML='<div class="agent-pair">'+Object.keys(agentRoles).map(k=>agentCard(k,events)).join('')+'</div>'+agentResults(events);
+}
+function studioRenderRules(key) {
+  const host=$('page');
+  host.innerHTML=title('Управление','Настройки рекламного автопилота')+studioSectionNav(studioSections.rules,key)+'<div id="management" class="mg-page studio-settings"></div>';
+  const content=$('management');
+  if(key==='rules-connection'){
+    content.innerHTML='<section class="box studio-settings-panel">'+apiCard()+'</section>';
+    content.querySelector('details').open=true;
+    void wireApi();
+    return;
+  }
+  const source=document.createElement('template');
+  source.innerHTML=rules();
+  if(key==='rules-policy'){
+    const panel=document.createElement('section');
+    panel.className='box studio-settings-panel';
+    panel.append(source.content.querySelector('[data-management-section="budget"]'),source.content.querySelector('[data-management-section="strategies"]'));
+    panel.firstElementChild.open=true;
+    content.append(panel);
+    return;
+  }
+  content.append(source.content.querySelector('.mg-mode'),source.content.querySelector('.mg-settings'));
+  const observation=source.content.querySelector('[data-observation]')?.closest('.mg-row');
+  if(observation){const settings=document.createElement('section');settings.className='box studio-observation-settings';settings.append(observation);content.append(settings)}
+  $('changeMode').onclick=modeDialog;
+  wireManagement();
+}
+function studioRenderControl(){
+  $('page').innerHTML=title('Контроль работы','Паузы, исполнение решений и достоверность данных', '<a class="btn" href="#journal">'+icon('journal')+'Журнал</a>')+studioSectionNav(studioSections.rules,'control')+operationalControlSection();
+}
+function studioAnalysisList(groups) {
+  const q=boardQuery.trim().toLocaleLowerCase('ru');
+  const metric=(g,key)=>g.active.length===1&&g.active[0].r.skus.length===1?(key==='orders'?g.active[0].month?.orders:g.active[0].ratio):null;
+  const visible=groups.filter(g=>(!boardGroup||g.decision.key===boardGroup)&&(boardFilter!=='budget'||hasLowBudget(g))&&(!q||[g.sku,g.name,...g.pairs.map(p=>p.r.id)].join(' ').toLocaleLowerCase('ru').includes(q)));
+  visible.sort((a,b)=>{
+    if(boardSort!=='priority'){
+      const x=metric(a,boardSort),y=metric(b,boardSort);
+      if(x!=null&&y==null)return -1;
+      if(y!=null&&x==null)return 1;
+      if(x!=null&&y!=null&&x!==y)return boardSort==='orders'?y-x:x-y;
+    }
+    return boardOrder.indexOf(a.decision.key)-boardOrder.indexOf(b.decision.key)||a.name.localeCompare(b.name,'ru');
+  });
+  $('studioGroupCount').textContent=num(visible.length)+' из '+num(groups.length);
+  $('studioGroupList').innerHTML=table(['Артикул','Действие','Заказы · 28 дней','ДРР · 28 дней','Кампании'],visible.map(g=>{
+    const show=data.registry.preferences?.include_finished?g.pairs:g.pairs.filter(p=>![7,-1].includes(Number(p.r.status)));
+    return '<tr><td class="wrap"><button class="studio-jump" data-analysis-sku="'+esc(g.sku)+'">'+esc(g.name)+'</button><small>WB '+esc(g.sku)+'</small></td><td>'+boardPill(g.decision.key,g.decision.label)+'</td><td>'+num(metric(g,'orders'))+'</td><td>'+pct(metric(g,'ratio'))+'</td><td>'+show.map(p=>'<button data-registry="'+esc(p.r.id)+'">'+esc(p.r.id)+'</button>').join(' · ')+'</td></tr>';
+  }));
+}
+function studioRenderAnalysis(key) {
+  const host=$('page');
+  host.innerHTML=title('Разбор рекламы','Кампании, артикулы и условия их работы','<a class="btn" href="#decisions">'+icon('overview')+'Обзор</a>')+studioSectionNav(studioSections.analysis,key)+'<div id="studioAnalysis"></div>';
+  const pane=$('studioAnalysis');
+  if(!data.registry){pane.innerHTML=studioRegistryNotice();return}
+  if(key==='analysis-campaigns'){pane.innerHTML='<section class="box" id="assessmentSummary"></section>';assessmentSummary();return}
+  const groups=boardRows();
+  if(key==='analysis-coverage'){
+    pane.innerHTML='<section class="box" id="homeCoverage">'+homeCoverage(groups)+'</section>';
+    $('homeCoverage').onchange=e=>{coverageType=e.target.value;$('homeCoverage').innerHTML=homeCoverage(groups);$('coverageType')?.focus()};
+    return;
+  }
+  if(key==='analysis-budget'){
+    pane.innerHTML=budgetOverview();
+    const risk=$('showBudgetRisks');
+    if(risk)risk.onclick=()=>{boardQuery='';boardGroup='';boardFilter='budget';boardSort='priority';location.hash='#analysis'};
+    return;
+  }
+  pane.innerHTML='<section class="box studio-analysis-directory"><div class="sectionhead"><h2>Связки по артикулам</h2><span id="studioGroupCount"></span></div><div class="studio-analysis-tools"><input id="boardSearch" class="search" type="search" aria-label="Поиск связки" placeholder="Название, артикул или кампания" value="'+esc(boardQuery)+'"><select id="boardGroup" aria-label="Группа">'+boardOptions({'':'Все группы',...Object.fromEntries(boardOrder.map(k=>[k,boardGroups[k]]))},boardGroup)+'</select><select id="boardFilter" aria-label="Бюджет">'+boardOptions({all:'Любой бюджет',budget:'Низкий бюджет'},boardFilter)+'</select><select id="boardSort" aria-label="Сортировка">'+boardOptions({priority:'По приоритету',orders:'По заказам',ratio:'По ДРР'},boardSort)+'</select></div><div id="studioGroupList"></div></section>';
+  $('boardSearch').oninput=e=>{boardQuery=e.target.value;studioAnalysisList(groups)};
+  $('boardGroup').onchange=e=>{boardGroup=e.target.value;studioAnalysisList(groups)};
+  $('boardSort').onchange=e=>{boardSort=e.target.value;studioAnalysisList(groups)};
+  $('boardFilter').onchange=e=>{boardFilter=e.target.value;studioAnalysisList(groups)};
+  pane.onclick=e=>{const b=e.target.closest('[data-analysis-sku]');if(b)pairDialog(groups.find(g=>g.sku===b.dataset.analysisSku))};
+  studioAnalysisList(groups);
+}
+
+function studioJournalRows(){
+  const host=$('studioJournalRows');
+  if(!host)return;
+  const batch=journalWindow();
+  $('resultCount').textContent=batch.total?'Записи '+num(batch.start+1)+'–'+num(batch.start+batch.rows.length)+' из '+num(batch.total):'Записей: 0';
+  if(!batch.rows.length){host.innerHTML='<p class="empty">По выбранным условиям записей нет.</p>';return}
+  let day='';
+  host.innerHTML=batch.rows.map(event=>{
+    const label=df(event.time,{day:'numeric',month:'long',year:'numeric'});
+    const group=day===label?'':'<h3 class="studio-journal-day">'+esc(label)+'</h3>';day=label;
+    const iconName=({bid:'ratio',deposit:'money',pause:'clock',start:'campaigns',create:'campaigns'})[event.action]||'journal';
+    const meta=[event.actor,event.campaign&&'Кампания '+event.campaign,event.sku&&'WB '+event.sku].filter(Boolean);
+    const tone=event.result==='confirmed'?'ok':['blocked','uncertain'].includes(event.result)?'bad':'blue';
+    return group+'<button type="button" class="studio-event" data-studio-event="'+esc(event.id)+'"><span class="studio-event-time">'+esc(df(event.time,{hour:'2-digit',minute:'2-digit',hour12:false}))+'</span><span class="studio-event-icon">'+icon(iconName)+'</span><span class="studio-event-copy"><strong>'+esc(operationNames[event.action]||event.action)+'</strong><small>'+esc(meta.join(' · '))+'</small></span>'+pill(status[event.result]||event.result,tone)+'<span class="studio-next" aria-hidden="true">›</span></button>';
+  }).join('')+journalPagination();
+}
+function studioRenderJournal(){
+  $('page').innerHTML=title('Журнал','Действия автопилота и оператора · время Тбилиси','<button type="button" id="export" class="btn">'+icon('download')+'Скачать CSV</button>')+'<section class="box studio-journal" id="results">'+toolbar([['all','Все результаты'],...Object.entries(status)],'Найти артикул, кампанию или действие')+'<div id="studioJournalRows"></div></section>';
+  $('query').oninput=e=>{search=e.target.value;studioJournalRows()};
+  $('filter').onchange=e=>{filter=e.target.value;studioJournalRows()};
+  $('export').onclick=download;
+  $('studioJournalRows').onclick=e=>{
+    const b=e.target.closest('[data-studio-event]');
+    if(!b)return;
+    const entry=data.journal.find(item=>item.id===b.dataset.studioEvent);
+    if(!entry)return;
+    const raw=v=>v==null?'—':typeof v==='string'?v:JSON.stringify(v);
+    dialog(esc(operationNames[entry.action]||entry.action),'<p class="sub">'+esc(entry.actor)+' · '+esc(stamp(entry.time))+' · Тбилиси</p><div class="studio-event-meta">'+pill(status[entry.result]||entry.result)+(entry.campaign?'<span>Кампания '+esc(entry.campaign)+'</span>':'')+(entry.sku?'<span>WB '+esc(entry.sku)+'</span>':'')+'</div><p class="studio-event-reason">'+esc(readableReason(entry)||'Причина не указана')+'</p>'+[['До',entry.before],['После',entry.after]].map(([label,v])=>'<details class="studio-raw"><summary>'+label+' · исходная запись</summary><pre>'+esc(raw(v))+'</pre></details>').join(''));
+  };
+  studioJournalRows();
+}
+
+(() => {
+  document.addEventListener('pointerdown', () => {
+    document.documentElement.removeAttribute('data-studio-keyboard');
+  }, {passive: true, capture: true});
+  document.addEventListener('keydown', event => {
+    if (['Tab','Enter',' ','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(event.key))
+      document.documentElement.setAttribute('data-studio-keyboard', '');
+  }, {capture: true});
+  const nav = document.getElementById('nav');
+  const scrollport = document.getElementById('desktopRoutes');
+  let frame = 0;
+  let priorRoute = '';
+  let priorWidth = 0;
+  function positionTab() {
+    frame = 0;
+    const link = nav.querySelector('a[aria-current="page"]');
+    if (!link || !link.offsetWidth) {
+      nav.removeAttribute('data-slider');
+      priorRoute = '';
+      return;
+    }
+    nav.style.setProperty('--tab-x', link.offsetLeft + 'px');
+    nav.style.setProperty('--tab-y', link.offsetTop + 'px');
+    nav.style.setProperty('--tab-w', link.offsetWidth + 'px');
+    nav.style.setProperty('--tab-h', link.offsetHeight + 'px');
+    nav.setAttribute('data-slider', '');
+    const width = scrollport.clientWidth;
+    if ((link.hash !== priorRoute || width !== priorWidth) && scrollport.scrollWidth > width) {
+      const left = link.offsetLeft - (scrollport.clientWidth - link.offsetWidth) / 2;
+      scrollport.scrollTo({left, behavior: 'instant'});
+    }
+    priorRoute = link.hash;
+    priorWidth = width;
+    for (const quickLink of document.querySelectorAll('.folka-dock a')) {
+      if (quickLink.hash === priorRoute) quickLink.setAttribute('aria-current','page');
+      else quickLink.removeAttribute('aria-current');
+    }
+  }
+  function scheduleTab() {
+    if (!frame) frame = requestAnimationFrame(positionTab);
+  }
+  new MutationObserver(scheduleTab).observe(nav, {
+    childList: true, subtree: true, attributes: true, attributeFilter: ['aria-current']
+  });
+  new ResizeObserver(scheduleTab).observe(scrollport);
+  document.fonts.ready.then(scheduleTab);
+  scheduleTab();
+
+  for (const pop of document.querySelectorAll('.folka-pop')) {
+    const button = document.querySelector('[popovertarget="' + pop.id + '"]');
+    if (!button) continue;
+    function positionPopover() {
+      const rect = button.getBoundingClientRect();
+      pop.style.setProperty('--shell-menu-y', Math.max(8, rect.bottom + 8) + 'px');
+      pop.style.setProperty('--shell-menu-right', Math.max(12, innerWidth - rect.right) + 'px');
+    }
+    pop.addEventListener('beforetoggle', event => {
+      if (event.newState === 'open') positionPopover();
+    });
+    window.addEventListener('resize', () => {
+      if (pop.matches(':popover-open')) positionPopover();
+    }, {passive: true});
+  }
+})();
+
+/* Workspaces for browsing campaigns, managing stock and resolving owner requests. */
+let studioDecisionStage='pending', studioTestStage='pending', studioRouteKey='', studioWorkflowUser=null;
+let studioDirectoryPage=1, studioWorkQuery='', studioCoverFilter='all';
+let studioDecisionKey='';
+const studioPageSize=18;
+const studioStockLabels={
+  pause_required:'Проверить паузу',pause:'Запас ниже 7 дней',zero_stock:'Нет остатка',
+  hold:'Ждём пополнения',hold_for_cover:'Ждём пополнения',wait_restock:'Ждём пополнения',
+  resume:'Проверить возврат',resume_allowed:'Проверить возврат',resume_ready:'Проверить возврат',
+  sufficient:'Достаточный запас',keep:'Достаточный запас',running_ok:'Достаточный запас',
+  unknown:'Не рассчитано'
+};
+function studioFlowTabs(items,active,attribute,label){
+  return '<div class="wf-tabs" role="group" aria-label="'+esc(label)+'">'+items.map(([key,name,count])=>
+    '<button type="button" '+attribute+'="'+esc(key)+'" aria-pressed="'+(active===key)+'">'+esc(name)+
+    (count==null?'':'<span>'+esc(count)+'</span>')+'</button>').join('')+'</div>';
+}
+function studioFlowLinkTabs(items,active,label){
+  return '<nav class="wf-tabs type-tabs" aria-label="'+esc(label)+'">'+items.map(([hash,name])=>
+    '<a href="#'+esc(hash)+'"'+(hash===active?' aria-current="page"':'')+'>'+esc(name)+'</a>').join('')+'</nav>';
+}
+function studioFlowEmpty(message){
+  return '<p class="wf-empty">'+esc(message)+'</p>';
+}
+function studioFlowHeader(name,caption,tools=''){
+  return '<div class="wf-heading"><div><h1>'+esc(name)+'</h1><p>'+esc(caption)+'</p></div><div class="wf-heading-tools">'+tools+'</div></div>';
+}
+function studioFlowSearch(value,placeholder,options,selected){
+  return '<div class="wf-tools"><label class="wf-search">'+icon('search')+'<input type="search" id="query" aria-label="'+esc(placeholder)+'" placeholder="'+esc(placeholder)+'" value="'+esc(value)+'"></label>'+
+    (options?'<select id="filter" aria-label="Фильтр списка">'+options.map(([key,name])=>'<option value="'+key+'"'+(selected===key?' selected':'')+'>'+esc(name)+'</option>').join('')+'</select>':'')+
+    '<span class="wf-count" id="resultCount" aria-live="polite"></span></div>';
+}
+function studioPaged(items){
+  const pages=Math.max(1,Math.ceil(items.length/studioPageSize));
+  studioDirectoryPage=Math.min(Math.max(1,studioDirectoryPage),pages);
+  const start=(studioDirectoryPage-1)*studioPageSize;
+  const controls=pages>1?'<nav class="wf-pager" aria-label="Страницы списка"><button type="button" class="btn" data-wf-pg="-1"'+(studioDirectoryPage===1?' disabled':'')+'>Назад</button><span>'+num(start+1)+'–'+num(Math.min(start+studioPageSize,items.length))+' из '+num(items.length)+'</span><button type="button" class="btn" data-wf-pg="1"'+(studioDirectoryPage===pages?' disabled':'')+'>Далее</button></nav>':'';
+  return {rows:items.slice(start,start+studioPageSize),controls};
+}
+function studioPaginateTable(){
+  const body=$('results')?.querySelector('tbody');if(!body)return;
+  const all=[...body.rows],paged=studioPaged(all);body.replaceChildren(...paged.rows);
+  if(paged.controls)$('results').insertAdjacentHTML('beforeend',paged.controls);
+}
+function studioDirectoryButtons(){
+  return '<div class="wf-view-switch" role="group" aria-label="Вид кампаний">'+[['table','list','Список'],['cards','overview','Карточки']].map(([key,i,label])=>
+    '<button type="button" data-wf-view="'+key+'" aria-label="'+label+'" title="'+label+'" aria-pressed="'+(folkaLayout===key)+'">'+(i==='list'?'<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M8 6h12M8 12h12M8 18h12M4 6h.1M4 12h.1M4 18h.1"/></svg>':icon(i))+'</button>').join('')+'</div>';
+}
+function studioCampaignDirectory(){
+  const special=campaignType==='excluded'||campaignType==='parallel';
+  const label={all:'Все форматы',CPC:'CPC',CPM:'Ручные CPM',unified:'Единые',parallel:'Пересечения',excluded:'Исключения'};
+  const nav=studioFlowLinkTabs(Object.entries(label).map(([k,n])=>[k==='all'?'campaigns':'campaigns-'+k.toLowerCase(),n]),campaignType==='all'?'campaigns':'campaigns-'+campaignType.toLowerCase(),'Разделы реестра');
+  const options=campaignType==='excluded'?null:campaignType==='parallel'?[['all','Все сочетания'],['conflict','Одновременно активны'],['mixed','Активные и на паузе'],['paused','Только на паузе']]:
+    [['9','Активные'],['11','На паузе'],['all','Все статусы'],['4','Черновики'],['7','Завершённые'],['over','ДРР выше цели'],['unpaid','Расход без заказов']];
+  const settings=campaignType==='unified'?'<button class="btn" data-observation>Настройки наблюдения</button>':typeLabels[campaignType]?'<button class="btn" data-config="'+campaignType+'">Настройки '+campaignType+'</button>':'';
+  const description=campaignType==='parallel'?'Артикулы с несколькими активными или приостановленными кампаниями.':campaignType==='excluded'?'Кампании, которые владелец исключил из статистики и управления.':data.registry?.asOfDay?'Статистика WB · '+periodLabel()+' · закрытые дни по Москве':'Статистика кампаний Wildberries';
+  const registryTime=data.registry?.registryCheckedAt;
+  const freshness=registryTime&&Number.isFinite(Date.parse(registryTime))?'Сверка реестра WB · '+stamp(registryTime)+' (Тбилиси)':'Время сверки реестра WB неизвестно';
+  return studioFlowHeader('Кампании',description,'<a href="#analysis" class="btn">'+icon('overview')+'Разбор рекламы</a>'+(campaignType==='excluded'?'':rangeSelector()))+nav+
+    '<section class="wf-sheet"><div class="wf-sheet-head"><div><h2>'+esc(special?label[campaignType]:'Каталог кампаний')+'</h2><p class="wf-source-time">'+esc(freshness)+'</p></div><div class="wf-head-actions">'+settings+(special?'':functionButton(campaignType)+studioDirectoryButtons())+'</div></div>'+
+    studioFlowSearch(search,'Название, артикул или ID кампании',options,filter)+(special?'':'<label class="wf-sort-select">Сортировка <select data-wf-sort aria-label="Сортировка кампаний">'+metricColumns.flatMap(col=>[true,false].map(desc=>'<option value="'+col.key+'-'+(desc?'down':'up')+'"'+(registrySort.key===col.key&&registrySort.descending===desc?' selected':'')+'>'+col.label+(desc?' ↓':' ↑')+'</option>')).join('')+'</select></label>')+'<div id="results"></div></section>';
+}
+function studioFillCampaigns(){
+  if(!$('results'))return;
+  // Use the same matching, exclusion, verdict and freshness logic as the full registry.
+  studioPreviousRegistryTable();
+  const results=$('results'),tableNode=results.querySelector('table');
+  if(!tableNode)return;
+  const special=['excluded','parallel'].includes(campaignType);
+  if(special){
+    studioPaginateTable();
+    return;
+  }
+  const all=[...tableNode.tBodies[0].rows],paged=studioPaged(all);
+  if(!all.length)return;
+  if(folkaLayout==='table'){
+    const heads=['Кампания','Статус WB',...metricColumns,'Оценка · 28 дней'];
+    const body=paged.rows.map(tr=>{
+      const [identity,state,...cells]=tr.cells;
+      const format=state.querySelector('.pill')?.textContent||'WB';
+      const model=format==='CPC'?'cpc':format==='Единые'?'unified':'cpm';
+      const id=identity.querySelector('[data-registry]')?.dataset.registry;
+      const name=identity.querySelector('[data-registry]')?.textContent||id;
+      const badge=icon(model==='cpc'?'search':model==='unified'?'overview':'campaigns');
+      const statusText=state.querySelector('small')?.textContent||'Не сверено';
+      return '<tr><td class="wf-reg-id"><div><i class="wf-format-icon '+model+'">'+badge+'</i><span><button type="button" data-registry="'+esc(id)+'">'+esc(name)+'</button><small>'+esc(format)+' · '+esc(id)+'</small>'+(identity.querySelector('.budget-flag')?.outerHTML||'')+'</span></div></td><td data-wf-label="Статус WB">'+esc(statusText)+'</td>'+
+        cells.map((cell,i)=>'<td data-wf-label="'+esc(i<metricColumns.length?metricColumns[i].label:'Оценка · 28 дней')+'">'+cell.innerHTML+'</td>').join('')+'</tr>';
+    });
+    results.innerHTML='<div class="tablewrap wf-reg-table"><table class="table"><thead><tr>'+heads.map(tableHeader).join('')+'</tr></thead><tbody>'+body.join('')+'</tbody></table></div>'+paged.controls;
+    return;
+  }
+  const cards=paged.rows.map(tr=>{
+    const [first,state,spend,orders,revenue,ratio,verdict]=tr.cells;
+    const id=first.querySelector('[data-registry]')?.dataset.registry;
+    const row=data.registry.rows.find(r=>String(r.id)===id);
+    return '<article class="wf-campaign"><div class="wf-card-meta"><span class="wf-format">'+esc(row?groupNames[registryGroup(row)]||row.payment:'WB')+'</span><span>'+esc(state.querySelector('small')?.textContent||'')+'</span></div><button class="wf-card-title" data-registry="'+esc(id)+'">'+esc(row?.name||'Кампания '+id)+'</button><small>ID '+esc(id)+'</small>'+
+    '<div class="wf-card-numbers">'+[['Заказы',orders],['ДРР',ratio],['Расход',spend],['Сумма заказов',revenue]].map(([l,c])=>'<div><span>'+l+'</span><b>'+esc(c?.textContent||'—')+'</b></div>').join('')+'</div><div class="wf-card-state">'+verdict.innerHTML+budgetWarning(registryBudgetCheck(row))+'</div></article>';
+  });
+  results.innerHTML='<div class="wf-card-grid">'+cards.join('')+'</div>'+paged.controls;
+}
+function studioCoverCategory(row){
+  if(['pause','pause_required','zero_stock','hold','wait_restock','hold_for_cover'].includes(row.status))return 'risk';
+  if(['resume','resume_ready','resume_allowed'].includes(row.status))return 'resume';
+  if(!Number.isFinite(row.cover_days)||!studioStockLabels[row.status])return 'unknown';
+  return 'ok';
+}
+function studioStockHome(){
+  const home=location.hash==='#stock',model=articleType;
+  const caption=home?'Доступный товар на ФБО и ФБС и запас в днях продаж.':'Индивидуальные разрешения и кампании по артикулам.';
+  const tabs=studioFlowLinkTabs([['stock','Запас в днях'],['stock-cpc','Артикулы CPC'],['stock-cpm','Артикулы CPM']],home?'stock':'stock-'+model.toLowerCase(),'Виды товарного каталога');
+  if(home)return studioFlowHeader('Товары и запас',caption)+tabs+'<section class="wf-sheet" id="folkaStock"><div class="wf-sheet-head"><h2>Запас для рекламы</h2><button type="button" class="btn" data-wf-stock-policy>Пороги 7 / 10 дней</button></div>'+
+    studioFlowSearch(studioWorkQuery,'Название, артикул или кампания',[['all','Все позиции'],['risk','Требуют внимания'],['resume','Проверить возврат'],['ok','Достаточный запас'],['unknown','Не рассчитано']],studioCoverFilter)+studioStockCoverage()+'<div id="results"></div></section>';
+  const p=typePolicy(model);
+  const policy=p?'<span class="wf-policy">'+esc(goalLabels[p.goal]||'Цель не задана')+' · ДРР до '+num(p.target,1)+'%'+(model==='CPM'&&p.max_bid!=null?' · ставка до '+rub(p.max_bid):'')+'</span>':'';
+  const opts=[['all','Все артикулы'],['available','В наличии'],['active','В активной '+model],['eligible','Доступны автопилоту'],['off','Управление выключено'],['blocked','Нет подтверждённого остатка']];
+  return studioFlowHeader('Товары и запас',caption)+tabs+'<section class="wf-sheet" id="folkaStock"><div class="wf-sheet-head"><h2>Каталог '+model+'</h2><div class="wf-head-actions">'+policy+(p?'<button type="button" class="btn" data-config="'+model+'">'+icon('rules')+'Настроить</button>':'')+'</div></div>'+
+    studioFlowSearch(search,'Артикул WB, название или кампания',opts,filter)+'<div id="results"></div></section>';
+}
+function studioStockCoverage(){
+  const cover=data.operationalControl?.stock_cover, items=cover?.items;
+  const labels={known:'Сверка полная',partial:'Сверка частичная',unknown:'Охват не подтверждён'};
+  const status=cover?(labels[cover.status]||labels.unknown):data.operationalLoading?'Сверка загружается':'Источник недоступен';
+  const count=Array.isArray(items)&&items.length?'Запас в днях рассчитан для '+num(items.filter(r=>r.status!=='unknown'&&Number.isFinite(r.cover_days)).length)+' из '+num(items.length)+' полученных позиций.':'';
+  return '<div class="wf-cover-source"><div><b>'+esc(status)+'</b>'+(count?'<span>'+esc(count)+'</span>':'')+'</div>'+
+    (cover?.reason?'<p>'+esc(cover.reason)+'</p>':'')+'<a href="#control">Контроль источников →</a></div>';
+}
+function studioFillStock(){
+  if(location.hash!=='#stock'){
+    $('results').innerHTML=articleTable(search.trim().toLowerCase());studioPaginateTable();return;
+  }
+  const cover=data.operationalControl?.stock_cover,items=cover?.items;
+  if(!Array.isArray(items)||!items.length){$('resultCount').textContent='';$('results').innerHTML=studioFlowEmpty(data.operationalLoading?'Получаем данные о запасах…':'Нет подтверждённых расчётов запаса в днях.');return}
+  const names=new Map((data.articles||[]).map(a=>[String(a.sku),a.name]));
+  const query=studioWorkQuery.trim().toLowerCase();
+  const rows=items.map(r=>{const ids=(r.skus?.length?r.skus:[r.sku]).filter(Boolean).map(String),name=ids.map(id=>names.get(id)).filter(Boolean).join(' / ');return {r,ids,name,category:studioCoverCategory(r)}})
+    .filter(({r,ids,name,category})=>(studioCoverFilter==='all'||category===studioCoverFilter)&&[...ids,r.campaign,name].join(' ').toLowerCase().includes(query))
+    .sort((a,b)=>({risk:0,resume:1,unknown:2,ok:3}[a.category]-{risk:0,resume:1,unknown:2,ok:3}[b.category])||((a.r.cover_days??Infinity)-(b.r.cover_days??Infinity)));
+  $('resultCount').textContent=num(rows.length)+' поз.';
+  if(!rows.length){$('results').innerHTML=studioFlowEmpty('По этим условиям позиций нет.');return}
+  const paged=studioPaged(rows);
+  $('results').innerHTML='<div class="wf-covers">'+paged.rows.map(({r,ids,name,category})=>{
+    const sku=ids.join(', '),days=Number.isFinite(r.cover_days)?num(r.cover_days,1):'—';
+    const campaign=r.campaign?'<small>Кампания '+esc(r.campaign)+(Number.isFinite(r.wb_status)?' · '+esc(registryStatus[r.wb_status]||'Статус WB '+r.wb_status):'')+'</small>':'';
+    const checked=r.stock_checked_at||r.checked_at;
+    return '<details class="wf-cover"><summary><span class="wf-product"><b>'+esc(name||('Артикул WB '+(sku||'не указан')))+'</b><small>WB '+esc(sku||'—')+'</small></span><span class="wf-cell"><small>ФБО + ФБС</small><b>'+(Number.isFinite(r.stock)?num(r.stock)+' шт.':'Нет сверки')+'</b></span><span class="wf-cell"><small>Запас, дни</small><b>'+days+'</b></span><span class="wf-signal '+category+'">'+esc(studioStockLabels[r.status]||'Не рассчитано')+'</span><i class="wf-disclose" aria-hidden="true">⌄</i></summary><div class="wf-cover-details">'+campaign+'<span>Все товарные заказы за 28 дней · <b>'+(Number.isFinite(r.orders28)?num(r.orders28):'Нет сверки')+'</b></span><span>'+esc(r.reason||'')+'</span>'+(checked?'<small>Сверка остатка · '+stamp(checked)+' (Тбилиси)</small>':'')+(r.status_checked_at?'<small>Сверка статуса WB · '+stamp(r.status_checked_at)+' (Тбилиси)</small>':'')+'</div></details>';
+  }).join('')+'</div>'+paged.controls;
+}
+function studioBoardAvailable(){return !!data.registry&&Array.isArray(data.excludedCampaigns)&&Array.isArray(data.articles)}
+function studioBoardLink(g){return '<button type="button" class="home-link" data-board-sku="'+esc(g.sku)+'">'+esc(g.name)+'</button>'}
+function studioRequestQueue(records){
+  const cards=records.map(card=>{
+    const ownerId=card.dataset.ownerRequestDisplay;
+    const native=ownerId?data.ownerInbox?.requests?.find(r=>r.id===ownerId):null;
+    const cpc=card.querySelector('[data-cpc-review]');
+    const funding=card.querySelector('[data-funding]');
+    if(native){
+      const approve=card.querySelector('[data-owner-choice="approve"]');
+      if(approve)approve.textContent='Разрешить проверку в WB';
+      const heading=card.querySelector('.owner-task-line b');
+      if(heading)heading.textContent=native.mode==='native_setup'?'Проверить настройки пополнения WB':'Проверить автопополнение WB';
+      const amount=card.querySelector('small b');
+      if(amount&&native.requested_amount_rub>0)amount.textContent='Для пополнения в WB требуется '+budgetAmount(native.requested_amount_rub);
+    }else if(funding){
+      const approve=card.querySelector('[data-funding="approve"]');
+      if(approve)approve.textContent='Разрешить перевод 1 000 ₽';
+    }
+    const id=ownerId?'owner-'+ownerId:cpc?'cpc-'+cpc.dataset.cpcReview:funding?'fund-'+[funding.dataset.queue,funding.dataset.sku,funding.dataset.id].join('/'):
+      'pick-'+(card.querySelector('[data-board-sku]')?.dataset.boardSku||card.textContent);
+    const primary=card.querySelector('b')?.textContent||'Заявка';
+    const context=card.querySelector('small')?.textContent||'';
+    return {id,card,primary,context,ownerId,type:ownerId?'money':cpc?'tests':funding?'money':'campaigns'};
+  });
+  const paged=studioPaged(cards);
+  const selected=paged.rows.find(c=>c.id===studioDecisionKey)||paged.rows.find(c=>c.ownerId)||paged.rows[0];
+  if(!selected)return '';
+  studioDecisionKey=selected.id;
+  const list=paged.rows.map(c=>'<button type="button" data-wf-pick="'+esc(c.id)+'" aria-pressed="'+(c.id===selected.id)+'"><i>'+icon(c.type)+'</i><span><b>'+esc(c.primary)+'</b><small>'+esc(c.context)+'</small></span></button>').join('');
+  const native=data.ownerInbox?.requests?.find(r=>r.id===selected.ownerId);
+  const scope=native?'<p class="wf-request-scope">Проверка не разрешает перевод. Каждое пополнение требует отдельного решения владельца.</p>':'';
+  return '<div class="wf-request-layout"><nav class="wf-request-list" aria-label="Выбор запроса">'+list+'</nav><div class="wf-active-request"><span class="wf-request-type">'+icon(selected.type)+(native?'Проверка в кабинете WB':selected.type==='tests'?'Результат CPC-теста':selected.type==='money'?'Первичное финансирование':'Выбор кампании')+'</span>'+selected.card.outerHTML+scope+'</div></div>'+paged.controls;
+}
+function studioDecisionWorkspace(){
+  const ready=studioBoardAvailable(),rows=ready?boardRows():[];
+  const owner=rows.filter(ownerChoice),funds=rows.flatMap(g=>fundingRequests(g).map(t=>({g,t})));
+  const inbox=data.ownerInbox,alerts=data.cpcTestInbox,funding=data.funding;
+  // Reuse authoritative card builders for owner intent, per-request eligibility and evidence.
+  const fragment=document.createElement('template');
+  fragment.innerHTML=ownerInboxSections(owner,funds,studioBoardLink);
+  const pending=fragment.content.querySelector('#ownerPending'),manual=fragment.content.querySelector('#ownerManual'),history=fragment.content.querySelector('#ownerCompleted');
+  const manualCount=inbox?(inbox.decisions||[]).filter(d=>d.choice==='approve'&&d.outcome==='manual_required').length:null;
+  const allHistory=history?[...history.querySelectorAll('article')]:[];
+  const exact=ready&&folkaPendingComplete();
+  const pendingCount=owner.length+funds.length+(inbox?.requests?.length||0)+(alerts?.pending?.length||0);
+  const tabs=studioFlowTabs([['pending','На рассмотрении',exact?num(pendingCount):pendingCount?num(pendingCount)+'+':null],['manual','Проверить в WB',manualCount==null?null:num(manualCount)],['history','История',null]],studioDecisionStage,'data-wf-decision','Этап решения');
+  let content='';
+  if(studioDecisionStage==='pending'){
+    const active=pending?.querySelector('.owner-requests');
+    const notices=pending?[...pending.querySelectorAll(':scope > .owner-note')].map(el=>el.outerHTML).join(''):'';
+    const records=active?[...active.querySelectorAll('article')]:[];
+    content=notices+(ready?'':studioFlowEmpty(data.registryError||'Сверяем заявки, связанные с реестром кампаний.'))+
+      (records.length?studioRequestQueue(records):exact?studioFlowEmpty('Все запросы в этом срезе рассмотрены.'):'');
+  }else if(studioDecisionStage==='manual'){
+    if(manual){manual.querySelector('h3')?.remove();content='<div class="wf-manual">'+manual.innerHTML+'</div>'}
+    else content=studioFlowEmpty(inbox?'Нет одобренных задач, ожидающих проверки в кабинете WB.':'Список проверок WB недоступен.');
+  }else{
+    const paged=studioPaged(allHistory);
+    content=(!inbox||!funding||!alerts?studioFlowEmpty('История подтверждена частично.'):'')+(allHistory.length?'<div class="wf-history">'+paged.rows.map(el=>el.outerHTML).join('')+'</div>'+paged.controls:studioFlowEmpty('В доступной истории нет решений.'));
+  }
+  const label=studioDecisionStage==='pending'?'Очередь владельца':studioDecisionStage==='manual'?'Одобренные проверки':'Завершённые решения';
+  const desc=studioDecisionStage==='pending'?'Запросы на бюджет, проверки в кабинете WB и результаты тестов.':studioDecisionStage==='manual'?'Отметьте проверку после работы в кабинете WB.':'Решения владельца и подтверждённый результат исполнения.';
+  return studioFlowHeader('Решения владельца',desc,'<button type="button" class="btn" data-folka-refresh>'+icon('refresh')+'Обновить</button>')+tabs+
+    '<section class="wf-sheet"><div class="wf-sheet-head"><h2>'+label+'</h2></div>'+content+'<div id="fundNotice" role="status"></div></section>';
+}
+function studioTestWorkspace(){
+  const inbox=data.cpcTestInbox;
+  const tabs=studioFlowTabs([['pending','На рассмотрении',inbox?num(inbox.pending.length):null],['campaigns','Артикулы CPC',null],['history','Рассмотренные',inbox?num(inbox.history.length):null],['rules','Правила теста',null]],studioTestStage,'data-wf-test','Разделы тестов');
+  let content;
+  if(studioTestStage==='campaigns'){
+    content='<div class="wf-sheet-head"><h2>Артикулы с кампаниями CPC</h2></div>'+studioFlowSearch(studioWorkQuery,'Название, артикул или кампания')+'<div id="results"></div>';
+  }else if(studioTestStage==='rules'){
+    content='<div class="wf-sheet-head"><h2>Когда пересматривать ставку</h2></div><div class="wf-guide">'+[
+      ['1 000 ₽','Расход всего теста','При достижении суммы изменения ставки завершаются. Решение о следующем шаге принимает владелец. Кампания может продолжать базовый расход.'],
+      ['24 часа','Артикул без заказов','Повторное повышение рассматривается через 24 часа после подтверждения предыдущего повышения.'],
+      ['3 дня','Артикул с заказами','Следующую ступень оценивают по заказам и суммарному ДРР за три полных сопоставимых дня по Москве.']
+    ].map(([v,l,d])=>'<article><strong>'+v+'</strong><h3>'+l+'</h3><p>'+d+'</p></article>').join('')+'</div><p class="wf-footnote">Для повышения нужны действующие разрешения, технические границы WB и положительный подтверждённый остаток ФБО + ФБС. Сравнение до и после показывает наблюдаемую динамику.</p>';
+  }else{
+    const past=studioTestStage==='history',items=inbox?(past?inbox.history:inbox.pending):null;
+    const list=studioPaged(items||[]);
+    content='<div class="wf-sheet-head"><h2>'+(past?'Рассмотренные запросы':'Результаты для оценки')+'</h2></div>'+
+      (items?.length?'<div class="wf-inbox wf-tests">'+list.rows.map(a=>cpcTestAlertCard(a,past)).join('')+'</div>'+list.controls:
+      studioFlowEmpty(items?past?'Рассмотренных запросов пока нет.':'Открытых запросов по тестам нет.':'Список тестов недоступен. Обновите данные.'));
+  }
+  return studioFlowHeader('Тесты ставки CPC','Расход и решения по каждому артикулу за весь тест.','<a class="btn" href="#campaigns-cpc">'+icon('campaigns')+'Кампании CPC</a>')+tabs+'<section class="wf-sheet">'+content+'<div id="fundNotice" role="status"></div></section>';
+}
+function studioFillTestProducts(){
+  if(!studioBoardAvailable()){$('results').innerHTML=studioFlowEmpty(data.registryError||'Получаем реестр кампаний…');return}
+  const q=studioWorkQuery.trim().toLowerCase();
+  const rows=boardRows().map(g=>({g,pairs:g.pairs.filter(p=>p.r.payment?.toUpperCase()==='CPC')})).filter(({g,pairs})=>pairs.length&&[g.sku,g.name,...pairs.map(p=>p.r.id)].join(' ').toLowerCase().includes(q));
+  $('resultCount').textContent='Артикулов: '+num(rows.length);
+  const paged=studioPaged(rows);
+  $('results').innerHTML=rows.length?table(['Артикул','Кампании','Заказы · 28 дн.','ДРР · 28 дн.','Следующий шаг'],paged.rows.map(({g,pairs})=>{
+    const single=pairs.length===1?pairs[0]:null;
+    return '<tr><td>'+studioBoardLink(g)+'<small>WB '+esc(g.sku)+'</small></td><td>'+pairs.map(p=>'<button data-registry="'+esc(p.r.id)+'">'+esc(p.r.id)+'</button><small>'+esc(registryStatus[p.r.status]||'Статус не сверен')+'</small>').join('')+'</td><td>'+num(single?.month?.orders)+'</td><td>'+pct(single?.ratio)+'</td><td class="wrap">'+esc(g.decision.next)+'</td></tr>';
+  }))+paged.controls:studioFlowEmpty('По этим условиям артикулов CPC нет.');
+}
+function studioFillWorkflow(){
+  if(page==='campaigns')studioFillCampaigns();
+  else if(page==='stock')studioFillStock();
+  else if(page==='tests'&&studioTestStage==='campaigns')studioFillTestProducts();
+}
+function studioRestoreFocus(selection){
+  if(!selection)return;
+  const input=$(selection.id);
+  if(input){input.focus({preventScroll:true});if(selection.start!=null)input.setSelectionRange(selection.start,selection.end)}
+}
+function studioRenderWorkflow(){
+  if(!data||!['campaigns','stock','requests','tests'].includes(page))return false;
+  if(studioWorkflowUser!==data.panelSessionUser){studioWorkflowUser=data.panelSessionUser;studioRouteKey='';studioDecisionStage='pending';studioTestStage='pending';studioDecisionKey=''}
+  const routeKey=location.hash, changed=routeKey!==studioRouteKey;
+  const active=document.activeElement;
+  const retained=!changed&&active&&('query filter range'.split(' ').includes(active.id))?{id:active.id,start:active.selectionStart,end:active.selectionEnd}:null;
+  if(changed){studioDirectoryPage=1;studioWorkQuery='';studioCoverFilter='all';studioRouteKey=routeKey}
+  const html=page==='campaigns'?studioCampaignDirectory():page==='stock'?studioStockHome():page==='requests'?studioDecisionWorkspace():studioTestWorkspace();
+  $('page').innerHTML='<div class="wf-workspace" data-workspace="'+page+'">'+html+'</div>';
+  studioFillWorkflow();
+  const q=$('query'),f=$('filter'),range=$('range');
+  const sort=$('page').querySelector('[data-wf-sort]');
+  if(sort){sort.closest('label').classList.toggle('cards',folkaLayout==='cards');sort.onchange=()=>{const [key,dir]=sort.value.split('-');registrySort={key,descending:dir==='down'};studioDirectoryPage=1;studioFillCampaigns()}}
+  const specialQuery=(page==='stock'&&routeKey==='#stock')||page==='tests';
+  if(q)q.oninput=e=>{if(specialQuery)studioWorkQuery=e.target.value;else search=e.target.value;studioDirectoryPage=1;studioFillWorkflow()};
+  if(f)f.onchange=e=>{if(specialQuery)studioCoverFilter=e.target.value;else filter=e.target.value;studioDirectoryPage=1;studioFillWorkflow()};
+  if(range)range.onchange=e=>{period=Number(e.target.value);studioDirectoryPage=1;studioRenderWorkflow()};
+  if(page==='requests')watchOwnerRequestDisplays();
+  if(!data.registry&&!data.registryLoading&&!data.registryError)void loadRegistry();
+  studioRestoreFocus(retained);
+  return true;
+}
+document.addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b||b.disabled||!b.closest('.wf-workspace')||!data)return;
+  if(b.hasAttribute('data-wf-pick')){
+    studioDecisionKey=b.dataset.wfPick;studioRenderWorkflow();$('page').querySelector('[data-wf-pick][aria-pressed="true"]')?.focus({preventScroll:true});return;
+  }
+  if(b.hasAttribute('data-wf-view')){
+    folkaLayout=b.dataset.wfView;try{localStorage.setItem('wear-plus-folka-campaign-view',folkaLayout)}catch{}
+    studioRenderWorkflow();$('page').querySelector('[data-wf-view="'+folkaLayout+'"]')?.focus({preventScroll:true});return;
+  }
+  if(b.hasAttribute('data-wf-decision')||b.hasAttribute('data-wf-test')){
+    const attr=b.hasAttribute('data-wf-test')?'data-wf-test':'data-wf-decision',key=b.getAttribute(attr);
+    if(attr==='data-wf-test')studioTestStage=key;else studioDecisionStage=key;
+    studioDirectoryPage=1;studioWorkQuery='';studioRenderWorkflow();$('page').querySelector('['+attr+'="'+key+'"]')?.focus({preventScroll:true});return;
+  }
+  if(b.hasAttribute('data-wf-pg')){
+    studioDirectoryPage+=Number(b.dataset.wfPg);studioRenderWorkflow();
+    const section=$('page').querySelector('.wf-sheet');
+    if(section){section.tabIndex=-1;section.focus({preventScroll:true});section.scrollIntoView({block:'start'})}return;
+  }
+  if(b.hasAttribute('data-wf-stock-policy')){
+    dialog('Как считается запас','<div class="wf-guide"><article><strong>&lt; 7 дней</strong><h3>Пауза рекламы</h3><p>Управляемая кампания ставится на паузу, включая эффективную.</p></article><article><strong>От 10 дней</strong><h3>Проверка возврата</h3><p>После паузы по запасу проверяются остальные условия запуска.</p></article></div><p class="wf-footnote">Запас в днях — доступные ФБО и ФБС, разделённые на среднее число всех товарных заказов артикула за 28 полных дней. При запасе от 7 до 10 дней уже работающая реклама продолжает работу. Без подтверждённого спроса или остатка показатель отображается как «Не рассчитано».</p>');return;
+  }
+  if(b.hasAttribute('data-owner-choice')){void decideOwnerRequest(b);return}
+  if(b.hasAttribute('data-funding')){void decideFunding(b);return}
+  if(b.hasAttribute('data-board-sku')&&studioBoardAvailable()){
+    const row=boardRows().find(x=>x.sku===b.dataset.boardSku);if(row)pairDialog(row);
+  }
+});
+// The application sort handler calls registryTable() directly; keep the workspace view and pagination.
+const studioPreviousRegistryTable=typeof folkaBaseRegistry==='function'?folkaBaseRegistry:registryTable;
+registryTable=function(){
+  if(page==='campaigns'&&$('page').querySelector('.wf-workspace'))studioFillCampaigns();
+  else studioPreviousRegistryTable();
+};
+
+const studioOverviewMetrics = {
+  orders: {label: 'Заказы', format: num},
+  spend: {label: 'Расход', format: rub},
+  ratio: {label: 'ДРР', format: pct}
+};
+let studioOverviewMetric = 'orders';
+
+function studioOverviewValue(value, format) {
+  return Number.isFinite(value) ? format(value) : 'Не рассчитано';
+}
+
+function studioOverviewSpark(days, key) {
+  const values = days.map(d => d[key]);
+  const known = values.filter(Number.isFinite);
+  if (known.length < 2) return '';
+  const lo = Math.min(...known), hi = Math.max(...known);
+  const points = values.map((value, index) => Number.isFinite(value)
+    ? [index * 152 / (days.length - 1), hi === lo ? 17 : 30 - 25 * (value - lo) / (hi - lo)]
+    : null);
+  let path = '';
+  for (let i = 0; i < points.length; i++) {
+    if (points[i]) path += (i && points[i-1] ? 'L' : 'M') + points[i][0].toFixed(1) + ' ' + points[i][1].toFixed(1);
+  }
+  return '<svg class="so-spark" viewBox="-2 0 156 34" preserveAspectRatio="none" aria-hidden="true"><path d="'+path+'"/></svg>';
+}
+
+function studioOverviewHero(report, formats, end, totalCampaigns) {
+  const total = report.total.orders;
+  const value = studioOverviewValue(total, num);
+  const measure = Number.isFinite(total);
+  const pieces = formats.filter(f => f.orders > 0).map(f =>
+    '<span class="so-fill so-'+f.color+'" style="flex-grow:'+f.orders+'"></span>').join('');
+  return '<section class="studio-hero" aria-label="Рекламные заказы">'+
+    '<div class="so-hero-head"><h2>Рекламные заказы</h2><span class="so-asof">По '+esc(date(end))+'</span></div>'+
+    '<div class="so-order-number"><strong'+(measure?'':' class="so-unavailable"')+'>'+esc(value)+'</strong><span>за '+period+' дней</span></div>'+
+    '<div class="so-format-bar" aria-hidden="true">'+pieces+'</div>'+
+    '<div class="so-format-split">'+formats.map(f =>
+      '<a href="'+f.href+'"><span><i class="so-'+f.color+'"></i>'+f.label+'</span><b>'+esc(studioOverviewValue(f.orders,num))+'</b></a>').join('')+'</div>'+
+    '<div class="so-hero-foot"><span>Включая ассоциированные</span><span>Статистика '+num(report.count)+' из '+num(totalCampaigns)+' кампаний</span></div></section>';
+}
+
+function studioOverviewKpis(total, rows, days) {
+  const active = rows.filter(r => Number(r.status) === 9).length;
+  const paused = rows.filter(r => Number(r.status) === 11).length;
+  const checked = data.registry?.registryCheckedAt;
+  const registryTime = typeof checked === 'string' && Number.isFinite(Date.parse(checked))
+    ? 'Сверка реестра WB · '+stamp(checked)+' (Тбилиси)'
+    : 'Время сверки реестра WB не подтверждено';
+  const cards = [
+    {text:'Сумма заказов', value:total.revenue, format:short, detail:'По рекламе WB', metric:'revenue', color:'paper'},
+    {text:'Расход на рекламу', value:total.spend, format:short, detail:'За выбранный период', metric:'spend', color:'paper'},
+    {text:'Кампании в работе', value:active, format:num, detail:num(paused)+' на паузе · '+num(rows.length)+' в реестре', source:registryTime, href:'#campaigns', color:'gold'},
+    {text:'Доля рекламных расходов', value:total.ratio, format:pct, detail:'Расход / сумма заказов', metric:'ratio', color:'slate'}
+  ];
+  return '<div class="studio-metrics" aria-label="Показатели рекламы">'+cards.map(c => {
+    const tag = c.href ? 'a' : 'article';
+    const shown = studioOverviewValue(c.value,c.format);
+    return '<'+tag+(c.href?' href="'+c.href+'"':'')+' class="so-kpi so-kpi-'+c.color+'"><div class="so-kpi-label">'+c.text+
+      (c.href?'<span class="so-diagonal" aria-hidden="true">↗</span>':'')+'</div><strong'+(Number.isFinite(c.value)?'':' class="so-unavailable"')+'>'+shown+'</strong>'+
+      (c.metric?studioOverviewSpark(days,c.metric):'')+'<small>'+c.detail+(c.source?'<span class="so-registry-time">'+esc(c.source)+'</span>':'')+'</small></'+tag+'>';
+  }).join('')+'</div>';
+}
+
+function studioOverviewPlot(days) {
+  const key = studioOverviewMetric, metric = studioOverviewMetrics[key];
+  const values = days.map(d => d[key]), valid = values.filter(Number.isFinite);
+  if (!valid.length) return '<p class="so-empty">За выбранные дни нет подтверждённых значений.</p>';
+  const max = Math.max(...valid, key === 'ratio' ? .1 : 1);
+  const scale = 10 ** Math.floor(Math.log10(max));
+  const upper = ([1,1.5,2,3,4,5,6,8,10].find(n => n * scale >= max) || 10) * scale;
+  const toNumber = v => key === 'ratio' ? num(v, v % 1 ? 1 : 0)+'%' :
+    new Intl.NumberFormat('ru-RU',{notation:v>=10000?'compact':'standard',maximumFractionDigits:1}).format(v);
+  const unit = 1000 / days.length;
+  const y = v => 100 - v / upper * 96;
+  const x = i => unit * (i+.5);
+  let shape = '', path = '';
+  values.forEach((v,i) => {
+    if (!Number.isFinite(v)) return;
+    if (key === 'ratio') {
+      path += (Number.isFinite(values[i-1])?'L':'M')+x(i).toFixed(2)+' '+y(v).toFixed(2)+' ';
+      shape += '<circle data-studio-point="'+i+'" cx="'+x(i)+'" cy="'+y(v)+'" r="2.1" vector-effect="non-scaling-stroke"/>';
+    } else {
+      const w = unit * (days.length<10?.52:.66);
+      shape += '<rect data-studio-point="'+i+'" x="'+(x(i)-w/2)+'" y="'+y(v)+'" width="'+w+'" height="'+Math.max(0.6,100-y(v))+'" rx="2.4"/>';
+    }
+  });
+  const ticks = [upper,upper/2,0];
+  const timeline = [0,Math.round((days.length-1)/3),Math.round((days.length-1)*2/3),days.length-1];
+  const heading = key==='spend'?'Расход на рекламу, ₽':key==='ratio'?'Доля рекламных расходов, %':'Рекламные заказы, шт.';
+  const hitAreas = days.map((_,i) => '<rect class="so-chart-hit" data-studio-day="'+i+'" x="'+(unit*i)+'" y="0" width="'+unit+'" height="100" fill="transparent"/>').join('');
+  const table = '<details class="so-values"><summary>Значения по дням</summary><div><table><thead><tr><th scope="col">Дата</th><th scope="col">'+heading+'</th></tr></thead><tbody>'+
+    days.map(d => '<tr><th scope="row">'+date(d.day)+'</th><td>'+studioOverviewValue(d[key],metric.format)+'</td></tr>').reverse().join('')+'</tbody></table></div></details>';
+  return '<div class="so-axis-name">'+heading+'</div><div class="so-chart-body">'+
+    '<div class="so-axis" aria-hidden="true">'+ticks.map(t => '<span>'+toNumber(t)+'</span>').join('')+'</div>'+
+    '<div class="so-chart-field" tabindex="0" role="group" aria-label="График. Используйте стрелки для просмотра по дням.">'+
+    '<div class="so-guides" aria-hidden="true"><i></i><i></i><i></i></div>'+
+    '<svg viewBox="0 0 1000 105" preserveAspectRatio="none" aria-hidden="true">'+
+    (path?'<path class="so-chart-line" d="'+path+'" vector-effect="non-scaling-stroke"/>':'')+shape+hitAreas+'</svg>'+
+    '<output class="so-chart-tip" hidden></output></div></div>'+
+    '<div class="so-dates" aria-hidden="true">'+timeline.map(i => '<span>'+date(days[i].day)+'</span>').join('')+'</div>'+table;
+}
+
+function studioOverviewChart(days, count) {
+  return '<section class="so-panel so-trend"><div class="so-panel-head"><div><h2>Динамика рекламы</h2><p>По закрытым дням Москвы</p></div>'+
+    '<div class="so-switch" aria-label="Показатель графика">'+Object.entries(studioOverviewMetrics).map(([k,v])=>
+      '<button type="button" data-studio-metric="'+k+'" aria-pressed="'+(studioOverviewMetric===k)+'">'+v.label+'</button>').join('')+'</div></div>'+
+    '<div class="so-chart">'+studioOverviewPlot(days)+'</div><div class="so-chart-source">Дневная статистика · кампаний с данными: '+num(count)+'</div></section>';
+}
+
+function studioOverviewChartEvents(host, days) {
+  const chart = host.querySelector('.so-chart');
+  if (!chart) return;
+  let selected = -1;
+  function point(index) {
+    const field = chart.querySelector('.so-chart-field');
+    if (!field) return;
+    const tip = field.querySelector('output');
+    const old = field.querySelector('.so-point-active');
+    old?.classList.remove('so-point-active');
+    selected = index;
+    tip.hidden = index < 0;
+    if (index < 0) return;
+    const value = days[index][studioOverviewMetric];
+    tip.textContent = date(days[index].day)+' · '+studioOverviewValue(value,studioOverviewMetrics[studioOverviewMetric].format);
+    field.querySelector('[data-studio-point="'+index+'"]')?.classList.add('so-point-active');
+    tip.style.left = Math.max(tip.offsetWidth/2,Math.min(field.clientWidth-tip.offsetWidth/2,field.clientWidth*(index+.5)/days.length))+'px';
+  }
+  chart.onpointermove = chart.onpointerdown = e => {
+    const target=e.target.closest('[data-studio-day]');
+    if (target) point(Number(target.dataset.studioDay));
+  };
+  chart.onpointerleave = () => { if (!chart.contains(document.activeElement)) point(-1); };
+  chart.onfocusin = e => { if (e.target.classList.contains('so-chart-field')) point(days.length - 1); };
+  chart.onfocusout = () => point(-1);
+  chart.onkeydown = e => {
+    if (!e.target.classList.contains('so-chart-field')) return;
+    const end = days.length-1;
+    const next = {ArrowLeft:Math.max(0,selected-1),ArrowRight:Math.min(end,selected+1),Home:0,End:end,Escape:-1};
+    if (Object.hasOwn(next,e.key)) {e.preventDefault();point(next[e.key]);}
+  };
+  host.querySelector('.so-switch').onclick = e => {
+    const b=e.target.closest('[data-studio-metric]');
+    if (!b) return;
+    studioOverviewMetric=b.dataset.studioMetric;
+    b.parentElement.querySelectorAll('button').forEach(item=>item.setAttribute('aria-pressed',String(item===b)));
+    chart.innerHTML=studioOverviewPlot(days);
+    selected=-1;
+  };
+}
+
+function studioControlStatus(control) {
+  if (data.operationalLoading) return 'Идёт сверка источников';
+  if (control?.version !== 1) return 'Контроль недоступен';
+  if (control.cache?.status === 'stale' || control.sources?.status === 'stale') return 'Данные контроля устарели';
+  if (['error','missing'].includes(control.cache?.status) || ['unknown','unavailable'].includes(control.sources?.status)) return 'Нет полной оценки контроля';
+  const known = ['fresh','ready','complete','known','ok','measured'];
+  const sections = [control.sources,control.stock_cover,control.effective_pauses,control.owner_wait,control.execution_latency,control.spend_control,control.traffic_control];
+  if (sections.every(section => known.includes(section?.status))) return 'Контроль сверён';
+  return sections.some(section => [...known,'partial','degraded'].includes(section?.status)) ? 'Частичная сверка контроля' : 'Нет полной оценки контроля';
+}
+
+function studioOverviewQueue() {
+  const row = (href, iconName, tone, title, description, detail='') =>
+    '<a class="so-task" href="'+href+'"><span class="so-task-icon so-'+tone+'">'+icon(iconName)+'</span><span class="so-task-copy"><b>'+esc(title)+'</b>'+
+    '<small>'+esc(description)+'</small>'+(detail?'<small>'+esc(detail)+'</small>':'')+'</span><span class="so-chevron" aria-hidden="true">›</span></a>';
+  const groups = [];
+  const owner = data.ownerInbox?.requests, funds = data.funding?.requests, tests = data.cpcTestInbox?.pending;
+  const count = folkaPendingCount(), complete = folkaPendingComplete();
+  if (count || !complete) {
+    const breakdown = [
+      owner?.length?'Запросы WB · '+num(owner.length):'',
+      funds?.length?'Финансирование · '+num(funds.length):'',
+      tests?.length?'Тесты CPC · '+num(tests.length):''
+    ].filter(Boolean).join(' / ');
+    groups.push(row('#requests','requests','blue','Решения владельца'+(count?' · '+(complete?'':'от ')+num(count):''),breakdown||'Список запросов ещё не сверён'));
+  }
+  const control = data.operationalControl;
+  const stock = (control?.stock_cover?.items||[]).filter(x=>['pause_required','hold_for_cover','zero_stock'].includes(x.status));
+  if (stock.length) {
+    const item=stock[0], sku=(item.skus||[item.sku]).filter(Boolean).join(', ');
+    const cover=Number.isFinite(item.cover_days)?num(item.cover_days,1)+' дн. запаса':item.status==='zero_stock'?'Подтверждён нулевой остаток':'Запас не рассчитан';
+    const instruction=item.paused_for_cover?'Пауза подтверждена. Возврат от 10 дней':item.status==='hold_for_cover'?'Для возврата нужно 10 дней запаса':'Проверить паузу по запасу';
+    groups.push(row('#control','stock','peach','Запас ограничивает рекламу'+(stock.length>1?' · '+num(stock.length):''),(sku?'WB '+sku+' · ':'')+cover,instruction));
+  }
+  const warnings = data.registry ? operationalTrendWarnings() : [];
+  if (warnings.length) {
+    const w=warnings[0];
+    groups.push(row('#control','ratio','gold','Рост ДРР за неделю'+(warnings.length>1?' · '+num(warnings.length):''),
+      'WB '+w.sku+' · 7 д. '+pct(w.week)+' / 28 д. '+pct(w.month),'Цель '+pct(w.target)+' · защита по 28 дням действует'));
+  }
+  const pauses=control?.effective_pauses?.confirmed_effective_count;
+  if (Number.isFinite(pauses)&&pauses>0) groups.push(row('#control','clock','sage','Эффективные кампании на паузе','Подтверждено · '+num(pauses)));
+  const completeness=studioControlStatus(control);
+  const empty=completeness==='Контроль сверён'?'В проверенных данных нет открытых запросов и предупреждений.':'Полный список предупреждений пока не подтверждён.';
+  return '<section class="so-panel so-work"><div class="so-panel-head"><div><h2>Требуют внимания</h2><p class="so-control-status">'+completeness+'</p></div><a class="so-link" href="#control">Контроль <span aria-hidden="true">↗</span></a></div>'+
+    (groups.length?'<div class="so-tasks">'+groups.join('')+'</div>':'<p class="so-empty">'+empty+'</p>')+'</section>';
+}
+
+function studioOverviewLeaders(facts) {
+  const list=facts.filter(({stats})=>Number.isFinite(stats.orders)&&stats.orders>0)
+    .sort((a,b)=>b.stats.orders-a.stats.orders||String(a.row.id).localeCompare(String(b.row.id))).slice(0,3);
+  if (!list.length) return '';
+  return '<section class="so-panel so-leaders"><div class="so-panel-head"><h2>Кампании с наибольшим числом заказов</h2><a class="so-link" href="#analysis">К аналитике <span aria-hidden="true">↗</span></a></div>'+
+    '<div class="so-leader-grid">'+list.map(({row,stats})=>'<button type="button" data-registry="'+esc(row.id)+'"><span class="so-leader-type">'+esc(groupNames[registryGroup(row)]||row.payment)+'</span><b>'+esc(row.name||'Кампания '+row.id)+'</b><span class="so-leader-result">'+num(stats.orders)+' зак. <small>ДРР '+studioOverviewValue(stats.ratio,pct)+'</small></span></button>').join('')+'</div></section>';
+}
+
+function studioRenderOverview() {
+  if (!data) return;
+  const host=$('page');
+  const reg=data.registry, valid=Array.isArray(reg?.rows)&&Array.isArray(data.excludedCampaigns)&&reg.asOfDay;
+  const end=reg?.asOfDay;
+  const range=end?date(minus(end,period-1))+' — '+date(end):'';
+  const mode = data.paused===false?'':'<a class="so-mode" href="#rules">'+(data.paused===true?'Изменения на паузе':'Режим не сверён')+'</a>';
+  const heading='<div class="so-intro"><div><div class="so-title-line"><h1>Обзор рекламы</h1>'+mode+'</div><p>WEAR PLUS · Wildberries'+(range?' <span> / </span> '+esc(range):'')+'</p></div>'+
+    '<div class="so-actions">'+(valid?'<label class="so-period"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><rect x="3.5" y="5.5" width="17" height="15" rx="3"/><path d="M7.5 3.5v4m9-4v4m-13 4h17"/></svg>'+rangeSelector()+'</label>':'')+'<a class="so-main-link" href="#requests">'+icon('requests')+'Решения владельца</a></div></div>';
+  if (!valid) {
+    const error=data.registryError||(!reg?'Загружаем реестр WB…':'Для показателей нужны подтверждённые реестр, исключения и отчётный период.');
+    host.innerHTML='<div class="studio-overview">'+heading+'<div class="so-second"><section class="so-panel so-pending"><h2>Результаты рекламы</h2><p>'+esc(error)+'</p>'+
+      (data.registryError?'<button class="btn" type="button" data-folka-refresh>Повторить загрузку</button>':'')+'</section>'+studioOverviewQueue()+'</div></div>';
+    if (!reg&&!data.registryError&&!data.registryLoading) void loadRegistry();
+    return;
+  }
+  const rows=rowsForBoardPeriod(), report=dashboardReport(rows,end);
+  const daily=new Map();
+  for (const entry of homeSeries) {
+    if (!daily.has(entry[0])) daily.set(entry[0],[]);
+    daily.get(entry[0]).push(entry);
+  }
+  const days=Array.from({length:period},(_,i)=>{
+    const day=minus(end,period-1-i);
+    return {day,...aggregate(daily.get(day)||[])};
+  });
+  const facts=rows.map(row=>({row,stats:registryStats(row)}));
+  const formats=[['CPC','CPC','mint','cpc'],['CPM','Ручная CPM','apricot','cpm'],['unified','Единые','lilac','unified']].map(([key,label,color,route])=>{
+    const items=facts.filter(f=>registryGroup(f.row)===key), known=items.filter(f=>Number.isFinite(f.stats.orders));
+    const orders=known.length?known.reduce((sum,f)=>sum+f.stats.orders,0):items.length?null:0;
+    return {label,color,orders,href:'#campaigns-'+route};
+  });
+  host.innerHTML='<div class="studio-overview">'+heading+
+    '<div class="so-feature">'+studioOverviewHero(report,formats,end,rows.length)+studioOverviewKpis(report.total,rows,days)+'</div>'+
+    '<div class="so-second">'+studioOverviewChart(days,report.dailyCount)+studioOverviewQueue()+'</div>'+
+    studioOverviewLeaders(facts)+'</div>';
+  $('range').onchange=e=>{period=Number(e.target.value);studioRenderOverview();$('range')?.focus({preventScroll:true});};
+  studioOverviewChartEvents(host,days);
+}
+
+const studioPageNames={...pages,analysis:'Разбор рекламы',control:'Контроль работы'};
+const studioShellNav=renderPanelNavigation;
+renderPanelNavigation=function(){
+  studioShellNav();
+  $('routeMenuButton').textContent=studioPageNames[page];
+  $('routeMenuButton').setAttribute('aria-label','Разделы, текущий раздел — '+studioPageNames[page]);
+  const parent=page==='control'?'rules':page==='analysis'?'decisions':page;
+  for(const link of $('nav').children){
+    const active=link.hash==='#'+parent;
+    link.classList.toggle('on',active);
+    if(active)link.setAttribute('aria-current','page');else link.removeAttribute('aria-current');
+  }
+};
+
+function studioLocation(){
+  const key=location.hash.slice(1)||'decisions';
+  if(Object.hasOwn(studioPageNames,key))return {name:key,key};
+  for(const name of ['analysis','agents','rules']){
+    if(studioSections[name].some(([routeKey])=>key===routeKey))return {name,key};
+  }
+  return {name:route(),key};
+}
+
+render=function(){
+  if(!data)return;
+  const active=document.activeElement;
+  const sameRoute=activeRouteHash===location.hash;
+  const focusId=sameRoute&&active?.closest('#page')?active.id:null;
+  const focusedHeading=sameRoute&&active?.matches('#page h1');
+  const selection=focusId&&active.matches('input[type=search], input[type=text]')?[active.selectionStart,active.selectionEnd]:null;
+  // Let an in-progress connection form finish while independent read models settle.
+  if(sameRoute&&page==='rules'&&(apiSaving||$('wbPromoToken')?.value)){folkaPaintShell();return}
+  const {name,key}=studioLocation();
+  readTypeHash();
+  if(!sameRoute||page!==name){
+    ownerDisplayObserver?.disconnect();
+    page=name;activeRouteHash=location.hash;
+    search='';filter=page==='campaigns'&&['all','CPC','CPM','unified'].includes(campaignType)?'9':'all';
+    if(page==='campaigns'&&campaignType==='unified')period=28;
+  }
+  if(folkaPausedRequested&&page==='campaigns'){filter='11';folkaPausedRequested=false}
+  const nameText=studioPageNames[page];
+  document.title=nameText+' · Wear Plus · Панель продавца';
+  $('crumb').textContent=nameText;
+  $('page').dataset.studioRoute=page;
+  renderPanelNavigation();
+  if(page==='decisions')studioRenderOverview();
+  else if(['campaigns','requests','stock','tests'].includes(page))studioRenderWorkflow();
+  else if(page==='journal')studioRenderJournal();
+  else if(page==='agents')studioRenderAgents(key);
+  else if(page==='rules')studioRenderRules(key);
+  else if(page==='control')studioRenderControl();
+  else if(page==='analysis')studioRenderAnalysis(key);
+  if(!data.registry&&!data.registryLoading&&!data.registryError&&page!=='rules')void loadRegistry();
+  folkaPaintShell();
+  const target=focusId?$(focusId):focusedHeading?$('page').querySelector('h1'):null;
+  if(target&&target!==document.activeElement){
+    if(focusedHeading)target.tabIndex=-1;
+    target.focus({preventScroll:true});
+    if(selection&&selection[0]!=null)target.setSelectionRange(...selection);
+  }
+};
+renderBoard=function(){if(data)render()};
+const standardFill=fill;
+fill=function(){if(page==='journal')studioJournalRows();else standardFill()};
+
 if(data)render();else{folkaPaintShell();void refresh()}
 </script></body></html>
 
