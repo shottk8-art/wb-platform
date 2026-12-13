@@ -329,9 +329,6 @@ body>aside{display:none!important}body>main{margin:0;background:transparent;bord
 .folka-header{display:flex;align-items:center;gap:28px;position:relative;margin:0 0 0 102px;padding:24px 26px 18px 0;min-height:90px;background:none;border:0;height:auto;font-size:13px;z-index:10}
 .folka-brand{display:flex;align-items:center;gap:10px;flex:none;font-size:18px;font-weight:800;letter-spacing:-.04em}
 .folka-brand .brand-mark{display:block;flex:none;width:40px;height:40px}
-.brand-mark img{display:block;width:100%;height:100%;object-fit:contain}
-.brand-mark .brandmark-dark,:root[data-theme=dark] .brand-mark .brandmark-light{display:none}
-:root[data-theme=dark] .brand-mark .brandmark-dark{display:block}
 .folka-brand small{display:block;font-size:10px;letter-spacing:.09em;font-weight:650;color:var(--mute);line-height:1.2}
 .folka-header .route-controls{display:flex;flex:1;justify-content:center;min-width:0;position:static}.folka-header #desktopRoutes{max-width:100%;min-width:0}.folka-header #nav{display:flex;align-items:center;gap:2px;white-space:nowrap;max-width:100%;padding:2px}.folka-header #nav a{display:flex;padding:11px 14px;border-radius:999px;background:transparent;color:var(--ink);font-size:12px;font-weight:700;line-height:1.5;box-shadow:none;min-height:42px}.folka-header #nav a .ico{display:none}.folka-header #nav a.on{background:#22272c;color:#fffefa}.folka-header #nav a:hover:not(.on){background:#22272c0b}.folka-header #nav a span{display:inline}.folka-header .folka-account{display:flex;gap:10px;align-items:center;flex:none}
 .folka-header .iconbtn{background:#fffefa9c;border:1px solid #ffffff88;border-radius:50%;width:42px;height:42px;padding:10px;position:relative;box-shadow:none}.folka-header .iconbtn:hover{background:var(--paper);box-shadow:var(--folka-shadow)}.folka-avatar{font-size:12px;font-weight:800;color:#5f4d27!important;background:#e3d4b0!important}.notification-count{position:absolute;top:-3px;right:-3px;background:#b95846;color:#fff;font-size:10px;min-width:18px;line-height:18px;border-radius:10px;border:2px solid var(--bg)}
@@ -507,6 +504,7 @@ body > .folka-header {
   white-space: nowrap;
 }
 .folka-header .folka-brand small {
+  white-space: normal;
   margin-top: 3px;
   font-size: 11px;
   font-weight: 650;
@@ -1463,7 +1461,12 @@ body .folka-pop:popover-open {animation:none;opacity:1;transform:none}
 
 </style></head><body>
 <a class="folka-skip" href="#page">Перейти к содержимому</a>
-<header class="folka-header"><a class="folka-brand" href="/app.html" aria-label="Панель продавца — на главную"><span class="brand-mark"><img class="brandmark-light" src="/assets/icons/icon-light.svg?v=20261019-icon1" width="40" height="40" alt=""><img class="brandmark-dark" src="/assets/icons/icon-dark.svg?v=20261019-icon1" width="40" height="40" alt=""></span><span>Панель продавца<small>РЕКЛАМНЫЙ АВТОПИЛОТ</small></span></a>
+<header class="folka-header"><a class="folka-brand" href="/app.html" aria-label="Панель продавца — на главную"><svg class="brand-mark" viewBox="0 0 128 128" width="40" height="40" fill="var(--studio-ink)" aria-hidden="true" focusable="false">
+  <rect x="1" y="1" width="126" height="126" rx="29" fill="var(--studio-hover)" stroke="var(--studio-line)" stroke-width="2"/>
+  <rect x="27" y="66" width="18" height="36" rx="9"/>
+  <rect x="55" y="46" width="18" height="56" rx="9"/>
+  <rect x="83" y="26" width="18" height="76" rx="9" fill="var(--studio-good)"/>
+</svg><span>Панель продавца<small>РЕКЛАМНЫЙ АВТОПИЛОТ</small></span></a>
 <div class="route-controls"><div id="desktopRoutes"><nav id="nav" aria-label="Разделы WEAR PLUS"></nav></div><button id="routeMenuButton" type="button" hidden aria-controls="routePanel" aria-expanded="false">Разделы</button><div id="routePanel" hidden></div><b id="crumb"></b></div>
 <div class="folka-account"><button type="button" class="iconbtn" id="notificationButton" popovertarget="notificationMenu" aria-label="Решения владельца"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/></svg><span class="notification-count" id="notificationCount" hidden></span></button><button type="button" class="iconbtn folka-avatar" popovertarget="accountMenu" aria-label="Рабочее пространство WEAR PLUS">WP</button></div></header>
 <div class="folka-ticker"><a class="ticker-link" href="#journal" aria-label="Последнее событие · открыть журнал"><i class="pulse" aria-hidden="true"></i><span class="ticker-label">Последнее</span><span class="ticker-text" id="tickerText">Загружаем данные рекламного контура…</span></a><time class="ticker-date" id="tickerDate"></time></div>
