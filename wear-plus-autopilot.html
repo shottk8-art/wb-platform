@@ -1700,6 +1700,46 @@ body:has(#studioFirstLoad) .folka-header #desktopRoutes #nav:empty{
 @media(min-width:651px) and (max-width:760px){.sk-kpis{grid-template-columns:repeat(4,minmax(0,1fr))}}
 @media(max-width:650px){.sk-hero{min-height:270px}.sk-heading{min-height:110px}}
 
+/* Agent summary cards use the same dark surfaces in both themes. */
+.studio-agent-body .agent-card > small,
+.studio-agent-body .agent-card .ss-agent-links a {color:#fffdf6}
+.studio-agent-body .agent-card .ss-agent-links a:focus-visible {outline-color:#fffdf6}
+
+#page .assess-card small,
+#page .budget-flag {font-size:11px}
+
+:root[data-theme=dark] #page .table .cd-profile-link,
+:root[data-theme=dark] .mg-cpc-ladder > summary,
+:root[data-theme=dark] .mg-disclosure > summary:is(:hover,:focus-visible) {color:var(--blue)}
+:root[data-theme=dark] :where(#page,#modal) .pill:not(.ok,.bad,.blue) {color:var(--ink)}
+:root[data-theme=dark] .mg-formats label > span {background:var(--paper);color:var(--ink)}
+:root[data-theme=dark] .mg-formats label:hover > span {background:var(--soft)}
+:root[data-theme=dark] .mg-formats input:checked + span {background:#354959;border-color:#a9c8dd;box-shadow:inset 0 0 0 1px #a9c8dd;color:#edf0e9}
+:root[data-theme=dark] .mg-formats input:checked + span small {color:#cfdeea}
+:root[data-theme=dark] .budget-watch.with-risk {background:#3b352a;border-color:#8f7346}
+:root[data-theme=dark] .budget-watch small {color:var(--mute)}
+
+:root[data-theme=dark] .assess-card[data-verdict=effective] {--accent:#a8d2b6}
+:root[data-theme=dark] .assess-card[data-verdict=warning] {--accent:#edcf91}
+:root[data-theme=dark] .assess-card[data-verdict=review] {--accent:#ebb49f}
+:root[data-theme=dark] .assess-card[data-verdict=learning] {--accent:#b1cee5}
+:root[data-theme=dark] .assess-card[data-verdict=missing] {--accent:#c3c9c2}
+:root[data-theme=dark] .assess-track {background:#494e47}
+
+@media(max-width:690px){
+  :root[data-theme=dark] #results .table:not(:has(.parallel-campaign)):not(.wf-reg-table .table) tr > :first-child,
+  :root[data-theme=dark] #boardList .table tr > :first-child {background:var(--paper);box-shadow:1px 0 var(--line)}
+  :root[data-theme=dark] #results .table:not(:has(.parallel-campaign)) thead tr > :first-child,
+  :root[data-theme=dark] #boardList .table thead tr > :first-child {background:var(--soft)}
+  :root[data-theme=dark] #results .table .budget-low > td:first-child,
+  :root[data-theme=dark] #boardList .table .budget-low > td:first-child {background:#3b352a}
+}
+
+/* Keep keyboard navigation above the fixed quick actions on narrow screens. */
+@media(max-width:800px){
+  html {scroll-padding-bottom:calc(82px + env(safe-area-inset-bottom))}
+}
+
 </style></head><body>
 <a class="folka-skip" href="#page">Перейти к содержимому</a>
 <header class="folka-header"><a class="folka-brand" href="/app.html" aria-label="Панель продавца — на главную"><svg class="brand-mark" viewBox="0 0 128 128" width="40" height="40" fill="var(--studio-ink)" aria-hidden="true" focusable="false">
@@ -1935,7 +1975,7 @@ function assessCampaign(r, registry, target) {
     return verdict('warning','ДРР недели выше цели. Проверить после атрибуции');
   }
   if(week.orders<2)return verdict('learning','За неделю один заказ');
-  if(registry.preferences.warning_pct!=null&&ratio>=registry.preferences.warning_pct)
+  if(registry.preferences?.warning_pct!=null&&ratio>=registry.preferences.warning_pct)
     return verdict('warning','ДРР достигла порога предупреждения');
   return verdict('effective','Заказы есть, ДРР недели в пределах цели');
 }
@@ -2097,7 +2137,10 @@ async function loadRegistry() {
   if(current.registry||current.registryLoading||current.registryError)return;
   current.registryLoading=true;
   try{current.registry=await readPanelRegistry(current);
-  }catch(error){current.registryError=panelRegistryError(error)}
+  }catch(error){
+    if(data===current&&(error.login||error.forbidden)){await folkaReadFailed(error);folkaPaintShell()}
+    else current.registryError=panelRegistryError(error);
+  }
   finally{current.registryLoading=false;if(data===current)render()}
 }
 function exclusionControl(id){
@@ -2251,7 +2294,7 @@ function journalCell(e,value){
   const label=bidText(value,model)||agentChangeSummary(value);
   return label&&label!==raw?esc(label)+'<details><summary>Исходная запись</summary>'+esc(raw)+'</details>':esc(raw);
 }
-function filteredEvents(){let q=search.trim().toLowerCase();return data.journal.filter(e=>(filter==='all'||e.result===filter)&&[e.action,e.reason,e.campaign,e.sku,e.actor,e.before,e.after].join(' ').toLowerCase().includes(q))}
+function filteredEvents(){let q=search.trim().toLowerCase();return data.journal.filter(e=>(filter==='all'||e.result===filter)&&[e.action,operationNames[e.action],e.reason,e.campaign,e.sku,e.actor,e.before,e.after].join(' ').toLowerCase().includes(q))}
 let journalPage=0,journalQueryKey='';
 const journalPageSize=100;
 function journalWindow(){
@@ -3911,7 +3954,7 @@ function folkaPaintShell(){
   folkaPaintTheme();
   const count=folkaPendingCount(),complete=folkaPendingComplete(),badge=$('notificationCount');
   badge.hidden=count==null||count===0;badge.textContent=count==null?'':num(count)+(complete?'':'+');$('notificationButton').setAttribute('aria-label',count==null?'Решения · полнота списка не сверена':'Решения · '+(complete?'открытых запросов ':'не менее ')+num(count));
-  const event=data?.journal?.find(e=>e.result==='confirmed')||data?.journal?.[0];
+  const event=data?.journal?.[0];
   const unavailable={loading:'Загружаем данные рекламного контура…',failed:'Свежие данные недоступны',auth:'Для просмотра нужен доступ к панели'};
   $('tickerText').textContent=event?(operationNames[event.action]||event.action)+(event.campaign?' · кампания '+event.campaign:'')+' · '+stamp(event.time):data?'Проверьте свежесть источников перед решением':unavailable[folkaReadStatus];
   const ticker=$('tickerText').closest('a');
@@ -3922,8 +3965,19 @@ function folkaPaintShell(){
   document.querySelector('.folka-dock [data-folka-search]').disabled=!data;
   for(const link of document.querySelectorAll('.folka-dock a,#accountMenu [data-folka-nav]'))link.inert=!data;
   $('tickerDate').textContent=df(new Date(),{day:'numeric',month:'long',year:'numeric'})+' · Тбилиси';
-  const requests=data?.ownerInbox?.requests||[],alerts=data?.cpcTestInbox?.pending||[];
-  $('notificationMenu').innerHTML='<h3>Требуют решения</h3>'+(requests.slice(0,3).map(r=>'<a href="#requests" data-folka-nav><span>'+esc(r.name||'Кампания '+r.campaign)+'<small>'+esc(r.requested_amount_rub!=null?rub(r.requested_amount_rub):'Проверка в кабинете WB')+' · '+(ownerRequestFresh(r,data.ownerInbox?.fresh)?'свежая сверка':'нужна сверка')+'</small></span>'+icon('arrow')+'</a>').join(''))+alerts.slice(0,2).map(a=>'<a href="#tests" data-folka-nav><span>Тест CPC · '+esc(a.sku||a.campaign)+'<small>Расход с начала теста '+rub(a.spent_rub)+'</small></span>'+icon('tests')+'</a>').join('')+(count===0?'<p class="note" style="padding:0 9px">Открытых запросов в загруженном срезе нет.</p>':count==null?'<p class="note" style="padding:0 9px">Полный список пока не сверён. Обновите данные.</p>':'')+'<div class="pop-divider"></div><a href="#requests" data-folka-nav>Все решения '+icon('arrow')+'</a>';
+  const owner=data?.ownerInbox?.requests||[],funding=data?.funding?.requests||[],alerts=data?.cpcTestInbox?.pending||[];
+  const entry=(href,title,detail,glyph)=>'<a href="'+href+'" data-folka-nav><span>'+esc(title)+'<small>'+esc(detail)+'</small></span>'+icon(glyph)+'</a>';
+  const rows=owner.slice(0,3).map(r=>{
+    const amount=Number.isFinite(r.requested_amount_rub)&&r.requested_amount_rub>0?' · запрошено '+budgetAmount(r.requested_amount_rub):'';
+    return entry('#requests',r.name||'Кампания '+r.campaign,'Проверка в WB'+amount+' · '+(ownerRequestFresh(r,data.ownerInbox?.fresh)?'свежая сверка':'нужна сверка'),'arrow');
+  });
+  for(const r of funding.slice(0,3))rows.push(entry('#requests','Кампания '+r.campaign+' · артикул '+r.sku,'Первичное пополнение · запрос на 1 000 ₽','arrow'));
+  for(const a of alerts.slice(0,2)){
+    const spend=Number.isFinite(a.spent_rub)&&a.spent_rub>=0?budgetAmount(a.spent_rub):'не рассчитан';
+    rows.push(entry('#tests','Тест CPC · '+(a.sku||a.campaign),'Расход с начала теста '+spend,'tests'));
+  }
+  const notice=count===0?'Открытых запросов в загруженном срезе нет.':!complete?'Полный список пока не сверён. Обновите данные.':'';
+  $('notificationMenu').innerHTML='<h3>Требуют решения</h3>'+rows.join('')+(notice?'<p class="note" style="padding:0 9px">'+notice+'</p>':'')+'<div class="pop-divider"></div><a href="#requests" data-folka-nav>Все решения '+icon('arrow')+'</a>';
 }
 function folkaClearPrivateView(){
   data=null;ownerDisplayObserver?.disconnect();closeRouteMenu();
@@ -4107,8 +4161,8 @@ function folkaFind(q){
   for(const [key,label]of Object.entries(studioPageNames))if(matches(label))items.push({kind:'Разделы',title:label,sub:'Открыть раздел',icon:key,run:()=>{location.hash='#'+key}});
   if(Array.isArray(data?.registry?.rows)){
     const seen=new Set();
-    for(const r of data.registry.rows){if(seen.has(String(r.id)))continue;seen.add(String(r.id));if(matches([r.name,r.id,...(Array.isArray(r.skus)?r.skus:[])].join(' ')))items.push({kind:'Кампании',title:r.name||'Кампания '+r.id,sub:r.id+' · '+(registryStatus[r.status]||'Статус не сверён'),icon:'campaigns',run:()=>registryDetails(String(r.id))})}
-    const rows=studioBoardAvailable()&&data.registry.rows.every(r=>!r.skus?.length||typeof r.payment==='string')?boardRows():[];for(const g of rows)if(matches(g.name+' '+g.sku))items.push({kind:'Артикулы',title:g.name,sub:'WB '+g.sku,icon:'stock',run:()=>pairDialog(g)});
+    for(const r of data.registry.rows){if(r?.id==null||seen.has(String(r.id)))continue;seen.add(String(r.id));if(matches([r.name,r.id,...(Array.isArray(r.skus)?r.skus:[])].join(' ')))items.push({kind:'Кампании',title:r.name||'Кампания '+r.id,sub:r.id+' · '+(registryStatus[r.status]||'Статус не сверён'),icon:'campaigns',run:()=>registryDetails(String(r.id))})}
+    const rows=studioAnalysisInputsReady()?boardRows():[];for(const g of rows)if(matches(g.name+' '+g.sku))items.push({kind:'Артикулы',title:g.name,sub:'WB '+g.sku,icon:'stock',run:()=>pairDialog(g)});
   }
   folkaFinderItems=items.slice(0,24);folkaFinderIndex=Math.min(folkaFinderIndex,Math.max(0,folkaFinderItems.length-1));let group='';
   $('finderResults').innerHTML=folkaFinderItems.map((r,i)=>{const heading=group!==r.kind?'<div class="finder-group" role="presentation">'+esc(r.kind)+'</div>':'';group=r.kind;return heading+'<button type="button" class="finder-result" role="option" id="finderOption'+i+'" aria-selected="'+(i===folkaFinderIndex)+'" data-folka-result="'+i+'">'+icon(r.icon)+'<span>'+esc(r.title)+'<small>'+esc(r.sub)+'</small></span><span class="finder-arrow">↵</span></button>'}).join('')||'<p class="finder-empty">Ничего не найдено. Попробуйте название, артикул или ID кампании.</p>';
@@ -4127,6 +4181,13 @@ document.addEventListener('keydown',e=>{
   if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==='k'){if($('modal').open)return;e.preventDefault();folkaOpenSearch()}
   else if(e.key==='/'&&!editing&&!$('modal').open&&!$('folkaFinder').open){e.preventDefault();folkaOpenSearch()}
   else if(e.key==='?'&&!editing&&!$('modal').open&&!$('folkaFinder').open){e.preventDefault();folkaHelp()}
+});
+document.querySelector('.folka-skip').addEventListener('click',event=>{
+  event.preventDefault();
+  const main=$('page').querySelector('h1')||$('page');
+  main.tabIndex=-1;
+  main.focus({preventScroll:true});
+  main.scrollIntoView({block:'start',behavior:'instant'});
 });
 document.addEventListener('click',e=>{
   const b=e.target.closest('[data-folka-theme],[data-folka-search],[data-folka-help],[data-folka-refresh],[data-folka-nav],[data-folka-paused],[data-folka-control]');if(!b)return;
@@ -4286,7 +4347,8 @@ function studioRenderAgents(routeKey) {
   host.innerHTML=title('Агенты',names[key],'<a class="btn" href="#journal">'+icon('journal')+'Журнал</a>')+studioSectionNav(studioSections.agents,key)+'<div class="studio-agent-body"></div>';
   const body=host.lastElementChild;
   if(key==='agents-schedule'){body.innerHTML=studioAgentSchedule();return}
-  if(!Array.isArray(data.excludedCampaigns)){body.textContent='Ожидаем сведения об исключённых кампаниях.';return}
+  const exclusionsKnown=Array.isArray(data.excludedCampaigns)&&data.excludedCampaigns.every(row=>row?.id!=null);
+  if(key==='agents-queue'&&!exclusionsKnown){body.textContent='Очередь недоступна до сверки исключённых кампаний.';return}
   if(!Array.isArray(data.journal)){body.textContent='Журнал исполнителей недоступен.';return}
   const events=agentEvents();
   if(key==='agents-queue'||key==='agents-events'){
@@ -4311,17 +4373,20 @@ function studioRenderAgents(routeKey) {
     if(key==='agents-events')studioReceiptCalendar(events,activityTab,body.querySelector('.agent-tabs'));
     return;
   }
-  body.innerHTML='<div class="agent-pair">'+Object.keys(agentRoles).map(k=>agentCard(k,events)).join('')+'</div>'+agentResults(events);
+  const results=campaignRegistryAvailable()&&campaignReportEnd()?agentResults(events):
+    '<section class="box agent-results"><h2>Результаты запусков</h2><p>Для расчёта нужны подтверждённый реестр, дата периода и список исключённых кампаний.</p></section>';
+  body.innerHTML='<div class="agent-pair">'+Object.keys(agentRoles).map(k=>agentCard(k,events)).join('')+'</div>'+results;
   Object.keys(agentRoles).forEach((k,i)=>{
     const links=document.createElement('div');
     links.className='ss-agent-links';
     links.innerHTML='<a href="#agents-queue-'+k+'">Очередь '+icon('arrow')+'</a><a href="#agents-events-'+k+'">Активность '+icon('arrow')+'</a>';
     const card=body.querySelectorAll('.agent-card')[i];
-    const receipt=events.find(e=>eventRole(e)===k && e.result==='confirmed');
+    const functionOwns=data.functionHealth?.owners?.[k==='launch'?'queue':'monitor']===true;
+    const receipt=events.find(e=>eventRole(e)===k && e.result==='confirmed' && (!functionOwns || isFunctionEvent(e)));
     if(receipt){
       const proof=document.createElement('button');
       proof.type='button';proof.className='ss-agent-proof';
-      proof.innerHTML='<small>Выполнено по журналу · '+esc(stamp(receipt.time))+'</small><span>'+esc(operationNames[receipt.action]||receipt.action)+icon('arrow')+'</span>';
+      proof.innerHTML='<small>Подтверждённая запись · '+esc(stamp(receipt.time))+'</small><span>'+esc(operationNames[receipt.action]||receipt.action)+icon('arrow')+'</span>';
       proof.onclick=()=>studioShowDrawer(operationNames[receipt.action]||receipt.action,studioJournalDetail(receipt),proof);
       card.append(proof);
     }
@@ -4412,6 +4477,13 @@ function studioAnalysisList(groups) {
     return '<tr><td class="wrap"><button class="studio-jump" data-analysis-sku="'+esc(g.sku)+'">'+esc(g.name)+'</button><small>WB '+esc(g.sku)+'</small></td><td>'+boardPill(g.decision.key,g.decision.label)+'</td><td>'+num(metric(g,'orders'))+'</td><td>'+pct(metric(g,'ratio'))+'</td><td>'+show.map(p=>'<button data-registry="'+esc(p.r.id)+'">'+esc(p.r.id)+'</button>').join(' · ')+'</td></tr>';
   }));
 }
+function studioAnalysisInputsReady(){
+  if(!campaignRegistryAvailable()||!campaignReportEnd())return false;
+  return Array.isArray(data.articles)&&data.articles.every(a=>a?.sku!=null)&&
+    Array.isArray(data.policies)&&data.policies.every(Boolean)&&Array.isArray(data.journal)&&
+    data.registry.rows.every(r=>(r.skus==null||Array.isArray(r.skus)&&(!r.skus.length||typeof r.payment==='string'))&&
+      (r.days==null||Array.isArray(r.days)&&r.days.every(d=>Array.isArray(d)&&d.length>=4)));
+}
 function studioRenderAnalysis(key) {
   const host=$('page');
   host.innerHTML=title('Разбор рекламы','Кампании, артикулы и условия их работы','<a class="btn" href="#decisions">'+icon('overview')+'Обзор</a>')+studioSectionNav(studioSections.analysis,key)+'<div id="studioAnalysis"></div>';
@@ -4423,10 +4495,8 @@ function studioRenderAnalysis(key) {
     studioReportScenarioMount(scenarios);
   }
   if(!data.registry){pane.innerHTML=studioRegistryNotice();return}
-  if(!studioBoardAvailable()||!Array.isArray(data.policies)||!Array.isArray(data.registry.rows)||
-    !data.articles.every(Boolean)||!data.policies.every(Boolean)||!data.excludedCampaigns.every(Boolean)||
-    !data.registry.rows.every(r=>r&&(!r.skus?.length||Array.isArray(r.skus)&&typeof r.payment==='string'&&(!Array.isArray(r.days)||r.days.every(Array.isArray))))){
-    pane.innerHTML='<p class="note">Для сверки связок по артикулам нужны полный состав реестра и настройки кампаний.</p>';
+  if(!studioAnalysisInputsReady()||(key==='analysis-campaigns'&&data.registry.rows.some(r=>typeof r.payment!=='string'))){
+    pane.innerHTML='<p class="note">Для сверки связок по артикулам нужны подтверждённый период, состав реестра и настройки кампаний.</p>';
     return;
   }
   if(key==='analysis-campaigns'){pane.innerHTML='<section class="box" id="assessmentSummary"></section>';assessmentSummary();return}
@@ -4466,6 +4536,10 @@ function studioJournalRows(){
   const host=$('studioJournalRows');
   if(!host)return;
   const batch=journalWindow();
+  const filtered=filter!=='all'||Boolean(search.trim());
+  const downloadButton=$('export');
+  downloadButton.querySelector('span').textContent=filtered?'Скачать выборку CSV':'Скачать весь журнал CSV';
+  downloadButton.title='Все записи '+(filtered?'по выбранным условиям':'журнала')+' · '+num(batch.total);
   for(const b of $('page').querySelectorAll('[data-ss-result]'))b.setAttribute('aria-pressed',String(b.dataset.ssResult===filter));
   $('resultCount').textContent=batch.total?'Записи '+num(batch.start+1)+'–'+num(batch.start+batch.rows.length)+' из '+num(batch.total):'Записей: 0';
   if(!batch.rows.length){host.innerHTML='<p class="empty">По выбранным условиям записей нет.</p>';return}
@@ -4504,7 +4578,7 @@ function studioRenderJournal(){
   const filters=[['all','Все записи'],...Object.entries(status)];
   const switches=filters.map(([value,label])=>'<button type="button" data-ss-result="'+value+'" aria-pressed="'+(filter===value)+'">'+label+
     '<span>'+num(value==='all'?data.journal.length:counts.get(value)||0)+'</span></button>').join('');
-  $('page').innerHTML=title('Журнал','Действия автопилота и оператора · время Тбилиси','<button type="button" id="export" class="btn">'+icon('download')+'Скачать CSV</button>')+
+  $('page').innerHTML=title('Журнал','Действия автопилота и оператора · время Тбилиси','<button type="button" id="export" class="btn">'+icon('download')+'<span>Скачать весь журнал CSV</span></button>')+
     '<section class="box studio-journal" id="results"><div class="ss-journal-top"><h2>История операций</h2><span class="ss-match-count" id="resultCount"></span></div>'+
     '<div class="ss-journal-filters" aria-label="Результат операции">'+switches+'</div>'+
     '<label class="ss-journal-query">'+icon('search')+'<input id="query" type="search" aria-label="Поиск по журналу" placeholder="Артикул, кампания или действие" value="'+esc(search)+'"></label>'+
@@ -4739,7 +4813,7 @@ function studioCampaignDirectory(){
   const caption=campaignType==='parallel'?'Артикулы с несколькими активными или приостановленными кампаниями.':campaignType==='excluded'?'Кампании, исключённые владельцем из статистики и управления.':'Статусы Wildberries и результаты по рекламным форматам.';
   const source=data.registry?.registryCheckedAt;
   const fresh=source&&Number.isFinite(Date.parse(source))?'Сверка реестра WB · '+stamp(source)+' (Тбилиси)':'Время сверки реестра WB неизвестно';
-  const range=data.registry?.asOfDay?' · '+periodLabel()+' (МСК)':'';
+  const range=data.registry?' · '+campaignPeriod()+' (МСК)':'';
   const controls=studioFlowSearch(search,'Название, артикул или ID кампании',options,filter);
   const sorts=metricColumns.flatMap(col=>[true,false].map(desc=>'<option value="'+col.key+'-'+(desc?'down':'up')+'"'+(registrySort.key===col.key&&registrySort.descending===desc?' selected':'')+'>'+col.label+(desc?' ↓':' ↑')+'</option>')).join('');
   const sort='<label class="cd-filter">Сортировка<select data-wf-sort aria-label="Сортировка кампаний">'+sorts+'</select></label>';
@@ -4750,6 +4824,13 @@ function studioCampaignDirectory(){
 }
 function studioFillCampaigns(){
   const results=$('results');if(!results)return;
+  const exclusions=Array.isArray(data.excludedCampaigns)&&data.excludedCampaigns.every(r=>r?.id!=null);
+  if(campaignType==='excluded'&&!exclusions || campaignType!=='excluded'&&data.registry&&!campaignRegistryAvailable() ||
+    campaignType==='parallel'&&data.registry&&(!studioAnalysisInputsReady()||!data.registry.preferences)){
+    $('resultCount').textContent='';
+    results.textContent=campaignType==='excluded'?'Список исключений не подтверждён.':data.registryError||'Для этого списка нужны подтверждённые данные реестра и исключений.';
+    return;
+  }
   if(['parallel','excluded'].includes(campaignType)){
     studioPreviousRegistryTable();
     if(campaignType==='excluded'){
@@ -4811,9 +4892,10 @@ function studioStockHome(){
 }
 function studioStockCoverage(){
   const cover=data.operationalControl?.stock_cover, items=cover?.items;
-  const labels={known:'Сверка полная',partial:'Сверка частичная',unknown:'Охват не подтверждён'};
-  const status=cover?(labels[cover.status]||labels.unknown):data.operationalLoading?'Сверка загружается':'Источник недоступен';
-  const count=Array.isArray(items)&&items.length?'Запас в днях рассчитан для '+num(items.filter(r=>r.status!=='unknown'&&Number.isFinite(r.cover_days)).length)+' из '+num(items.length)+' полученных позиций.':'';
+  const source=wdCoverSource(data.operationalControl);
+  const labels={known:'Сверка полная',partial:'Сверка частичная',stale:'Срез устарел',unknown:'Охват не подтверждён'};
+  const status=cover?labels[source]:data.operationalLoading?'Сверка загружается':'Источник недоступен';
+  const count=['known','partial'].includes(source)&&Array.isArray(items)&&items.length?'Запас в днях рассчитан для '+num(items.filter(r=>wdCoverDays(r)!=='Не рассчитано').length)+' из '+num(items.length)+' полученных позиций.':'';
   return '<div class="wf-cover-source"><div><b>'+esc(status)+'</b>'+(count?'<span>'+esc(count)+'</span>':'')+'</div>'+
     (cover?.reason?'<p>'+esc(cover.reason)+'</p>':'')+'<a href="#control">Контроль источников →</a></div>';
 }
@@ -4838,7 +4920,7 @@ function studioFillStock(){
     return '<details class="wf-cover"><summary><span class="wf-product"><b>'+esc(name||('Артикул WB '+(sku||'не указан')))+'</b><small>WB '+esc(sku||'—')+'</small></span><span class="wf-cell"><small>ФБО + ФБС</small><b>'+(Number.isFinite(r.stock)?num(r.stock)+' шт.':'Нет сверки')+'</b></span><span class="wf-cell"><small>Запас, дни</small><b>'+days+'</b></span><span class="wf-signal '+category+'">'+esc(studioStockLabels[r.status]||'Не рассчитано')+'</span><i class="wf-disclose" aria-hidden="true">⌄</i></summary><div class="wf-cover-details">'+campaign+'<span>Все товарные заказы за 28 дней · <b>'+(Number.isFinite(r.orders28)?num(r.orders28):'Нет сверки')+'</b></span><span>'+esc(r.reason||'')+'</span>'+(checked?'<small>Сверка остатка · '+stamp(checked)+' (Тбилиси)</small>':'')+(r.status_checked_at?'<small>Сверка статуса WB · '+stamp(r.status_checked_at)+' (Тбилиси)</small>':'')+'</div></details>';
   }).join('')+'</div>'+paged.controls;
 }
-function studioBoardAvailable(){return !!data.registry&&Array.isArray(data.excludedCampaigns)&&Array.isArray(data.articles)}
+function studioBoardAvailable(){return studioAnalysisInputsReady()}
 function studioBoardLink(g){return '<button type="button" class="home-link" data-board-sku="'+esc(g.sku)+'">'+esc(g.name)+'</button>'}
 function studioRequestQueue(records){
   const cards=records.map(card=>{
@@ -4890,8 +4972,8 @@ function studioDecisionWorkspace(){
     const active=pending?.querySelector('.owner-requests');
     const notices=pending?[...pending.querySelectorAll(':scope > .owner-note')].map(el=>el.outerHTML).join(''):'';
     const records=active?[...active.querySelectorAll('article')]:[];
-    content=notices+(ready?'':studioFlowEmpty(data.registryError||'Сверяем заявки, связанные с реестром кампаний.'))+
-      (records.length?studioRequestQueue(records):exact?studioFlowEmpty('Все запросы в этом срезе рассмотрены.'):'');
+    content=notices+(ready?'':studioFlowEmpty(data.registryError||(data.registryLoading?'Сверяем заявки, связанные с реестром кампаний.':'Заявки, требующие сводного расчёта, недоступны. Проверьте данные реестра и условия автопилота.'))) +
+      (records.length?studioRequestQueue(records):exact?studioFlowEmpty('В этом срезе нет открытых запросов.'):(!notices&&ready?studioFlowEmpty('Полнота очереди не подтверждена. Обновите данные для сверки.') :''));
   }else if(studioDecisionStage==='manual'){
     if(manual){manual.querySelector('h3')?.remove();content='<div class="wf-manual">'+manual.innerHTML+'</div>'}
     else content=studioFlowEmpty(inbox?'Нет одобренных задач, ожидающих проверки в кабинете WB.':'Список проверок WB недоступен.');
@@ -4926,7 +5008,7 @@ function studioTestWorkspace(){
   return studioFlowHeader('Тесты ставки CPC','Расход и решения по каждому артикулу за весь тест.','<a class="btn" href="#campaigns-cpc">'+icon('campaigns')+'Кампании CPC</a>')+tabs+'<section class="wf-sheet">'+content+'<div id="fundNotice" role="status"></div></section>';
 }
 function studioFillTestProducts(){
-  if(!studioBoardAvailable()){$('results').innerHTML=studioFlowEmpty(data.registryError||'Получаем реестр кампаний…');return}
+  if(!studioBoardAvailable()){$('results').innerHTML=studioFlowEmpty(data.registryError||(data.registryLoading?'Получаем реестр кампаний…':'Данных для расчёта по кампаниям CPC недостаточно.'));return}
   const q=studioWorkQuery.trim().toLowerCase();
   const rows=boardRows().map(g=>({g,pairs:g.pairs.filter(p=>p.r.payment?.toUpperCase()==='CPC')})).filter(({g,pairs})=>pairs.length&&[g.sku,g.name,...pairs.map(p=>p.r.id)].join(' ').toLowerCase().includes(q));
   $('resultCount').textContent='Артикулов: '+num(rows.length);
@@ -5051,6 +5133,7 @@ function studioOverviewHero(report, formats, end, totalCampaigns) {
 function studioOverviewKpis(total, rows, days) {
   const active = rows.filter(r => Number(r.status) === 9).length;
   const paused = rows.filter(r => Number(r.status) === 11).length;
+  const missing = rows.filter(r => !Number.isInteger(r.status)).length;
   const checked = data.registry?.registryCheckedAt;
   const registryTime = typeof checked === 'string' && Number.isFinite(Date.parse(checked))
     ? 'Сверка реестра WB · '+stamp(checked)+' (Тбилиси)'
@@ -5058,7 +5141,7 @@ function studioOverviewKpis(total, rows, days) {
   const cards = [
     {text:'Сумма заказов', value:total.revenue, format:short, detail:'По рекламе WB', metric:'revenue', color:'paper'},
     {text:'Расход на рекламу', value:total.spend, format:short, detail:'За выбранный период', metric:'spend', color:'paper'},
-    {text:'Кампании в работе', value:active, format:num, detail:num(paused)+' на паузе · '+num(rows.length)+' в реестре', source:registryTime, href:'#campaigns', color:'gold'},
+    {text:'Кампании в работе', value:active||!missing?active:null, format:n=>(missing?'≥ ':'')+num(n), detail:num(paused)+' на паузе · '+num(rows.length)+' в реестре'+(missing?' · без подтверждённого статуса: '+num(missing):''), source:registryTime, href:'#campaigns', color:'gold'},
     {text:'Доля рекламных расходов', value:total.ratio, format:pct, detail:'Расход / сумма заказов', metric:'ratio', color:'slate'}
   ];
   return '<div class="studio-metrics" aria-label="Показатели рекламы">'+cards.map(c => {
@@ -5259,8 +5342,9 @@ function studioOverviewChartEvents(host, days) {
 function studioControlStatus(control) {
   if (data.operationalLoading) return 'Идёт сверка источников';
   if (control?.version !== 1) return 'Контроль недоступен';
-  if (control.cache?.status === 'stale' || control.sources?.status === 'stale') return 'Данные контроля устарели';
-  if (['error','missing'].includes(control.cache?.status) || ['unknown','unavailable'].includes(control.sources?.status)) return 'Нет полной оценки контроля';
+  const source=wdOperationalSource(control);
+  if (source==='stale') return 'Данные контроля устарели';
+  if (source==='unknown') return 'Нет полной оценки контроля';
   const known = ['fresh','ready','complete','known','ok','measured'];
   const sections = [control.sources,control.stock_cover,control.effective_pauses,control.owner_wait,control.execution_latency,control.spend_control,control.traffic_control];
   if (sections.every(section => known.includes(section?.status))) return 'Контроль сверён';
@@ -5283,10 +5367,13 @@ function studioOverviewQueue() {
     groups.push(row('#requests','requests','blue','Решения владельца'+(count?' · '+(complete?'':'от ')+num(count):''),breakdown||'Список запросов ещё не сверён'));
   }
   const control = data.operationalControl;
-  const stock = (control?.stock_cover?.items||[]).filter(x=>['pause_required','hold_for_cover','zero_stock'].includes(x.status));
+  const current=!data.operationalLoading&&['known','partial'].includes(wdOperationalSource(control));
+  const items=control?.stock_cover?.items;
+  const stock=current&&['known','partial'].includes(wdCoverSource(control))&&Array.isArray(items)?
+    items.filter(x=>['pause_required','hold_for_cover','zero_stock'].includes(x?.status)):[];
   if (stock.length) {
     const item=stock[0], sku=(item.skus||[item.sku]).filter(Boolean).join(', ');
-    const cover=Number.isFinite(item.cover_days)?num(item.cover_days,1)+' дн. запаса':item.status==='zero_stock'?'Подтверждён нулевой остаток':'Запас не рассчитан';
+    const cover=item.status==='zero_stock'?'Подтверждён нулевой остаток':wdCoverDays(item);
     const instruction=item.paused_for_cover?'Пауза подтверждена. Возврат от 10 дней':item.status==='hold_for_cover'?'Для возврата нужно 10 дней запаса':'Проверить паузу по запасу';
     groups.push(row('#control','stock','peach','Запас ограничивает рекламу'+(stock.length>1?' · '+num(stock.length):''),(sku?'WB '+sku+' · ':'')+cover,instruction));
   }
@@ -5297,7 +5384,7 @@ function studioOverviewQueue() {
       'WB '+w.sku+' · 7 д. '+pct(w.week)+' / 28 д. '+pct(w.month),'Цель '+pct(w.target)+' · защита по 28 дням действует'));
   }
   const pauses=control?.effective_pauses?.confirmed_effective_count;
-  if (Number.isFinite(pauses)&&pauses>0) groups.push(row('#control','clock','sage','Эффективные кампании на паузе','Подтверждено · '+num(pauses)));
+  if (current&&['known','partial'].includes(control?.effective_pauses?.status)&&Number.isFinite(pauses)&&pauses>0) groups.push(row('#control','clock','sage','Эффективные кампании на паузе','Подтверждено · '+num(pauses)));
   const completeness=studioControlStatus(control);
   const empty=completeness==='Контроль сверён'?'В проверенных данных нет открытых запросов и предупреждений.':'Полный список предупреждений пока не подтверждён.';
   return '<section class="so-panel so-work"><div class="so-panel-head"><div><h2>Требуют внимания</h2><p class="so-control-status">'+completeness+'</p></div><a class="so-link" href="#control">Контроль <span aria-hidden="true">↗</span></a></div>'+
@@ -5379,8 +5466,7 @@ function studioObserveComparison(host) {
 function studioRenderOverview() {
   if (!data) return;
   const host=$('page');
-  const reg=data.registry, valid=Array.isArray(reg?.rows)&&Array.isArray(data.excludedCampaigns)&&reg.asOfDay;
-  const end=reg?.asOfDay;
+  const reg=data.registry,end=campaignReportEnd(),valid=campaignRegistryAvailable()&&end;
   const range=end?date(minus(end,period-1))+' — '+date(end):'';
   const mode = data.paused===false?'':'<a class="so-mode" href="#rules">'+(data.paused===true?'Изменения на паузе':'Режим не сверён')+'</a>';
   const heading='<div class="so-intro"><div><div class="so-title-line"><h1>Обзор рекламы</h1>'+mode+'</div><p>WEAR PLUS · Wildberries'+(range?' <span> / </span> '+esc(range):'')+'</p></div>'+
@@ -5439,12 +5525,22 @@ function campaignRecord(row){
   const days=Array.isArray(row.days)&&row.days.every(d=>Array.isArray(d)&&d.length>=4)?row.days:null;
   return payment===row.payment && skus===row.skus && days===row.days?row:{...row,payment,skus,days};
 }
+function campaignReportEnd(){
+  const end=data.registry?.asOfDay;
+  if(typeof end!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(end))return null;
+  const value=Date.parse(end);
+  return Number.isFinite(value)&&new Date(value).toISOString().slice(0,10)===end?end:null;
+}
+function campaignRegistryAvailable(){
+  return Array.isArray(data.registry?.rows)&&data.registry.rows.every(r=>r?.id!=null)&&
+    Array.isArray(data.excludedCampaigns)&&data.excludedCampaigns.every(r=>r?.id!=null)&&!data.registryError;
+}
 function campaignDays(row){
-  if(!Number.isFinite(Date.parse(data.registry?.asOfDay)))return null;
-  const registry=data.registry.preferences?data.registry:{...data.registry,preferences:{}};
-  return assessCampaign(row,registry,10).week?row.days:null;
+  if(!campaignReportEnd())return null;
+  return assessCampaign(row,data.registry,10).week?row.days:null;
 }
 function campaignStats(row){
+  if(!campaignReportEnd())return aggregate([]);
   if(period===28)return registryStats(row);
   const days=campaignDays(row);
   if(!days)return aggregate([]);
@@ -5453,13 +5549,13 @@ function campaignStats(row){
   return aggregate(values.map(d=>[d[0],row.id,d[1],d[2],d[3],d[5],d[4]]));
 }
 function campaignKnownTarget(row){
-  return row.payment&&Array.isArray(data.articles)&&Array.isArray(data.policies)?campaignTarget(row):null;
+  return row.payment&&Array.isArray(data.articles)&&data.articles.every(Boolean)&&Array.isArray(data.policies)&&data.policies.every(Boolean)?campaignTarget(row):null;
 }
 function campaignAssessment(row){
-  return campaignKnownTarget(row)!=null&&data.registry?.preferences?observedVerdict(row):pill('Недостаточно данных');
+  return campaignReportEnd()&&campaignKnownTarget(row)!=null&&data.registry?.preferences?observedVerdict(row):pill('Недостаточно данных');
 }
 function campaignPeriod(){
-  return Number.isFinite(Date.parse(data.registry?.asOfDay))?periodLabel():'Границы периода не получены';
+  return campaignReportEnd()?periodLabel():'Границы периода не получены';
 }
 function campaignModel(row){
   return campaignFormats.find(f=>f.key===registryGroup(row))||{key:'unknown',label:'Формат не подтверждён',mark:'WB'};
@@ -5480,7 +5576,7 @@ function campaignLink(id,name,css=''){
   return '<a class="cd-profile-link '+esc(css)+'" href="#campaign/'+encodeURIComponent(id)+'">'+esc(name)+'</a>';
 }
 function campaignFormatStrip(){
-  const confirmed=Array.isArray(data.registry?.rows)&&Array.isArray(data.excludedCampaigns);
+  const confirmed=campaignRegistryAvailable();
   const rows=confirmed?rowsForBoardPeriod():[];
   return '<nav class="cd-formats" aria-label="Формат кампаний">'+campaignFormats.map(f=>{
     const count=f.key==='all'?rows.length:rows.filter(r=>campaignModel(campaignRecord(r)).key===f.key).length;
@@ -5545,6 +5641,7 @@ function finishCampaignDirectoryReturn(){
   });
 }
 function campaignTraffic(row){
+  if(!campaignReportEnd())return {views:null,clicks:null,ctr:null};
   const valid=(views,clicks)=>Number.isSafeInteger(views)&&Number.isSafeInteger(clicks)&&clicks>=0&&views>=clicks;
   const totals=row.stats28;
   if(period===28 && valid(totals?.views,totals?.clicks)){
@@ -5579,11 +5676,16 @@ function campaignEvents(events){
     pill(status[e.result]||'Статус не подтверждён',e.result==='confirmed'?'ok':['blocked','uncertain'].includes(e.result)?'bad':'')+'</li>').join('')+'</ol>':'<p class="cp-empty">В загруженном журнале нет событий с ID этой кампании.</p>';
 }
 function campaignStockRows(row){
-  return (data.operationalControl?.stock_cover?.items||[]).filter(x=>String(x.campaign)===String(row.id));
+  const items=data.operationalControl?.stock_cover?.items;
+  return Array.isArray(items)?items.filter(x=>x&&String(x.campaign)===String(row.id)):[];
+}
+function campaignCoverSourceLabel(source){
+  if(data.operationalLoading)return 'Сверка запаса загружается';
+  return ({known:'Полная сверка источника',partial:'Частичная сверка источника',stale:'Сверка запаса устарела'})[source]||'Текущий источник запаса не подтверждён';
 }
 function campaignOrderWeek(row){
-  const end=data.registry?.asOfDay;
-  if(!/^\d{4}-\d{2}-\d{2}$/.test(end)||!Number.isFinite(Date.parse(end)))
+  const end=campaignReportEnd();
+  if(!end)
     return campaignPanel('Рекламные заказы по дням','<p class="cp-source">Дата последнего закрытого дня WB не получена.</p>');
   const rows=campaignDays(row);
   const byDay=new Map((rows||[]).filter(d=>Number.isSafeInteger(d[2])&&d[2]>=0).map(d=>[d[0],d[2]]));
@@ -5605,9 +5707,14 @@ function campaignOverview(row){
   const stat=campaignPanel('Результат рекламы','<p class="cp-source">'+esc(campaignPeriod())+' · '+period+' закрытых дней Москвы</p><dl class="cp-metrics">'+
     campaignMetric('Заказы',s.orders,num,'Включая ассоциированные')+campaignMetric('ДРР',s.ratio,pct,'Расход / сумма заказов')+
     campaignMetric('CTR',t.ctr,pct,'Клики / показы')+campaignMetric('Расход',s.spend,rub)+'</dl>',campaignTabLink(row.id,'stats','По дням'));
+  const source=wdCoverSource(data.operationalControl);
   const checks=campaignStockRows(row),summary=checks.find(x=>['pause_required','hold_for_cover','zero_stock'].includes(x.status))||checks[0];
   const covered=summary?(summary.skus||[summary.sku]).filter(Boolean).join(', '):'';
-  const stockText=summary?((covered?'WB '+covered+' · ':'')+(Number.isFinite(summary.cover_days)?num(summary.cover_days,1)+' дн.':summary.status==='zero_stock'?'Нулевой остаток подтверждён':'Запас в днях не рассчитан')+(summary.paused_for_cover?' · Пауза по запасу подтверждена':'')):'Нет расчёта для этой кампании';
+  const current=!data.operationalLoading&&['known','partial'].includes(source);
+  const amount=summary?.status==='zero_stock'?'Нулевой остаток подтверждён':summary?wdCoverDays(summary):'';
+  const stockText=!current?campaignCoverSourceLabel(source):summary?
+    (covered?'WB '+covered+' · ':'')+(amount==='Не рассчитано'?'Запас в днях не рассчитан':amount)+(summary.paused_for_cover===true?' · Пауза по запасу подтверждена':''):
+    'Нет расчёта для этой кампании';
   const constraint=campaignPanel('Условия работы','<dl class="cp-facts">'+
     '<div><dt>Оценка за 28 дней</dt><dd>'+campaignAssessment(row)+'</dd></div><div><dt>Целевой ДРР</dt><dd>'+esc(target==null?'Не рассчитано':pct(target))+'</dd></div>'+
     '<div><dt>Бюджет WB</dt><dd>'+esc(budget?budgetAmount(budget.budget):'Нет подтверждения')+(budget?'<small>'+esc(campaignSource(budget.time))+'</small>':'')+'</dd></div>'+
@@ -5634,8 +5741,10 @@ function campaignStatistics(row){
   return campaignPanel('Статистика WB','<p class="cp-source">'+esc(campaignPeriod())+' · '+period+' закрытых дней по Москве</p>'+metrics)+campaignPanel('Показатели по дням',breakdown);
 }
 function campaignStock(row){
-  const ids=(row.skus||[]).map(String),coverage=data.operationalControl?.stock_cover,items=campaignStockRows(row);
-  const coverageLabel=({known:'Полная сверка источника',partial:'Частичная сверка источника',unknown:'Охват не подтверждён'})[coverage?.status]||'Источник не подтверждён';
+  const ids=(row.skus||[]).map(String),source=wdCoverSource(data.operationalControl);
+  const current=!data.operationalLoading&&['known','partial'].includes(source);
+  const items=current?campaignStockRows(row):[];
+  const coverageLabel=campaignCoverSourceLabel(source);
   const linked=ids.map(sku=>{
     const a=data.articles?.find(x=>String(x.sku)===sku&&x.model===row.payment.toUpperCase())||data.articles?.find(x=>String(x.sku)===sku);
     const qty=verifiedAdQty(sku);
@@ -5643,8 +5752,8 @@ function campaignStock(row){
   }).join('');
   const snapshots=items.map(c=>{
     const sku=(c.skus||[c.sku]).filter(Boolean).join(', ');
-    return '<article class="cp-cover"><h3>'+esc(sku?'WB '+sku:'Сверка по кампании')+'</h3><dl class="cp-metrics">'+campaignMetric('Товарные заказы · 28 дн.',c.orders28,num)+campaignMetric('Запас в днях',c.cover_days,n=>num(n,1))+'</dl><p>'+esc(studioStockLabels[c.status]||'Не рассчитано')+
-      (c.paused_for_cover?' · Пауза подтверждена':'')+'</p>'+(c.reason?'<p class="cp-source">'+esc(c.reason)+'</p>':'')+'<small class="cp-source">Сверка остатка · '+esc(campaignSource(c.stock_checked_at||c.checked_at))+'</small></article>';
+    return '<article class="cp-cover"><h3>'+esc(sku?'WB '+sku:'Сверка по кампании')+'</h3><dl class="cp-metrics">'+campaignMetric('Товарные заказы · 28 дн.',c.orders28,num)+campaignMetric('Запас в днях',c.status==='unknown'||c.cover_days<0?null:c.cover_days,()=>wdCoverDays(c))+'</dl><p>'+esc(studioStockLabels[c.status]||'Не рассчитано')+
+      (c.paused_for_cover?' · Пауза подтверждена':'')+'</p>'+(c.reason?'<p class="cp-source">'+esc(c.reason)+'</p>':'')+'<small class="cp-source">Сверка остатка · '+esc(campaignSource(c.stock_checked_at))+'<br>Сверка товарного спроса · '+esc(campaignSource(c.checked_at))+'</small></article>';
   }).join('');
   return '<div class="cp-columns">'+campaignPanel('Товары кампании',linked?'<ul class="cp-products">'+linked+'</ul>':'<p class="cp-empty">Привязанные артикулы не получены.</p>')+
     campaignPanel('Запас и ограничения','<p class="cp-source">'+esc(coverageLabel)+'</p>'+(snapshots||'<p class="cp-empty">Источник пока не вернул расчёт по этой кампании.</p>')+'<p class="cp-source">Пауза при запасе меньше 7 дней. Возврат после такой паузы возможен от 10 дней.</p>','<a class="cp-text-link" href="#control">Контроль →</a>')+'</div>';
@@ -5678,11 +5787,11 @@ function renderCampaignProfile(id,tab='overview'){
   const host=$('page'),origin=campaignReturn?.seller===data.panelSessionUser&&campaignReturn.id===String(id)?campaignReturn:null;
   const backHref=origin?.origin||'#campaigns',backLabel=origin&&!origin.list?'Вернуться в раздел':'К кампаниям';
   const back='<a class="cp-back" href="'+esc(backHref)+'" '+(origin?'data-campaign-back':'')+'><span aria-hidden="true">←</span>'+backLabel+'</a>';
-  const raw=Array.isArray(data.registry?.rows)?data.registry.rows.find(x=>String(x.id)===String(id)):null;
-  const r=raw?campaignRecord(raw):null,excluded=Array.isArray(data.excludedCampaigns)?data.excludedCampaigns.find(x=>String(x.id??x.campaign_id??x)===String(id)):null;
-  if(!r){
-    const label=excluded?.name||'Кампания '+id;
-    const message=excluded?'Кампания исключена из статистики и управления.':data.registryError||(!data.registry?'Загружаем подтверждённый реестр WB…':'Кампания отсутствует в полученном реестре WB.');
+  const raw=Array.isArray(data.registry?.rows)?data.registry.rows.find(x=>x&&String(x.id)===String(id)):null;
+  const r=raw?campaignRecord(raw):null,excluded=Array.isArray(data.excludedCampaigns)?data.excludedCampaigns.find(x=>x&&String(x.id??x.campaign_id??x)===String(id)):null;
+  if(excluded || !r || !campaignRegistryAvailable()){
+    const label=excluded?.name||r?.name||'Кампания '+id;
+    const message=excluded?'Кампания исключена из статистики и управления.':data.registryError||(!data.registry?'Загружаем подтверждённый реестр WB…':!campaignRegistryAvailable()?'Состав реестра и исключения не подтверждены.':'Кампания отсутствует в полученном реестре WB.');
     host.innerHTML='<div class="cp-profile">'+back+campaignPanel(esc(label),'<p>'+esc(message)+'</p>'+(excluded?'<p class="cp-source">Исключение от '+esc(campaignSource(excluded.at))+'</p><button class="btn" data-restore="'+esc(id)+'">Вернуть в работу</button>':''))+'</div>';
     if(!host.querySelector('h1')){const h=host.querySelector('h2'),title=document.createElement('h1');title.textContent=h.textContent;h.replaceWith(title)}
     return;
@@ -5756,10 +5865,20 @@ function wdOpen(title,content,opener){
   }
   if($('modal').querySelector('[data-owner-request-display]'))watchOwnerRequestDisplays();
 }
+function wdOperationalSource(control){
+  if(control?.version!==1)return 'unknown';
+  const cache=control.cache?.status,source=control.sources?.status;
+  if(cache==='stale'||source==='stale')return 'stale';
+  if(control.cache!==undefined && cache!=='fresh')return 'unknown';
+  if(source==='partial')return 'partial';
+  return ['fresh','known','complete','ready','ok','measured'].includes(source)?'known':'unknown';
+}
 function wdCoverSource(control){
-  if(control?.cache?.status==='stale'||control?.sources?.status==='stale')return 'stale';
-  if(control?.version!==1||['error','missing'].includes(control.cache?.status)||['unknown','unavailable'].includes(control.sources?.status))return 'unknown';
-  return control.stock_cover?.status;
+  const source=wdOperationalSource(control);
+  if(source==='stale'||source==='unknown')return source;
+  const cover=control.stock_cover?.status;
+  if(!['known','partial'].includes(cover))return 'unknown';
+  return source==='partial'?'partial':cover;
 }
 function wdDecisionCover(campaign,skus){
   if(!campaign)return '';
@@ -5811,11 +5930,17 @@ function wdRequestTickets(cards,stage){
       card.querySelector('.fund-actions')?.insertAdjacentHTML('beforebegin',evidence);
     }else if(funding){
       kind='Финансирование';value='1 000 ₽';label='Первичное пополнение';
+      const {id,sku}=funding.dataset;
+      const product=card.querySelector('[data-board-sku]')?.textContent.trim();
+      if(product&&product!==sku)heading=product;
+      context='Кампания '+id+' · Артикул WB '+sku;
+      const queueLine=card.querySelector('small + small');
+      if(queueLine)queueLine.prepend('Артикул WB '+sku+' · ');
       funding.textContent='Разрешить перевод 1 000 ₽';
     }else if(alert){
       kind='CPC';value=wdValue(alert.spent_rub,budgetAmount);label='Расход с начала теста';
     }else if(manual){kind='Проверка в WB'}
-    const key=nativeId?'owner-'+nativeId:cpc?'cpc-'+cpc.dataset.cpcReview:funding?'fund-'+funding.dataset.queue:manual?'check-'+manual.dataset.request:stage+'-'+index;
+    const key=nativeId?'owner-'+nativeId:cpc?'cpc-'+cpc.dataset.cpcReview:funding?'fund-'+JSON.stringify([funding.dataset.queue,funding.dataset.sku,funding.dataset.id]):manual?'check-'+manual.dataset.request:stage+'-'+index;
     const scope=stockNote?'<p class="wd-stock-note">Товарный запас · '+esc(stockNote)+'</p>':'';
     return wdEntry(key,kind,heading,context,value,label,'<div class="wd-phase">'+esc(wdStageNames[stage])+'</div>'+scope+'<div class="wf-active-request">'+card.outerHTML+'</div>',stockNote);
   }).join('')+'</div>';
@@ -5838,15 +5963,20 @@ studioDecisionWorkspace=function(){
   return tpl.innerHTML;
 };
 const wdBaseStock=studioStockHome;
-function wdCoverCategory(item){
-  return item.status==='unknown'?'unknown':studioCoverCategory(item);
+function wdCoverCategory(item,source){
+  return !['known','partial'].includes(source)||item.status==='unknown'?'unknown':studioCoverCategory(item);
+}
+function wdCoverStatus(item,source){
+  if(source==='stale')return 'Прошлый срез';
+  if(source==='unknown')return 'Актуальность не подтверждена';
+  return studioStockLabels[item.status]||'Не рассчитано';
 }
 function wdCoverDistribution(items){
   if(!Array.isArray(items)||!items.length)return '';
   const source=wdCoverSource(data.operationalControl);
   const coverage={stale:'Срез устарел',partial:'Частичная сверка',known:'По результатам сверки'}[source]||'Охват не подтверждён';
   const counts={risk:0,resume:0,ok:0,unknown:0};
-  for(const item of items)counts[wdCoverCategory(item)]++;
+  for(const item of items)counts[wdCoverCategory(item,source)]++;
   const keys=Object.keys(counts);
   const bar='<div class="wd-cover-bar" aria-hidden="true">'+keys.filter(k=>counts[k]).map(k=>'<i class="wd-group-'+k+'" style="flex-grow:'+counts[k]+'"></i>').join('')+'</div>';
   const choices=keys.map(k=>'<button type="button" data-wd-cover-filter="'+k+'" aria-controls="results" aria-pressed="'+(studioCoverFilter===k)+'"><i class="wd-group-'+k+'" aria-hidden="true"></i><span>'+wdCoverNames[k]+'</span><b>'+num(counts[k])+'</b></button>').join('');
@@ -5873,6 +6003,11 @@ function wdCoverDays(item){
 function wdSourceTime(value){
   return typeof value==='string'&&Number.isFinite(Date.parse(value))?stamp(value)+' (Тбилиси)':'время не сверено';
 }
+function wdObservedCoverDays(item,source){
+  const days=wdCoverDays(item);
+  if(source==='stale')return days==='Не рассчитано'?'Не рассчитано':'Было '+days;
+  return source==='known'||source==='partial'?days:'Не рассчитано';
+}
 function wdStockGauge(item,source){
   const days=wdCoverDays(item);
   if(source==='stale')return '<span class="wd-cover-missing">Сверка устарела · '+(days==='Не рассчитано'?'запас не рассчитан':'было '+esc(days))+'</span>';
@@ -5889,11 +6024,10 @@ function wdStockIdentity(item,lookup){
   return {ids,name:names.join(' / ')||(ids.length?'Артикул WB '+ids.join(', '):'Позиция без артикула')};
 }
 function wdCoverDetail(item,ids){
-  const state=studioStockLabels[item.status]||'Не рассчитано';
-  const coverage=wdCoverSource(data.operationalControl);
+  const coverage=wdCoverSource(data.operationalControl),state=wdCoverStatus(item,coverage);
   const warning=coverage==='stale'?'Сверка устарела. Показан предыдущий срез.':!['partial','known'].includes(coverage)?'Актуальность этого среза не подтверждена.':'';
 
-  const fields=[['ФБО + ФБС, доступно',wdValue(item.stock,v=>num(v)+' шт.')],['Все товарные заказы за 28 дней',wdValue(item.orders28)],['Запас в днях',wdCoverDays(item)]];
+  const fields=[['ФБО + ФБС, доступно',wdValue(item.stock,v=>num(v)+' шт.')],['Все товарные заказы за 28 дней',wdValue(item.orders28)],['Запас в днях',wdObservedCoverDays(item,coverage)]];
   if(item.campaign)fields.push(['Кампания WB',String(item.campaign)]);
   if(item.campaign)fields.push(['Статус кампании WB',item.wb_status==null?'Не сверено':registryStatus[item.wb_status]||String(item.wb_status)]);
   const next=item.paused_for_cover===true&&item.status!=='resume_ready'?'Пауза по запасу подтверждена. Для возврата требуется от 10 дней и проверка остальных допусков.':{
@@ -5905,7 +6039,7 @@ function wdCoverDetail(item,ids){
     unknown:'Уточнить остаток и все товарные заказы за 28 полных дней.'
   }[item.status];
   return '<div class="wd-phase">'+esc(state)+'</div><p class="wd-subtitle">WB '+esc(ids.join(', ')||'не указан')+'</p>'+(warning?'<p class="wd-stock-note">'+warning+'</p>':'')+wdFacts(fields)+
-    (next?'<div class="wd-next-step"><h3>Следующий шаг</h3><p>'+esc(next)+'</p></div>':'')+
+    (!warning&&next?'<div class="wd-next-step"><h3>Следующий шаг</h3><p>'+esc(next)+'</p></div>':'')+
     (item.reason?'<p class="wd-explanation">'+esc(item.reason)+'</p>':'')+
     '<p class="wd-source">Сверка остатка · '+wdSourceTime(item.stock_checked_at)+'<br>Сверка спроса · '+wdSourceTime(item.checked_at)+'</p>'+
     (item.status_checked_at?'<p class="wd-source">Сверка статуса WB · '+stamp(item.status_checked_at)+' (Тбилиси)</p>':'')+
@@ -5935,7 +6069,7 @@ studioFillStock=function(){
   if(!Array.isArray(items)||!items.length){$('resultCount').textContent='';host.innerHTML=studioFlowEmpty(data.operationalLoading?'Получаем данные о запасах…':'Нет подтверждённых расчётов запаса в днях.');return}
   const order={risk:0,resume:1,unknown:2,ok:3};
   const names=new Map((data.articles||[]).map(a=>[String(a.sku),a.name]));
-  const rows=items.map((item,index)=>({item,index,...wdStockIdentity(item,names),category:wdCoverCategory(item)})).filter(({item,name,ids,category})=>
+  const rows=items.map((item,index)=>({item,index,...wdStockIdentity(item,names),category:wdCoverCategory(item,coverage)})).filter(({item,name,ids,category})=>
     (studioCoverFilter==='all'||studioCoverFilter===category)&&[name,...ids,item.campaign].join(' ').toLowerCase().includes(q))
     .sort((a,b)=>order[a.category]-order[b.category]||((a.item.cover_days??Infinity)-(b.item.cover_days??Infinity)));
   const batch=studioPaged(rows);
@@ -5943,8 +6077,8 @@ studioFillStock=function(){
   host.innerHTML=rows.length?'<div class="wd-stock-list">'+batch.rows.map(({item,index,name,ids,category})=>
     '<button type="button" class="wd-stock-row" data-wd-stock="'+index+'" aria-haspopup="dialog">'+
     '<span class="wd-row-title"><b>'+esc(name)+'</b><small>WB '+esc(ids.join(', ')||'не указан')+' · Кампания '+esc(item.campaign||'не указана')+'</small>'+
-    '<span class="wf-signal '+category+'">'+esc(studioStockLabels[item.status]||'Не рассчитано')+'</span>'+
-    (item.paused_for_cover===true?'<small>Пауза по запасу подтверждена</small>':'')+'</span>'+
+    '<span class="wf-signal '+category+'">'+esc(wdCoverStatus(item,coverage))+'</span>'+
+    (['known','partial'].includes(coverage)&&item.paused_for_cover===true?'<small>Пауза по запасу подтверждена</small>':'')+'</span>'+
     '<span class="wd-stock-observation">'+wdStockGauge(item,coverage)+
     '<span class="wd-stock-evidence"><span>ФБО + ФБС <b>'+wdValue(item.stock,v=>num(v)+' шт.')+'</b></span>'+
     '<span>Все заказы за 28 полных дней <b>'+wdValue(item.orders28,v=>num(v)+' шт.')+'</b></span></span>'+
@@ -5999,7 +6133,7 @@ studioTestWorkspace=function(){
     const summary=wdSpendMeter(a.spent_rub)+'<small class="wd-cpc-time">'+esc(timeLabel+' · '+time)+'</small>';
     return wdEntry(a.id,wdTestCauses[a.cause]||'Проверка CPC',name,context,'','',wdTestDetail(a,history),'',summary);
   }).join('')+'</div>'+batch.controls:studioFlowEmpty(items?(history?'Рассмотренных запросов пока нет.':'Открытых запросов по тестам нет.'):'Список тестов недоступен. Обновите данные.');
-  return studioFlowHeader('Тесты ставки CPC','Результаты тестов и расход с начала наблюдения.','<a class="btn" href="#campaigns-cpc">'+icon('campaigns')+'Кампании CPC</a>')+tabs+
+  return studioFlowHeader('Тесты ставки CPC',history?'История полученных запросов по CPC · до 100 последних закрытых обращений.':'Полученные запросы на пересмотр CPC и расход с начала каждого эпизода.','<a class="btn" href="#campaigns-cpc">'+icon('campaigns')+'Кампании CPC</a>')+tabs+
     '<section class="wf-sheet"><div class="wf-sheet-head"><h2>'+(history?'Рассмотренные запросы':'Результаты для оценки')+'</h2></div>'+filters+content+'<div id="fundNotice" role="status"></div></section>';
 };
 const wdBaseTestProducts=studioFillTestProducts;
@@ -6042,8 +6176,9 @@ document.addEventListener('click',event=>{
     const article=data.articles?.find(a=>String(a.sku)===button.dataset.wdArticle&&a.model===articleType);
     if(!article)return;
     const fields=[['Артикул WB',String(article.sku)],['Формат',articleType],['Доступно по WB',wdValue(verifiedAdQty(article.sku),v=>num(v)+' шт.')],['Остаток панели',wdValue(article.qty,v=>num(v)+' шт.')],['Индивидуальное разрешение',article.enrolled===true?'Включено':article.enrolled===false?'Выключено':'Не сверено']];
+    const coverage=wdCoverSource(data.operationalControl);
     const items=data.operationalControl?.stock_cover?.items?.filter(r=>(r.skus?.length?r.skus:[r.sku]).map(String).includes(String(article.sku)))||[];
-    wdOpen(article.name||String(article.sku),wdFacts(fields)+(items.length?'<h3>Расчёты запаса</h3>'+items.map(r=>'<p class="wd-explanation">'+esc(r.campaign?'Кампания '+r.campaign+' · ':'')+wdValue(r.cover_days,v=>num(v,1)+' дн.')+' · '+esc(studioStockLabels[r.status]||'Не рассчитано')+'</p>').join(''):'<p class="wd-source">Расчёт запаса в днях по этому артикулу недоступен.</p>'),button);
+    wdOpen(article.name||String(article.sku),wdFacts(fields)+(items.length?'<h3>Расчёты запаса</h3>'+items.map(r=>'<p class="wd-explanation">'+esc(r.campaign?'Кампания '+r.campaign+' · ':'')+esc(wdObservedCoverDays(r,coverage))+' · '+esc(wdCoverStatus(r,coverage))+'</p>').join(''):'<p class="wd-source">Расчёт запаса в днях по этому артикулу недоступен.</p>'),button);
   }else if(button.hasAttribute('data-wd-cover-filter')){
     studioCoverFilter=studioCoverFilter===button.dataset.wdCoverFilter?'all':button.dataset.wdCoverFilter;
     $('filter').value=studioCoverFilter;studioDirectoryPage=1;studioFillStock();
@@ -6103,11 +6238,34 @@ const studioReportPlural=new Intl.PluralRules('ru');
 let studioReportSelection={user:null,key:'paused',limit:10};
 let studioReportReturn=null;
 
+// Use one observed weekly rule for the overview, control and detailed list.
+function studioTrendReview(){
+  const reg=data.registry;
+  if(!campaignRegistryAvailable()||!campaignReportEnd()||
+    !Array.isArray(data.articles)||!data.articles.every(Boolean)||!Array.isArray(data.policies)||!data.policies.every(Boolean))return null;
+  const rows=rowsForBoardPeriod(),eligible=rows.filter(r=>Number(r.status)===9&&Array.isArray(r.skus)&&r.skus.length===1);
+  let assessed=0;
+  const warnings=[];
+  for(const raw of eligible){
+    const r=campaignRecord(raw);
+    if(!r.payment)continue;
+    const article=data.articles.find(a=>String(a.sku)===String(r.skus[0])&&a.model===r.payment.toUpperCase());
+    const p=summarizePair(r,article),week=moneyRatio(p.week);
+    if(p.target==null||!p.month||!['spend','orders','revenue'].every(k=>Number.isFinite(p.month[k])&&p.month[k]>=0)||!p.week||(p.within&&week==null))continue;
+    assessed++;
+    const threshold=reg.preferences?.warning_pct;
+    if(p.within&&week!=null&&(week>p.target||(threshold!=null&&week>=threshold))){
+      warnings.push({campaign:String(r.id),sku:String(r.skus[0]),name:r.name,week,month:p.ratio,target:p.target});
+    }
+  }
+  return {warnings,assessed,eligible:eligible.length,complete:assessed===eligible.length&&(!eligible.length||!!reg.preferences)&&rows.every(r=>Number.isInteger(r.status)&&(r.skus==null||Array.isArray(r.skus)))};
+}
+operationalTrendWarnings=function(){return studioTrendReview()?.warnings||[]};
+
 function studioReportSets(){
   const reg=data.registry,control=data.operationalControl?.version===1?data.operationalControl:null;
-  const registryReady=Array.isArray(reg?.rows)&&reg.rows.length>0&&reg.rows.every(r=>r?.id!=null)&&
-    Array.isArray(data.excludedCampaigns)&&data.excludedCampaigns.every(r=>r?.id!=null)&&!data.registryError;
-  const end=reg?.asOfDay,dated=typeof end==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(end)&&Number.isFinite(Date.parse(end));
+  const registryReady=campaignRegistryAvailable();
+  const end=campaignReportEnd(),dated=end!==null;
   const registry=registryReady?rowsForBoardPeriod():[];
   const catalog=new Map((Array.isArray(reg?.rows)?reg.rows:[]).filter(r=>r?.id!=null).map(r=>[String(r.id),r]));
   const campaigns=xs=>Array.isArray(xs)?xs.filter(Boolean).map(String).join(', '):'';
@@ -6118,15 +6276,15 @@ function studioReportSets(){
       skus:campaigns(skus)||campaigns(item?.skus),metric,context};
   };
   const covered=(known,total)=>'Проверено '+num(known)+' из '+num(total);
-  const registryTime=reg?.registryCheckedAt?'Сверка реестра '+stamp(reg.registryCheckedAt)+' (Тбилиси)':'Время сверки реестра не получено';
+  const registryTime=Number.isFinite(Date.parse(reg?.registryCheckedAt))?'Сверка реестра '+campaignSource(reg.registryCheckedAt):'Время сверки реестра не получено';
   const periodText=dated?date(minus(end,27))+' — '+date(end)+' · 28 закрытых дней по Москве':'Даты 28-дневного периода не получены';
-  const sourceTime=control?.as_of?'Результат контроля '+stamp(control.as_of)+' (Тбилиси)':'Время контроля не получено';
+  const sourceTime=Number.isFinite(Date.parse(control?.as_of))?'Результат контроля '+campaignSource(control.as_of):'Время контроля не получено';
   const result=(criterion,rows,complete,coverage)=>({criterion,rows,complete,coverage});
   const unavailable=(criterion,reason)=>result(criterion,[],false,reason);
 
-  const cache=control?.cache?.status,source=control?.sources?.status;
-  const controlUsable=!data.operationalLoading&&(!cache||cache==='fresh')&&['fresh','known','complete','partial','ready','ok'].includes(source);
-  const controlIssue=data.operationalLoading?'Операционная сверка загружается':cache==='stale'||source==='stale'?'Операционная сверка устарела':'Текущая операционная сверка недоступна';
+  const source=wdOperationalSource(control);
+  const controlUsable=!data.operationalLoading&&['known','partial'].includes(source);
+  const controlIssue=data.operationalLoading?'Операционная сверка загружается':source==='stale'?'Операционная сверка устарела':'Текущая операционная сверка недоступна';
   const pauses=control?.effective_pauses;
   const pauseCriterion='В операционном контроле подтверждены пауза WB и эффективность кампании за 28 закрытых дней. Причина и условия возврата приведены в полученной записи.';
   const pauseItems=controlUsable&&['known','partial'].includes(pauses?.status)&&Array.isArray(pauses.items)?pauses.items:null;
@@ -6137,21 +6295,10 @@ function studioReportSets(){
     pauseComplete,(pauseComplete?'Полная сверка пауз':'Полнота сверки пауз не подтверждена')+' · '+sourceTime):unavailable(pauseCriterion,controlUsable?'Сверка эффективных пауз не получена':controlIssue);
 
   const trendCriterion='Действующее правило наблюдения для активной кампании с одним SKU: недельный ДРР превысил цель или достиг порога предупреждения, а за 28 дней кампания укладывается в цель. Защита сохраняется.';
-  const eligible=registry.filter(r=>Number(r.status)===9&&r.skus?.length===1);
-  const trendReady=registryReady&&dated&&Array.isArray(data.policies)&&data.policies.every(Boolean)&&Array.isArray(data.articles)&&data.articles.every(Boolean)&&reg.preferences&&
-    eligible.every(r=>Array.isArray(r.skus)&&typeof r.payment==='string'&&(!Array.isArray(r.days)||r.days.every(Array.isArray)));
-  let trend=unavailable(trendCriterion,'Для разбора нужны реестр, дневные отчёты, правила и цели');
-  if(trendReady){
-    const assessed=eligible.filter(r=>{
-      const article=data.articles.find(a=>String(a.sku)===String(r.skus[0])&&a.model===r.payment.toUpperCase());
-      const p=summarizePair(r,article);
-      return p.target!=null&&p.month&&['spend','orders','revenue'].every(k=>Number.isFinite(p.month[k])&&p.month[k]>=0)&&p.week!=null&&(!p.within||moneyRatio(p.week)!=null);
-    });
-    const warnings=operationalTrendWarnings();
-    trend=result(trendCriterion,warnings.map(i=>row(i.campaign,[i.sku],'7 дней '+pct(i.week)+' · 28 дней '+pct(i.month),'Цель '+pct(i.target)+' · защита по 28 дням сохраняется')),
-      assessed.length===eligible.length&&registry.every(r=>Number.isInteger(r.status)&&Array.isArray(r.skus)),
-      covered(assessed.length,eligible.length)+' активных кампаний с одним SKU · по '+date(end)+' (Москва) · '+registryTime);
-  }
+  const review=studioTrendReview();
+  const trend=review?result(trendCriterion,review.warnings.map(i=>row(i.campaign,[i.sku],'7 дней '+pct(i.week)+' · 28 дней '+pct(i.month),'Цель '+pct(i.target)+' · защита по 28 дням сохраняется')),
+    review.complete,covered(review.assessed,review.eligible)+' активных кампаний с одним SKU · по '+date(end)+' (Москва) · '+registryTime):
+    unavailable(trendCriterion,'Для разбора нужны реестр, дневные отчёты, правила и цели');
 
   const spendCriterion='Среди включённых в реестр кампаний расход положительный, а рекламных заказов WB, включая ассоциированные, за тот же период ровно ноль.';
   const measured=registry.filter(r=>campaignId(r.id)&&Number.isSafeInteger(r.stats28?.orders)&&r.stats28.orders>=0&&Number.isFinite(r.stats28?.spend)&&r.stats28.spend>=0);
