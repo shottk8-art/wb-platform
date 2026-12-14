@@ -6,6 +6,7 @@ import {stockAccess,warehouseRules,logisticsView} from './stock-logistics.ts';
 import {deferRequest,retrySeconds} from './rate-limit.ts';
 import {REPORT_URL,REPORT_QUERY,reportTask,reportInventory,compactReportLocations} from './stock-report.ts';
 import {advanceStockHistory} from './stock-history.ts';
+import {monitoredStock,stockDistrict} from './stock-scope.ts';
 
 export const STOCK_INTERVAL = 24 * 60 * 60 * 1000;
 // WB: /sales-funnel/products is updated once every two hours. Stock quantities
@@ -106,9 +107,10 @@ export function inventoryView(snapshot: any, settings: any) {
   const products = new Map<string,any>(), warehouses = new Map<string,any>();
   for (const p of snapshot.catalogue || []) products.set(p.nm_id,{nm_id:p.nm_id,article:p.article,name:p.name,orders:p.orders,quantity:0,wb:0,seller:0,to_client:0,from_client:0,warehouses:[]});
   for (const row of snapshot.rows) {
+    if(!monitoredStock(row))continue;
     if (!products.has(row.nm_id)) products.set(row.nm_id,{nm_id:row.nm_id,article:row.nm_id,name:`Артикул WB ${row.nm_id}`,orders:null,quantity:0,wb:0,seller:0,to_client:0,from_client:0,warehouses:[]});
     const p = products.get(row.nm_id);
-    if (!warehouses.has(row.warehouse_id)) warehouses.set(row.warehouse_id,{id:row.warehouse_id,name:row.warehouse,kind:row.kind,scope:row.scope||'warehouse',region:row.region,quantity:0});
+    if (!warehouses.has(row.warehouse_id)) warehouses.set(row.warehouse_id,{id:row.warehouse_id,name:row.warehouse,kind:row.kind,scope:row.kind==='wb'?'region':'warehouse',region:stockDistrict(row)||row.region,quantity:0});
     const w = warehouses.get(row.warehouse_id);w.quantity=sum(w.quantity,row.quantity);
     p.quantity=sum(p.quantity,row.quantity);p[row.kind]=sum(p[row.kind],row.quantity);
     p.to_client=sum(p.to_client,row.to_client);p.from_client=sum(p.from_client,row.from_client);
@@ -123,21 +125,24 @@ export function inventoryView(snapshot: any, settings: any) {
   const exclusions=settings.excluded_products||{};
   for(const [nm,meta] of Object.entries(exclusions) as [string,any][])if(!products.has(nm))products.set(nm,{nm_id:nm,article:meta.article||nm,name:meta.name||`Артикул WB ${nm}`,orders:null,quantity:null,wb:null,seller:null,to_client:null,from_client:null,warehouses:[],missing:true});
   const rows=[...products.values()].map(p=>{
+    // A catalogue-only product has no confirmed balance in the monitored scope.
+    if(!p.warehouses.length){p.quantity=null;p.wb=null;p.seller=null;}
     const daily=p.orders==null?null:p.orders/snapshot.demand.days;
-    const days=daily!=null&&daily>0?p.quantity/daily:null;
+    const days=p.quantity!=null&&daily!=null&&daily>0?p.quantity/daily:null;
     return {...p,excluded:Object.hasOwn(exclusions,p.nm_id),daily_orders:daily,days_left:days,status:p.quantity===0?'out':days!=null&&days<=settings.alert_days?'low':days==null?'unknown':'ok',
-      recommended:daily!=null&&daily>0?Math.max(0,Math.ceil(settings.target_days*daily-p.quantity)):null};
+      recommended:p.quantity!=null&&daily!=null&&daily>0?Math.max(0,Math.ceil(settings.target_days*daily-p.quantity)):null};
   });
   const tracked=rows.filter(p=>!p.excluded),trackedWarehouses=new Set(tracked.flatMap(p=>p.warehouses.map((w:any)=>w.id)));
   for(const w of warehouses.values())w.quantity=0;
   for(const p of tracked)for(const location of p.warehouses){const w=warehouses.get(location.id);w.quantity=sum(w.quantity,location.quantity);}
   if(snapshot.wb_report)for(const p of products.values())for(const location of p.warehouses){if(warehouses.get(location.id)?.kind==='wb'){location.to_client=null;location.from_client=null;}}
   return {products:rows,warehouses:[...warehouses.values()].sort((a,b)=>a.name.localeCompare(b.name,'ru')),demand:snapshot.demand,
+    monitoring_scope:'fbw_districts_fbs_warehouses',regional_missing:snapshot.rows.some((r:any)=>r.kind==='wb')&&![...warehouses.values()].some(w=>w.kind==='wb'),
     wb_checked_at:snapshot.wb_checked_at,seller_checked_at:snapshot.seller_checked_at,wb_report:snapshot.wb_report?{source:snapshot.wb_report.source,version:snapshot.wb_report.version,
       named_quantity:[...warehouses.values()].filter(w=>w.kind==='wb'&&w.scope==='warehouse').reduce((n,w)=>sum(n,w.quantity),0),
       regional_quantity:[...warehouses.values()].filter(w=>w.kind==='wb'&&w.scope==='region').reduce((n,w)=>sum(n,w.quantity),0),
       country_quantity:[...warehouses.values()].filter(w=>w.kind==='wb'&&w.scope==='country').reduce((n,w)=>sum(n,w.quantity),0)}:null,
-    totals:{quantity:tracked.reduce((n,p)=>sum(n,p.quantity),0),products:tracked.length,all_products:rows.length,excluded:rows.length-tracked.length,warehouses:trackedWarehouses.size,
+    totals:{quantity:tracked.filter(p=>p.warehouses.length).reduce((n,p)=>sum(n,p.quantity),0),products:tracked.length,all_products:rows.length,excluded:rows.length-tracked.length,warehouses:trackedWarehouses.size,
       low:tracked.filter(p=>p.status==='low').length,out:tracked.filter(p=>p.status==='out').length,unknown:tracked.filter(p=>p.status==='unknown').length}};
 }
 export async function readStocks(admin:any,shopId:string) {

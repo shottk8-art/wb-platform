@@ -1,6 +1,6 @@
 const assert=require('node:assert/strict');
 const {summarize,state,isGrouped}=require('../assets/stock-dashboard.js');
-const row=(id,nm_id,status,quantity,other={})=>({id,nm_id,status,quantity,warehouse:id,kind:'wb',tracked:true,excluded:false,...other});
+const row=(id,nm_id,status,quantity,other={})=>({id,nm_id,status,quantity,warehouse:id.startsWith('seller:')?id:'Склад WB РФ ЦФО',kind:id.startsWith('seller:')?'seller':'wb',tracked:true,excluded:false,...other});
 assert.equal(summarize(null),null);
 const locations=[row('wb:1','1','out',0),row('wb:1','2','low',3,{days_left:1.5}),row('wb:2','1','ok',100,{days_left:50}),row('seller:2','3','unknown',8),row('seller:2','4','out',0,{excluded:true}),row('wb:3','5','low',4,{tracked:false,work:{quantity:20}})];
 const model=summarize({locations,warehouses:[]});
@@ -32,9 +32,8 @@ console.log('Stock overview state PASS: loading, cached WB/Ozon eligibility, hon
 
 const withoutGhosts=summarize({locations:[row('wb:1','1','ok',8),row('wb:99','2','unknown',null,{missing:true,work:{quantity:10}})],warehouses:[{id:'wb:99',name:'Old task',tracked:true,missing:true}]});assert.equal(withoutGhosts.total,1);assert.equal(withoutGhosts.quantity,8);assert.equal(withoutGhosts.counts.unknown,0);assert.equal(withoutGhosts.warehouses.length,1,'old queue-only warehouse never appears in monitoring');
 
-const mixed=summarize({locations:[row('wb:1','1','ok',12,{warehouse:'Коледино'}),row('wb:region','1','low',8,{scope:'region',warehouse:'Склад WB РФ ЦФО'}),row('wb:country','2','out',0,{scope:'country',warehouse:'Склад WB РФ'}),row('seller:1','2','ok',6,{kind:'seller',warehouse:'Москва'})],warehouses:[]});
-const concrete=mixed.warehouses.filter(w=>!isGrouped(w)),grouped=mixed.warehouses.filter(isGrouped);
-assert.deepEqual(concrete.map(w=>w.name).sort(),['Коледино','Москва']);assert.equal(grouped.length,2);assert.equal(mixed.quantity,26);assert.equal(mixed.attention,2,'all regional risk remains in the headline');assert.equal(concrete.reduce((n,w)=>n+w.quantity,0)+grouped.reduce((n,w)=>n+w.quantity,0),mixed.quantity,'separate source groups neither lose nor double stock');
-chart.setContext({enabled:true,active:false,overview:false});chart.render({inventory:{logistics:{locations:[row('wb:1','1','ok',12,{warehouse:'Коледино'}),row('wb:region','1','low',8,{scope:'region',warehouse:'Склад WB РФ ЦФО'})],warehouses:[]}}});
-const markup=element('stockWarehouseChart').innerHTML;assert.match(markup,/ЦФО · Центральный/);assert.match(markup,/Коледино/);assert.match(markup,/Склад не уточнён/);assert.doesNotMatch(markup,/data-stock-warehouse-chart="wb:region"[^>]*><span[^>]*><strong>Коледино/,'regional stock never becomes a specific warehouse');assert.equal(element('stockTotal').textContent,'20');assert.equal(element('stockLow').textContent,'1');assert.equal(element('stockChartExpand').hidden,true);
-console.log('FBW grouping PASS: named warehouses first, regional/country sources separately collapsed, quantities and deficits preserved');
+const mixedRows=[row('wb:1','1','low',12),row('wb:damaged','1','out',1000,{warehouse:'Коледино'}),row('wb:country','2','out',2000,{scope:'country',warehouse:'Склад WB РФ'}),row('seller:1','2','ok',6,{kind:'seller',warehouse:'Москва'})];
+const mixed=summarize({locations:mixedRows,warehouses:[]});assert.equal(mixed.quantity,18);assert.equal(mixed.attention,1);assert.equal(mixed.warehouses.length,2,'only district and seller directions are monitored');
+chart.setContext({enabled:true,active:false,overview:false});chart.render({inventory:{logistics:{locations:mixedRows,warehouses:[]}}});
+const markup=element('stockWarehouseChart').innerHTML;assert.match(markup,/ЦФО · Центральный/);assert.match(markup,/Москва/);assert.doesNotMatch(markup,/Коледино|Склад не уточнён|data-stock-group-toggle|stock-district-chart/);assert.equal(element('stockTotal').textContent,'18');assert.equal(element('stockLow').textContent,'1');
+console.log('FBW monitoring PASS: districts and FBS only, affected names and country aggregates excluded from figures and chart');

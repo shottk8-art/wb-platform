@@ -1,3 +1,4 @@
+import {stockDistrict} from './stock-scope.ts';
 // A bounded daily history of aggregate SKU/location balances, never raw orders
 // or sizes. It travels atomically with the last complete inventory snapshot.
 const DAY=86400000, LIMIT=29;
@@ -9,7 +10,7 @@ function point(snapshot:any){
  if(snapshot?.wb_report?.source!=='warehouse_remains'||snapshot.wb_report.version!==1||!Number.isFinite(Date.parse(at))||!Array.isArray(snapshot.rows))return null;
  const balances=new Map<string,any>();
  for(const r of snapshot.rows){
-  if(r.kind!=='wb')continue;
+  if(!stockDistrict(r))continue;
   if(typeof r.warehouse_id!=='string'||!r.warehouse_id.startsWith('wb:')||!/^[1-9]\d*$/.test(r.nm_id)||!Number.isSafeInteger(r.quantity)||r.quantity<0)return null;
   const k=key(r.warehouse_id,r.nm_id),old=balances.get(k);
   const quantity=(old?.[2]||0)+r.quantity;if(!Number.isSafeInteger(quantity))return null;
@@ -22,9 +23,10 @@ export function advanceStockHistory(previous:any,current:any){
  const raw=previous?.stock_history,valid=raw?.version===1&&raw.source==='warehouse_remains'&&Array.isArray(raw.dates)&&Array.isArray(raw.series)&&raw.dates.length<=LIMIT;
  let dates:string[]=valid?raw.dates.filter((at:any,i:number,a:any[])=>typeof at==='string'&&Number.isFinite(Date.parse(at))&&Date.parse(at)<=Date.parse(latest.at)&&(i===0||Date.parse(at)>Date.parse(a[i-1]))):[];
  const series=new Map<string,any>();
+ const excluded=new Set([...(previous?.rows||[]),...(current?.rows||[])].filter(r=>r.kind==='wb'&&!stockDistrict(r)).map(r=>r.warehouse_id));
  if(valid&&dates.length===raw.dates.length)for(const row of raw.series){
   if(!Array.isArray(row)||row.length!==3||typeof row[0]!=='string'||!/^[1-9]\d*$/.test(row[1])||!Array.isArray(row[2])||row[2].length!==dates.length||row[2].some((q:any)=>q!==null&&(!Number.isSafeInteger(q)||q<0)))continue;
-  series.set(key(row[0],row[1]),[row[0],row[1],[...row[2]]]);
+  if(!excluded.has(row[0]))series.set(key(row[0],row[1]),[row[0],row[1],[...row[2]]]);
  }else dates=[];
  const append=(p:any)=>{
   if(!p||dates.length&&Date.parse(p.at)<=Date.parse(dates.at(-1)!))return;
@@ -50,7 +52,9 @@ export function stockDepletion(snapshot:any){
  const history=advanceStockHistory(snapshot,snapshot),estimates=new Map<string,any>();
  if(!history)return {estimates,from:null,to:null};
  const {dates}=history;
+ const regionalIds=new Set((snapshot.rows||[]).filter(stockDistrict).map((r:any)=>r.warehouse_id));
  for(const [warehouse,nm,quantities] of history.series){
+  if(!regionalIds.has(warehouse))continue;
   let units=0,elapsed=0,intervals=0,replenishments=0;
   for(let i=1;i<dates.length;i++){
    const before=quantities[i-1],after=quantities[i],duration=(Date.parse(dates[i])-Date.parse(dates[i-1]))/DAY;
@@ -67,6 +71,6 @@ export function stockDepletion(snapshot:any){
  return {estimates,from:dates[0]||null,to:dates.at(-1)||null};
 }
 export function depletionReason(estimate:any){
- const method='Оценочный прогноз по изменению остатков этого товара на складе или в указанной группе складов. Перемещения, списания и возвраты могут влиять на результат — это не число заказов. Интервалы с ростом остатка и отсутствием товара исключены.';
+ const method='Оценочный прогноз по изменению остатков этого товара в конкретном федеральном округе WB. Перемещения, списания и возвраты могут влиять на результат — это не число заказов. Интервалы с ростом остатка и отсутствием товара исключены.';
  return estimate?.state==='ready'?method:estimate?.state==='no_change'?'За время наблюдения остаток не уменьшался. Оценить срок окончания пока нельзя. '+method:'Собираем историю остатков. Прогноз появится после минимум 3 суточных интервалов с доступным товаром и без пополнения. '+method;
 }

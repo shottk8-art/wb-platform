@@ -22,8 +22,8 @@ assert.equal(reportTask({data:{taskId:'a123-45'}}),'a123-45');assert.throws(()=>
 const catalogue=[{nm_id:'12',article:'A',name:'Товар А',orders:2800}];
 const snapshot={rows:parsed.rows,catalogue,demand:period,wb_transit:parsed.transit,wb_report:parsed.report};
 const view=inventoryView(snapshot,{alert_days:14,target_days:30});
-assert.equal(view.totals.quantity,20);assert.equal(view.products[0].to_client,7);assert.equal(view.products[0].from_client,3);
-assert.equal(view.wb_report.regional_quantity,9);assert.equal(view.wb_report.named_quantity,11);
+assert.equal(view.totals.quantity,9);assert.equal(view.products[0].to_client,7);assert.equal(view.products[0].from_client,3);
+assert.equal(view.wb_report.regional_quantity,9);assert.equal(view.wb_report.named_quantity,0);
 assert.equal(view.products[0].warehouses[0].sizes[0].label,'M');
 assert.equal(inventoryView(snapshot,{alert_days:14,target_days:30,excluded_products:{'12':{}}}).wb_report.named_quantity,0,'summary respects exclusions');
 const pending={...structuredClone(snapshot),location_demand:{...period,wb:{ready:false,counts:{}},seller:{ready:false,counts:{}}}};
@@ -33,9 +33,8 @@ const final={...snapshot,location_demand:pending.location_demand},l=logisticsVie
 assert.equal(l.locations.find(p=>p.scope==='region').daily_orders,null,'country orders cannot be spread across regions');
 assert.match(l.locations.find(p=>p.scope==='region').forecast_reason,/Собираем историю/);
 assert.equal(l.locations.find(p=>p.scope==='region').forecast_basis,'stock_change');
-assert.equal(l.locations.find(p=>p.warehouse==='Коледино').orders,1);
-assert.equal(l.locations.find(p=>p.warehouse==='СК Ереван'&&p.nm_id==='12').daily_orders,0,'known exact warehouse with only cancellations has genuine zero demand');
-assert.equal(l.locations.find(p=>p.warehouse==='СК Ереван'&&p.nm_id==='13').status,'out');
+assert.ok(l.locations.every(p=>p.scope==='region'),'named FBW source rows do not enter logistics');
+assert.doesNotMatch(JSON.stringify(l.locations),/Коледино|СК Ереван/);
 const denied=logisticsView({...view,alert_days:14,target_days:30},{...snapshot,location_demand:{...period,wb:{ready:false,counts:{},error:'Нет категории Статистика'}}});
 assert.match(denied.locations[0].forecast_reason,/Собираем историю/,'a WB stock estimate can collect history without order permissions');
 assert.equal(denied.demand.wb_error,'Нет категории Статистика');

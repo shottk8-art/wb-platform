@@ -1,4 +1,5 @@
 import {ApiError} from './core.ts';
+import {stockDistrict} from './stock-scope.ts';
 
 export const REPORT_URL='https://seller-analytics-api.wildberries.ru/api/v1/warehouse_remains';
 export const REPORT_QUERY='?locale=ru&groupByNm=true&groupBySa=true&groupByBarcode=true&groupBySize=true';
@@ -13,8 +14,8 @@ function quantity(v:unknown){if(!Number.isSafeInteger(v)||Number(v)<0)throw new 
 function add(a:number,b:number){return quantity(a+b);}
 export function warehouseScope(name:string){
  const n=warehouseName(name);
- if(/^склад wb (?:сгт )?рф\s+(?:дфо|сфо|уфо|скфо|юфо|сзфо|пфо|цфо)$/.test(n))return 'region';
- if(/^(?:склад wb (?:сгт )?рф|warehouse wb (?:sgt )?rus)$/.test(n))return 'country';
+ if(stockDistrict({kind:'wb',warehouse:name}))return 'region';
+ if(/^(?:склад wb (?:сгт )?рф(?: сгт)?|склад пфц рф|warehouse wb (?:sgt )?rus)$/.test(n))return 'country';
  return 'warehouse';
 }
 // The report has names, not physical warehouse IDs. Keep exact existing IDs
