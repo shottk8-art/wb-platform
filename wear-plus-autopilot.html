@@ -1751,6 +1751,89 @@ body:has(#studioFirstLoad) .folka-header #desktopRoutes #nav:empty{
   html {scroll-padding-bottom:calc(82px + env(safe-area-inset-bottom))}
 }
 
+.cp-plot {
+  --so-ink:var(--ink); --so-paper:var(--paper); --so-muted:var(--mute);
+  --so-series:#527ba1; --so-bars:#7799b2; --so-select:#345f83;
+  --so-grid:color-mix(in srgb,var(--ink) 15%,var(--paper));
+  --cp-step:#785b80;
+  min-width:0; margin-top:14px;
+}
+:root[data-theme=dark] .cp-plot {
+  --so-series:#a5c7e2; --so-bars:#88aeca; --so-select:#c9e8ff; --cp-step:#c6a5c9;
+}
+.cp-plot-metrics {display:flex;flex-wrap:wrap;gap:4px;margin:0 0 14px}
+.cp-plot-metrics>button {
+  min-height:34px;padding:4px 12px;border:1px solid var(--line);border-radius:999px;
+  background:var(--paper);color:var(--ink);font:600 12px/1.4 Manrope,system-ui,sans-serif;cursor:pointer
+}
+.cp-plot-metrics>button[aria-pressed=true] {background:var(--ink);color:var(--paper);border-color:var(--ink)}
+@media(hover:hover){.cp-plot-metrics>button:not([aria-pressed=true]):hover{background:var(--soft);border-color:var(--mute)}}
+.cp-plot :is(button,summary,.cp-plot-scroll):focus-visible {outline:2px solid var(--so-select);outline-offset:2px}
+.cp-plot-caption,.cp-plot .cp-plot-note {font-size:12px;color:var(--mute);line-height:1.45}
+.cp-plot-summary {display:flex;align-items:end;justify-content:space-between;flex-wrap:wrap;gap:4px 18px;margin:12px 0 8px;color:var(--ink)}
+.cp-plot-summary>div {display:grid;gap:2px}
+.cp-plot-summary span,.cp-plot-basis {font-size:12px;line-height:1.45;color:var(--mute)}
+.cp-plot-summary strong {font-size:clamp(21px,2.3vw,30px);font-weight:650;line-height:1.15;font-variant-numeric:tabular-nums}
+.cp-plot-window {text-align:end}
+.cp-plot-basis {display:flex;gap:3px 18px;flex-wrap:wrap;margin-bottom:7px}
+.cp-plot-field {height:clamp(166px,16vw,218px);margin-top:4px}
+.cp-plot-marks path,.cp-step-key {fill:var(--cp-step);color:var(--cp-step)}
+.cp-plot-marks line {stroke:var(--cp-step);stroke-width:1;stroke-opacity:.36;stroke-dasharray:2 4}
+.cp-plot-bands rect {fill:var(--cp-step);fill-opacity:.14}
+.cp-plot-bands line {stroke:var(--cp-step);stroke-width:2}
+.cp-plot-field[data-no-values] .so-axis {visibility:hidden}
+.cp-plot-row-mixed {display:block;color:var(--cp-step);font-size:11px;font-weight:600}
+.cp-plot-mixed-key::before {content:"";display:inline-block;width:11px;height:9px;margin-inline-end:6px;border-bottom:2px solid var(--cp-step);background:color-mix(in srgb,var(--cp-step) 14%,var(--paper))}
+.cp-step-key {display:inline-block;border-inline:4px solid transparent;border-top:7px solid currentColor;margin:0 5px 1px 0}
+.cp-plot .so-chart-tip small {font-size:11px;color:inherit;line-height:1.45}
+.cp-plot .cp-plot-empty {display:grid;place-items:center;padding:20px;min-height:130px;border-radius:12px;background:var(--soft);color:var(--mute);font-size:13px;text-align:center}
+.cp-plot .cp-plot-note {margin:8px 0}
+.cp-plot-disclosure {min-width:0;border-top:1px solid var(--line);margin-top:6px}
+.cp-plot-disclosure>summary {width:fit-content;max-width:100%;color:var(--ink);padding:8px 0;min-height:34px;font-size:12px;font-weight:650;cursor:pointer}
+.cp-plot-scroll {overflow:auto;max-height:260px;max-width:100%;overscroll-behavior:contain}
+.cp-plot-scroll table {border-collapse:collapse;width:100%;font-size:12px;font-variant-numeric:tabular-nums}
+.cp-plot-scroll :is(th,td) {white-space:nowrap;padding:7px 9px;text-align:right;border-bottom:1px solid var(--line);color:var(--ink)}
+.cp-plot-scroll thead th {position:sticky;top:0;z-index:1;background:var(--paper);font-size:11px;color:var(--mute)}
+.cp-plot-scroll tr>:first-child {text-align:left}
+.cp-plot-events {padding:0;margin:0;list-style:none;max-height:220px;overflow:auto}
+.cp-plot-events li {display:flex;align-items:baseline;flex-wrap:wrap;gap:2px 12px;padding:7px 0;border-top:1px solid var(--line);font-size:12px;font-variant-numeric:tabular-nums}
+.cp-plot-events small {width:100%;color:var(--mute);font-size:12px}
+@media(max-width:760px){
+  .cp-plot-window {text-align:start}
+  .cp-plot-field {height:180px}
+  .cp-plot-metrics>button,.cp-plot-disclosure>summary {min-height:44px}
+  .cp-plot-disclosure>summary {padding:13px 0}
+  .cp-plot-scroll table {display:table}
+  .cp-plot-scroll thead {display:table-header-group}
+  .cp-plot-scroll tbody {display:table-row-group}
+  .cp-plot-scroll tr {display:table-row}
+  .cp-plot-scroll :is(td,th) {display:table-cell;max-width:none}
+}
+
+#campaign-charts{display:grid;gap:18px;min-width:0}
+#campaign-charts .cc-source{margin-top:12px}
+.cc-chart-context,.cc-read-note{font-size:13px;color:var(--ink);line-height:1.5}
+.cc-read-note{display:flex;align-items:baseline;flex-wrap:wrap;gap:8px;padding-top:8px}
+.cc-window-pair{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(195px,100%),1fr));gap:12px}
+.cc-window-pair>div{display:grid;gap:5px;padding:14px;border:1px solid var(--line);border-radius:12px}
+.cc-window-pair h4,.cc-comparison h3{margin:0}
+.cc-comparison h3{font-size:15px;margin-bottom:12px}
+.cc-window-pair time,.cc-window-pair small{color:var(--mute);font-size:12px}
+.cc-window-pair strong{font-size:20px;font-variant-numeric:tabular-nums}
+.cc-delta{font-weight:650}
+.cpc-figures .cc-test-link{grid-column:1/-1;display:grid;gap:3px;color:var(--ink);text-decoration:none;border-top:1px solid var(--line);padding-top:9px}
+.cc-test-link span,.cc-test-link small{font-size:12px}
+.cc-test-link .cc-link-action{color:var(--blue);text-decoration:underline;text-underline-offset:3px}
+.cc-test-link:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+.cc-observed{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,225px),1fr));gap:16px;margin:14px 0}
+.cc-observed div{display:grid;gap:4px}
+.cc-observed dt,.cc-observed small,.cc-other-steps{font-size:12px;line-height:1.5}
+.cc-observed small{color:var(--mute)}
+.cc-observed dd{font-size:22px;margin:0;font-weight:650}
+.cc-other-steps{padding:8px 0 12px}
+.cc-other-steps li{padding:4px 0}
+.cc-other-steps summary{width:fit-content;cursor:pointer}
+
 </style></head><body>
 <a class="folka-skip" href="#page">Перейти к содержимому</a>
 <header class="folka-header"><a class="folka-brand" href="/app.html" aria-label="Панель продавца — на главную"><img class="brand-mark" src="/assets/autopilot/stvor-v1.svg" width="40" height="40" alt=""><span>Панель продавца<small>РЕКЛАМНЫЙ АВТОПИЛОТ</small></span></a>
@@ -4060,6 +4143,7 @@ function folkaPaintShell(){
   $('notificationMenu').innerHTML='<h3>Требуют решения</h3>'+rows.join('')+(notice?'<p class="note" style="padding:0 9px">'+notice+'</p>':'')+'<div class="pop-divider"></div><a href="#requests" data-folka-nav>Все решения '+icon('arrow')+'</a>';
 }
 function folkaClearPrivateView(){
+  clearCampaignCharts();
   data=null;ownerDisplayObserver?.disconnect();closeRouteMenu();
   $('routeMenuButton').hidden=true;$('nav').replaceChildren();
   for(const id of ['modal','folkaFinder'])if($(id).open)$(id).close();
@@ -5610,6 +5694,730 @@ function studioRenderOverview() {
   studioObserveComparison(host);
 }
 
+// Registry days are [Moscow date, RUB spend, WB orders, RUB order value, views, clicks].
+const campaignSeriesFields=['orders','spend','revenue','views','clicks'];
+const campaignSeriesMoscowDate=new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Moscow',year:'numeric',month:'2-digit',day:'2-digit'});
+
+function campaignSeriesDate(value){
+  if(typeof value!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(value))return false;
+  const time=Date.parse(value);
+  return Number.isFinite(time)&&new Date(time).toISOString().slice(0,10)===value;
+}
+
+function campaignSeriesDay(day,raw){
+  const money=value=>Number.isFinite(value)&&value>=0?value:null;
+  const count=value=>Number.isSafeInteger(value)&&value>=0?value:null;
+  const spend=money(raw?.[1]),orders=count(raw?.[2]),revenue=money(raw?.[3]);
+  let views=count(raw?.[4]),clicks=count(raw?.[5]);
+  if(views!==null&&clicks!==null&&clicks>views){views=null;clicks=null}
+  return {day,orders,spend,revenue,views,clicks,
+    drr:spend!==null&&revenue>0?100*spend/revenue:null,
+    ctr:clicks!==null&&views>0?100*clicks/views:null};
+}
+
+// Coverage counts days with both inputs, even when that day's denominator is zero.
+function campaignSeriesSummary(days){
+  const coverage={orders:0,spend:0,revenue:0,views:0,clicks:0,drr:0,ctr:0};
+  const totals={orders:null,spend:null,revenue:null,views:null,clicks:null,drr:null,ctr:null};
+  for(const field of campaignSeriesFields){
+    let sum=0;
+    for(const day of days){
+      if(day[field]===null)continue;
+      coverage[field]++;
+      sum+=day[field];
+    }
+    if(days.length&&coverage[field]===days.length)totals[field]=sum;
+  }
+  for(const day of days){
+    if(day.clicks!==null&&day.views!==null)coverage.ctr++;
+    if(day.spend!==null&&day.revenue!==null)coverage.drr++;
+  }
+  if(totals.clicks!==null&&totals.views>0)totals.ctr=100*totals.clicks/totals.views;
+  if(totals.spend!==null&&totals.revenue>0)totals.drr=100*totals.spend/totals.revenue;
+  return {totals,coverage};
+}
+
+// WB reports a separate campaign total for the exact closed window. The registry
+// omits its receipt timestamp and exposes only the time of its own campaign list.
+function campaignRegistryReceipt28(row,start,end){
+  if(!Array.isArray(row?.days)||!row.stats28)return null;
+  const economic=['orders','spend','revenue'],reported=row.stats28;
+  const dates=new Set(),sums={orders:0,spend:0,revenue:0};
+  for(const raw of row.days){
+    if(!Array.isArray(raw)||!campaignSeriesDate(raw[0])||raw[0]<start||raw[0]>end||dates.has(raw[0]))return null;
+    dates.add(raw[0]);
+    const day=campaignSeriesDay(raw[0],raw);
+    for(const field of economic){
+      if(day[field]===null)return null;
+      sums[field]+=day[field];
+    }
+  }
+  for(const field of economic){
+    const value=reported[field],money=field!=='orders';
+    if(!Number.isFinite(value)||value<0||(!money&&!Number.isSafeInteger(value)))return null;
+    if(Math.abs(sums[field]-value)>(money?(dates.size+1)*0.005+1e-7:0))return null;
+  }
+  return {source:'registry_stats28',start,end,checkedAt:null,totals:{
+    orders:reported.orders,spend:reported.spend,revenue:reported.revenue,
+    drr:reported.revenue>0?100*reported.spend/reported.revenue:null
+  }};
+}
+
+function campaignDailySeries(row,asOfDay,period,now,verifiedTraffic){
+  const moment=new Date(now);
+  if(![7,14,28].includes(period)||!campaignSeriesDate(asOfDay)||
+    !Number.isFinite(moment.getTime())||asOfDay>=campaignSeriesMoscowDate.format(moment))
+    return {start:null,end:null,period,days:[],...campaignSeriesSummary([]),receipt28:null};
+
+  const first=minus(asOfDay,27),byDate=new Map();
+  for(const raw of Array.isArray(row?.days)?row.days:[]){
+    if(!Array.isArray(raw)||!campaignSeriesDate(raw[0])||raw[0]<first||raw[0]>asOfDay)continue;
+    // A duplicated day has no unambiguous campaign observation.
+    byDate.set(raw[0],byDate.has(raw[0])?null:verifiedTraffic?raw:raw.slice(0,4));
+  }
+  const allDays=Array.from({length:28},(_,i)=>{
+    const day=minus(asOfDay,27-i);
+    return campaignSeriesDay(day,byDate.get(day));
+  });
+  // A contradictory report total invalidates that field, including ratios depending on it.
+  // Sparse rows may still supply observations, but never imply zero for an omitted day.
+  for(const field of campaignSeriesFields){
+    const reported=row?.stats28?.[field];
+    if(!Number.isFinite(reported)||reported<0)continue;
+    const known=allDays.filter(day=>day[field]!==null);
+    const sum=known.reduce((total,day)=>total+day[field],0);
+    const tolerance=field==='spend'||field==='revenue'?(known.length+1)*0.005+1e-7:0;
+    const difference=sum-reported;
+    if(difference<=tolerance&&(known.length<28||Math.abs(difference)<=tolerance))continue;
+    for(const day of allDays){
+      day[field]=null;
+      if(field==='spend'||field==='revenue')day.drr=null;
+      if(field==='clicks'||field==='views')day.ctr=null;
+    }
+  }
+  const days=allDays.slice(-period);
+  return {start:days[0].day,end:asOfDay,period,days,...campaignSeriesSummary(days),receipt28:null};
+}
+
+function campaignSeries(row,asOfDay,period=28,now=Date.now()){
+  const series=campaignDailySeries(row,asOfDay,period,now,false);
+  if(period===28&&series.start)series.receipt28=campaignRegistryReceipt28(row,series.start,series.end);
+  return series;
+}
+
+// A source receipt can cover the window even when some of its days are absent.
+// Only the daily breakdown feeds this series. A separate intraday result never does.
+function campaignChartSeries(payload,period=28,now=Date.now()){
+  const closed=payload?.source?.closed,end=closed?.to;
+  if(payload?.version!==1||!campaignSeriesDate(end)||closed.from!==minus(end,27))
+    return campaignDailySeries(null,null,period,now,true);
+  const at=Date.parse(payload.as_of),checked=Date.parse(closed.checked_at);
+  const datedCampaign=payload.metrics_scope==='campaign_all_skus_all_apps'&&payload.placement_scope==='not_split'&&
+    Number.isFinite(at)&&minus(campaignSeriesMoscowDate.format(at),1)===end;
+  const provenSource=datedCampaign&&['known','partial'].includes(payload.status)&&closed.status==='known'&&
+    typeof closed.job==='string'&&closed.job.length>0&&Number.isFinite(checked)&&
+    checked<=at&&campaignSeriesMoscowDate.format(checked)>end;
+  const days=[],mixedFlags=new Map();
+  if(datedCampaign&&Array.isArray(payload.daily)){
+    for(const row of payload.daily){
+      if(!row||!campaignSeriesDate(row.date))continue;
+      // The server marks each date spanned by a verified operation independently of traffic.
+      if(row.closed===true&&typeof row.mixed_bid_day==='boolean')mixedFlags.set(row.date,row.mixed_bid_day);
+      const raw=provenSource&&row.status==='known'&&row.closed===true?
+        [row.date,row.spend_rub,row.orders,row.sales_rub,row.views,row.clicks]:[row.date];
+      days.push(raw);
+    }
+  }
+  const report=payload.totals,m=report?.metrics;
+  const receipt=provenSource&&report?.status==='known'&&report.basis==='verified_WB_campaign_period_totals'&&m?
+    campaignSeriesDay(null,[null,m.spend_rub,m.orders,m.sales_rub,m.views,m.clicks]):null;
+  const series=campaignDailySeries({days,stats28:receipt},end,period,now,true);
+  for(const day of series.days)day.mixedBidDay=mixedFlags.get(day.day)??null;
+  if(period===28&&series.start&&receipt&&campaignSeriesFields.every(k=>receipt[k]!==null)){
+    const {day,...totals}=receipt;
+    series.receipt28={source:'verified_WB_campaign_period_totals',start:series.start,end,job:closed.job,checkedAt:closed.checked_at,totals};
+  }
+  return series;
+}
+
+const campaignPlotMetrics={
+  orders:{label:'Заказы',axis:'Рекламные заказы, шт.',geometry:'orders'},
+  spend:{label:'Расход',axis:'Расход на рекламу, ₽',geometry:'spend'},
+  drr:{label:'ДРР',axis:'Доля рекламных расходов, %',geometry:'ratio'},
+  ctr:{label:'CTR',axis:'CTR, %',geometry:'ratio'},
+  views:{label:'Показы',axis:'Показы',geometry:'orders'},
+  clicks:{label:'Клики',axis:'Клики',geometry:'orders'}
+};
+const campaignPlotSlots=new Map();
+const campaignPlotPending=new Map();
+const campaignPlotWatchers=new Map();
+const campaignStepClock=new Intl.DateTimeFormat('ru-RU',{timeZone:'Europe/Moscow',hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23'});
+const campaignStepDay=new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Moscow',year:'numeric',month:'2-digit',day:'2-digit'});
+const campaignPlotRange=new Intl.DateTimeFormat('ru-RU',{day:'numeric',month:'short',year:'numeric',timeZone:'UTC'});
+
+function campaignPlotValue(value,key){
+  if(!Number.isFinite(value))return 'Не рассчитано';
+  if(key==='spend')return budgetAmount(value);
+  if(key==='drr'||key==='ctr')return studioChartValue(value,'ratio');
+  return num(value);
+}
+
+function campaignPlotSteps(steps,days){
+  const byDay=new Map(days.map((d,i)=>[d.day,i]));
+  return (steps||[]).flatMap(s=>{
+    if(typeof s?.at!=='string'||!/(?:Z|[+-]\d{2}:?\d{2})$/i.test(s.at))return [];
+    const time=Date.parse(s.at);
+    if(!Number.isFinite(time))return [];
+    const day=campaignStepDay.format(time),index=byDay.get(day);
+    if(index==null)return [];
+    const clock=campaignStepClock.format(time);
+    const [h,m,sec]=clock.split(':').map(Number);
+    const subsecond=s.at.match(/\.(\d+)(?:Z|[+-]\d{2}:?\d{2})$/i)?.[1].replace(/0+$/,'');
+    return [{at:s.at,time,day,index,clock:clock+(subsecond?','+subsecond:''),fraction:(h*3600+m*60+sec+time%1000/1000)/86400,
+      value:Number.isSafeInteger(s.bidKopecks)&&s.bidKopecks>0?budgetAmount(s.bidKopecks/100):'Ставка не сверена',
+      label:typeof s.label==='string'?s.label:''}];
+  }).sort((a,b)=>a.time-b.time||a.clock.localeCompare(b.clock));
+}
+
+function campaignPlotDatesTable(days,metrics,state,id){
+  const keys=metrics.length===1&&metrics[0]==='ctr'?['views','clicks','ctr']:metrics;
+  const columns=keys.map(k=>'<th scope="col">'+esc(campaignPlotMetrics[k].label)+'</th>').join('');
+  const rows=days.map(d=>'<tr><th scope="row"><time datetime="'+esc(d.day)+'">'+esc(date(d.day))+'</time>'+
+    (d.mixedBidDay===true?'<small class="cp-plot-row-mixed">Смешанный день</small>':'')+'</th>'+
+    keys.map(k=>'<td>'+esc(campaignPlotValue(d[k],k))+'</td>').join('')+'</tr>').reverse().join('');
+  return '<details class="cp-plot-disclosure" data-plot-details="table"'+(state.table?' open':'')+'><summary id="'+esc(id)+'-table">Значения по дням</summary>'+
+    '<div class="cp-plot-scroll" tabindex="0" role="region" aria-label="Дневные значения по закрытым дням Москвы"><table><thead><tr><th scope="col">Дата</th>'+columns+
+    '</tr></thead><tbody>'+rows+'</tbody></table></div></details>';
+}
+
+function campaignPlotStepList(steps,state,id){
+  if(!steps.length)return '<p class="cp-plot-note">В полученных данных за эти дни нет подтверждённых изменений ставки.</p>';
+  return '<details class="cp-plot-disclosure" data-plot-details="steps"'+(state.steps?' open':'')+'><summary id="'+esc(id)+'-steps">'+
+    '<i class="cp-step-key" aria-hidden="true"></i>Подтверждённые изменения ставки · '+num(steps.length)+'</summary><ol class="cp-plot-events">'+
+    steps.map(s=>'<li><time datetime="'+esc(s.at)+'" title="'+esc(s.at)+'">'+esc(date(s.day)+' · '+s.clock+' МСК')+'</time><b>'+esc(s.value)+'</b>'+
+      (s.label?'<small>'+esc(s.label)+'</small>':'')+'</li>').reverse().join('')+'</ol></details>';
+}
+
+// Call once while composing each chart, then bindCampaignPlots(host) after replacing the view.
+function campaignPlot(spec){
+  const {id,scope}=spec;
+  const days=spec.model?.days||spec.days||[];
+  const metrics=spec.metrics?.length?spec.metrics:Object.keys(campaignPlotMetrics);
+  const owner=data?.panelSessionUser;
+  const slot=JSON.stringify([owner,id,scope]);
+  let state=campaignPlotSlots.get(slot);
+  if(!state||state.owner!==owner||state.scope!==scope){
+    state={owner,scope,metric:spec.initialMetric||metrics[0],day:null,pinned:false,table:spec.openTable===true,steps:false,tableTop:0,tableLeft:0};
+    if(campaignPlotSlots.size>=16)campaignPlotSlots.delete(campaignPlotSlots.keys().next().value);
+    campaignPlotSlots.set(slot,state);
+  }
+  if(!metrics.includes(state.metric))state.metric=metrics[0];
+  if(!days.some(d=>d.day===state.day)){state.day=null;state.pinned=false}
+  const steps=campaignPlotSteps(spec.steps,days);
+  const model={id,days,metrics,steps,state,summary:spec.model};
+  campaignPlotPending.set(id,model);
+  const buttons=metrics.length>1?'<div class="cp-plot-metrics" role="group" aria-label="Показатель графика">'+metrics.map(key=>
+    '<button type="button" id="'+esc(id)+'-metric-'+key+'" data-plot-metric="'+key+'" aria-pressed="'+(state.metric===key)+'">'+
+    esc(campaignPlotMetrics[key].label)+'</button>').join('')+'</div>':'';
+  return '<div class="cp-plot" id="'+esc(id)+'" data-campaign-plot>'+buttons+'<div data-plot-stage>'+campaignPlotStage(model)+'</div>'+
+    (Array.isArray(spec.steps)?campaignPlotStepList(steps,state,id):'')+
+    (days.length?campaignPlotDatesTable(days,metrics,state,id):'')+'</div>';
+}
+
+function campaignPlotSummary(summary,key){
+  if(!summary)return '';
+  const {totals,coverage,start,end,period,receipt28}=summary;
+  const verified=period===28?receipt28?.totals:null;
+  const official=Number.isFinite(verified?.[key]);
+  const fields=key==='ctr'?['clicks','views']:key==='drr'?['spend','revenue']:[key];
+  const partial=!official&&coverage[key]>0&&coverage[key]<period;
+  const observedTotals=partial?campaignSeriesSummary(summary.days.filter(d=>fields.every(f=>Number.isFinite(d[f])))).totals:totals;
+  const source=official?verified:observedTotals;
+  const value=source[key];
+  const range=start&&end?campaignPlotRange.formatRange(new Date(start),new Date(end))+' · МСК':'Границы периода не подтверждены';
+  const observed=Number.isInteger(coverage[key])&&start&&end?'Дневные данные · '+coverage[key]+' из '+period+' дней':'Охват не подтверждён';
+  let basis='';
+  if(key==='ctr'){
+    basis='<span>Клики · '+esc(campaignPlotValue(source.clicks,'clicks'))+'</span><span>Показы · '+esc(campaignPlotValue(source.views,'views'))+'</span>';
+  }
+  const caption=campaignPlotMetrics[key].axis+(official?' · Итог WB за период':partial?' · По наблюдаемым дням':'');
+  return '<div class="cp-plot-summary"><div><span>'+esc(caption)+'</span><strong>'+esc(campaignPlotValue(value,key))+'</strong></div>'+
+    '<div class="cp-plot-window"><span>'+esc(range)+'</span><span>'+esc(observed)+'</span></div></div>'+
+    (basis?'<div class="cp-plot-basis">'+basis+'</div>':'');
+}
+
+function campaignPlotStage({id,days,state,summary}){
+  const key=state.metric,heading=campaignPlotMetrics[key].axis;
+  const top=summary?campaignPlotSummary(summary,key):'<div class="cp-plot-caption">'+esc(heading)+'</div>';
+  const hasValues=days.some(d=>Number.isFinite(d[key]));
+  const hasMixed=days.some(d=>d.mixedBidDay===true);
+  let empty='';
+  if(!hasValues){
+    let message=heading+' · за выбранные дни нет подтверждённых значений.';
+    if(key==='ctr'&&summary?.totals?.views===0)message='За выбранный период зарегистрировано 0 показов. CTR не рассчитан.';
+    if(key==='drr'&&summary?.totals?.revenue===0)message='За выбранный период сумма рекламных заказов равна 0 ₽. ДРР не рассчитан.';
+    empty='<p class="'+(hasMixed?'cp-plot-note':'cp-plot-empty')+'">'+esc(message)+'</p>';
+    if(!hasMixed)return top+empty;
+  }
+  const note=hasMixed?'<p class="cp-plot-note cp-plot-mixed-key" id="'+esc(id)+'-mixed">Полоса обозначает смешанный день. Показатели относятся ко всему дню смены ставки.</p>':'';
+  return top+empty+
+    '<div class="cp-plot-field so-chart-field" id="'+esc(id)+'-day" tabindex="0" role="slider" aria-label="'+esc(heading)+'. Выбор дня" aria-valuemin="1" aria-valuemax="'+days.length+'"'+
+    (hasValues?'':' data-no-values')+(hasMixed?' aria-describedby="'+esc(id)+'-mixed"':'')+'>'+
+    '<svg aria-hidden="true"></svg><output class="so-chart-tip" aria-hidden="true" hidden></output></div>'+note;
+}
+
+function bindCampaignPlots(host){
+  for(const [field,observer] of campaignPlotWatchers)if(!field.isConnected){
+    observer.disconnect();campaignPlotWatchers.delete(field);
+  }
+  for(const block of host.querySelectorAll('[data-campaign-plot]')){
+    const model=campaignPlotPending.get(block.id);
+    if(!model)continue;
+    campaignPlotPending.delete(block.id);
+    const {days,steps,state}=model;
+    let field,geometry;
+    function select(index){
+      if(!field||!geometry)return;
+      const active=index>=0,position=active?index:days.length-1;
+      const key=state.metric,day=days[position],value=day[key],known=Number.isFinite(value);
+      state.day=active?day.day:null;
+      const stamp=studioChartDate.format(new Date(day.day)),formatted=campaignPlotValue(value,key);
+      const hits=key==='ctr'?steps.filter(e=>e.index===position):[];
+      const descriptor=hits.map(s=>s.clock+' МСК · '+s.value);
+      const mixed=day.mixedBidDay===true?'Смешанный день':'';
+      const basis=key==='ctr'?'Клики · '+campaignPlotValue(day.clicks,'clicks')+' / показы · '+campaignPlotValue(day.views,'views'):'';
+      field.setAttribute('aria-valuenow',String(position+1));
+      field.setAttribute('aria-valuetext',[stamp,formatted,mixed,basis,...descriptor].filter(Boolean).join(' · '));
+      const cross=field.querySelector('.so-chart-cross'),dot=field.querySelector('.so-chart-dot'),tip=field.querySelector('output');
+      cross.setAttribute('visibility',active?'visible':'hidden');
+      dot.setAttribute('visibility',active&&known&&campaignPlotMetrics[key].geometry==='ratio'?'visible':'hidden');
+      tip.hidden=!active;
+      field.querySelector('.so-point-active')?.classList.remove('so-point-active');
+      if(!active)return;
+      const x=geometry.x(index),y=known?geometry.y(value):(geometry.top+geometry.bottom)/2;
+      cross.setAttribute('x1',x);cross.setAttribute('x2',x);dot.setAttribute('cx',x);dot.setAttribute('cy',y);
+      field.querySelector('[data-studio-point="'+index+'"]')?.classList.add('so-point-active');
+      tip.innerHTML='<b>'+esc(stamp)+'</b><span>'+esc(campaignPlotMetrics[key].label)+' <strong>'+esc(formatted)+'</strong></span>'+
+        (mixed?'<small>'+mixed+'</small>':'')+
+        (basis?'<small>'+esc(basis)+'</small>':'')+
+        (descriptor.length?'<small>Ставка · '+esc(descriptor[0])+(descriptor.length>1?' · ещё '+num(descriptor.length-1):'')+'</small>':'');
+      tip.style.left=Math.max(0,Math.min(field.clientWidth-tip.offsetWidth,x-tip.offsetWidth/2))+'px';
+      const top=y-tip.offsetHeight-8;
+      tip.style.top=Math.max(0,Math.min(field.clientHeight-tip.offsetHeight,top>=0?top:y+8))+'px';
+    }
+    function mount(){
+      if(field){campaignPlotWatchers.get(field)?.disconnect();campaignPlotWatchers.delete(field)}
+      field=block.querySelector('.cp-plot-field');geometry=null;
+      if(!field)return;
+      const observedField=field;
+      const key=state.metric,geometryKey=campaignPlotMetrics[key].geometry;
+      const series=days.map(d=>({day:d.day,[geometryKey]:d[key]}));
+      const draw=()=>{
+        if(field!==observedField||!field.isConnected||!field.clientWidth)return;
+        geometry=studioChartGeometry(field,series,geometryKey);
+        const unit=geometry.x(1)-geometry.x(0),top=geometry.top;
+        const bands=days.map((day,i)=>{
+          if(day.mixedBidDay!==true)return '';
+          const width=Math.max(1,unit-1),left=geometry.x(i)-width/2;
+          return '<g data-mixed-day="'+esc(day.day)+'"><rect x="'+left+'" y="'+top+'" width="'+width+'" height="'+(geometry.bottom-top)+'"/>'+
+            '<line x1="'+left+'" x2="'+(left+width)+'" y1="'+geometry.bottom+'" y2="'+geometry.bottom+'"/></g>';
+        }).join('');
+        if(bands)field.querySelector('.so-axis').insertAdjacentHTML('beforebegin','<g class="cp-plot-bands" pointer-events="none">'+bands+'</g>');
+        if(key==='ctr'&&steps.length){
+          const markers=steps.map(s=>{
+            const x=geometry.x(s.index)+(s.fraction-.5)*unit;
+            return '<path d="M'+(x-3.2)+' '+(top-8)+'h6.4L'+x+' '+(top-2)+'z"/><line x1="'+x+'" x2="'+x+'" y1="'+top+'" y2="'+geometry.bottom+'"/>';
+          }).join('');
+          field.querySelector('.so-axis').insertAdjacentHTML('afterend','<g class="cp-plot-marks" pointer-events="none">'+markers+'</g>');
+        }
+        select(days.findIndex(d=>d.day===state.day));
+      };
+      draw();
+      const observer=new ResizeObserver(draw);
+      observer.observe(field);campaignPlotWatchers.set(field,observer);
+      if(document.fonts?.status==='loading')document.fonts.ready.then(()=>{if(campaignPlotWatchers.get(field)===observer)draw()});
+      field.onpointermove=e=>{
+        if(e.pointerType!=='touch'&&!state.pinned){
+          const target=e.target.closest('[data-studio-day]');select(target?Number(target.dataset.studioDay):-1);
+        }
+      };
+      field.onclick=e=>{
+        const target=e.target.closest('[data-studio-day]');
+        if(!target)return;
+        const i=Number(target.dataset.studioDay);
+        state.pinned=!(state.pinned&&state.day===days[i].day);
+        select(state.pinned?i:-1);
+      };
+      field.onpointerleave=()=>{if(!state.pinned&&document.activeElement!==field)select(-1)};
+      field.onfocus=()=>{if(!state.day)select(days.length-1)};
+      field.onblur=()=>{if(!state.pinned)select(-1)};
+      field.onkeydown=e=>{
+        const i=state.day?days.findIndex(d=>d.day===state.day):days.length-1,last=days.length-1;
+        const next={Home:0,End:last,ArrowLeft:Math.max(0,i-1),ArrowDown:Math.max(0,i-1),ArrowRight:Math.min(last,i+1),ArrowUp:Math.min(last,i+1),Escape:-1};
+        if(!Object.hasOwn(next,e.key))return;
+        e.preventDefault();
+        if(e.key==='Escape'&&state.day)e.stopPropagation();
+        state.pinned=e.key!=='Escape';select(next[e.key]);
+      };
+    }
+    block.onclick=e=>{
+      const btn=e.target.closest('[data-plot-metric]');
+      if(!btn||btn.dataset.plotMetric===state.metric)return;
+      state.metric=btn.dataset.plotMetric;
+      block.querySelectorAll('[data-plot-metric]').forEach(el=>el.setAttribute('aria-pressed',String(el===btn)));
+      const stage=block.querySelector('[data-plot-stage]');
+      stage.innerHTML=campaignPlotStage(model);mount();
+      if(!matchMedia('(prefers-reduced-motion:reduce)').matches)stage.animate([{opacity:.65},{opacity:1}],{duration:150,easing:'ease-out'});
+    };
+    for(const panel of block.querySelectorAll('[data-plot-details]'))panel.ontoggle=()=>{
+      if(panel.isConnected)state[panel.dataset.plotDetails]=panel.open;
+    };
+    const scroll=block.querySelector('.cp-plot-scroll');
+    if(scroll){scroll.scrollTop=state.tableTop;scroll.scrollLeft=state.tableLeft;scroll.onscroll=()=>{state.tableTop=scroll.scrollTop;state.tableLeft=scroll.scrollLeft}}
+    mount();
+  }
+}
+
+// Only the most recently opened profile can keep a chart between panel snapshots.
+let campaignChartRequest = null;
+const campaignChartReadEpisodeId = /^[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}$/i;
+
+function campaignChartOnScreen(id) {
+  const route = studioLocation();
+  return route.name === 'campaign' && route.id === id;
+}
+
+function campaignChartNotify(request) {
+  if (request === campaignChartRequest && data === request.snapshot && campaignChartOnScreen(request.id)) {
+    document.dispatchEvent(new CustomEvent('campaign-chart-read', {
+      detail: {id: request.id, episode: request.episode, sku: request.sku}
+    }));
+  }
+}
+
+function campaignChartResponse(value, request) {
+  const episode = value?.episode;
+  const sameId = (field, id) => (typeof field === 'string' || Number.isSafeInteger(field)) && String(field) === id;
+  const hasSku = id => Array.isArray(value?.skus) && value.skus.some(sku => sameId(sku, id));
+  if (value?.version === 1 && sameId(value.campaign, request.id) && !value.error &&
+      ['excluded','unknown'].includes(value.status) && value.daily === null && value.episode === null) {
+    throw Object.assign(new Error(value.reason || 'Адрес кампании пока не подтверждён.'), {discardChart: true});
+  }
+  if (!value || value.error || !['known','partial','unknown'].includes(value.status) ||
+      value.version !== 1 || !sameId(value.campaign, request.id) ||
+      value.metrics_scope !== 'campaign_all_skus_all_apps' || value.placement_scope !== 'not_split' ||
+      !Array.isArray(value.daily) || !Array.isArray(value.skus) ||
+      (episode !== null && (!campaignChartReadEpisodeId.test(episode?.episode_id) || !hasSku(String(episode?.sku)))) ||
+      (request.episode !== null && episode?.episode_id !== request.episode) ||
+      (request.sku !== null && (!hasSku(request.sku) || (episode !== null && !sameId(episode?.sku, request.sku)))) ||
+      (episode?.campaign != null && !sameId(episode.campaign, request.id))) {
+    throw Object.assign(new Error('Сервер не подтвердил данные выбранной кампании и эпизода.'), {discardChart: true});
+  }
+  return value;
+}
+
+async function fetchCampaignChart(request) {
+  const current = () => request === campaignChartRequest && data === request.snapshot;
+  let verifiedSession = false;
+  try {
+    const user = await panelReadUser();
+    if (user !== request.user) {
+      refreshForPanelUser(user);
+      return;
+    }
+    if (!current()) return;
+    if (!campaignChartOnScreen(request.id)) {
+      campaignChartRequest = null;
+      return;
+    }
+    let value, failure;
+    try {
+      value = await panelReadRpc('wear_plus_campaign_chart', {
+        p_campaign: request.id, p_episode: request.episode, p_sku: request.sku
+      });
+    } catch (error) {
+      failure = error;
+    }
+    if (!current()) return;
+    const activeUser = await panelReadUser();
+    if (activeUser !== request.user) {
+      refreshForPanelUser(activeUser);
+      return;
+    }
+    if (!current()) return;
+    verifiedSession = true;
+    if (failure) throw failure;
+    request.state = {status: 'ready', value: campaignChartResponse(value, request), error: null};
+  } catch (error) {
+    if (!current()) {
+      // Checking the session may already have cleared this request along with the private view.
+      if (!error.login || data || campaignChartRequest) return;
+      const latest = await window.supabaseClient.auth.getSession();
+      if (latest.data?.session?.user || data || campaignChartRequest) return;
+    }
+    if (error.login || error.forbidden) {
+      campaignChartRequest = null;
+      await folkaReadFailed(error);
+      folkaPaintShell();
+      return;
+    }
+    // Address/SQL/application rejections invalidate an older success immediately.
+    const temporary = !error.code || /^(08|53)|^(57014|57P0[123]|55P03|PGRST00[0-3])$/.test(error.code);
+    const keep = verifiedSession && temporary && !error.discardChart;
+    const missingRpc = ['PGRST202','42883'].includes(error.code);
+    const unavailable = verifiedSession && !error.discardChart && (temporary || missingRpc);
+    const message = error.code === '22023' ? 'Адрес кампании, артикула или эпизода не подтверждён.' :
+      error.discardChart ? error.message : 'Не удалось обновить график кампании.';
+    request.state = {status: 'error', value: keep ? request.state.value : null, error: message, unavailable};
+  }
+  campaignChartNotify(request);
+}
+
+function campaignChartRead(id, episode = null, sku = null, retry = false) {
+  id = String(id);
+  if (sku !== null) sku = String(sku);
+  if (!data?.panelSessionUser || !campaignChartOnScreen(id) || !/^[1-9]\d{0,17}$/.test(id) ||
+      (sku !== null && !/^[1-9]\d{0,17}$/.test(sku)) ||
+      (episode !== null && (typeof episode !== 'string' || !campaignChartReadEpisodeId.test(episode)))) {
+    return {status: 'error', value: null, error: 'Проверьте адрес профиля кампании.', unavailable: false};
+  }
+  episode = episode?.toLowerCase() ?? null;
+  const user = data.panelSessionUser;
+  const previous = campaignChartRequest;
+  const same = previous && previous.id === id && previous.episode === episode && previous.sku === sku && previous.user === user;
+  if (same && previous.snapshot === data && (!retry || ['loading','refreshing'].includes(previous.state.status))) {
+    return previous.state;
+  }
+  const value = same ? previous.state.value : null;
+  const request = {id, episode, sku, user, snapshot: data, state: {status: value ? 'refreshing' : 'loading', value, error: null}};
+  campaignChartRequest = request;
+  void fetchCampaignChart(request);
+  if (retry) campaignChartNotify(request);
+  return request.state;
+}
+
+function retryCampaignChartRead(id, episode = null, sku = null) {
+  return campaignChartRead(id, episode, sku, true);
+}
+
+function clearCampaignCharts(){
+  campaignChartRequest=null;
+  campaignOpenOutside=null;
+  campaignPlotPending.clear();
+  campaignPlotSlots.clear();
+  for(const observer of campaignPlotWatchers.values())observer.disconnect();
+  campaignPlotWatchers.clear();
+}
+
+// Campaign charts are scoped to one authenticated profile. List cards use already-loaded reads.
+const campaignEpisodeId=/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
+function campaignCtrHref(id,sku,episode){
+  return '#campaign/'+encodeURIComponent(id)+'/ctr/'+encodeURIComponent(sku)+'/'+encodeURIComponent(episode);
+}
+function campaignChartAddress(id){
+  const [root,campaign,tab,sku,episode,...rest]=location.hash.split('/');
+  if(root!=='#campaign'||String(id)!==campaign||(!sku&&!episode&&tab!=='ctr'))return null;
+  return /^\d+$/.test(sku)&&campaignEpisodeId.test(episode)&&!rest.length?{sku,episode:episode.toLowerCase()}:{invalid:true};
+}
+function campaignChartCount(value){return Number.isSafeInteger(value)&&value>=0}
+function campaignChartTraffic(fact){
+  if(!campaignChartCount(fact?.views)||!campaignChartCount(fact?.clicks)||fact.clicks>fact.views)return null;
+  return {views:fact.views,clicks:fact.clicks,ctr:fact.views?100*fact.clicks/fact.views:null};
+}
+function campaignChartDecimal(value){
+  return value!==0&&Math.abs(value)<.01?studioChartSmall.format(value):num(value,2);
+}
+function campaignChartPercent(value){return Number.isFinite(value)?campaignChartDecimal(value)+'%':'Не рассчитано'}
+function campaignChartPoints(value){return (value>0?'+':'')+campaignChartDecimal(value)+' п.п.'}
+function campaignChartTrafficText(traffic){
+  return traffic?'Клики '+num(traffic.clicks)+' · показы '+num(traffic.views):'Клики и показы не подтверждены';
+}
+function campaignChartStamp(time){
+  return typeof time==='string'&&/(Z|[+-]\d\d:\d\d)$/i.test(time)&&Number.isFinite(Date.parse(time))
+    ?df(time,{timeZone:'Europe/Moscow',day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit',second:'2-digit'})+' МСК':'время не получено';
+}
+function campaignTestCtrLink(r){
+  if(!campaignEpisodeId.test(r.episode_id))return '';
+  const row=data.registry?.rows?.find(item=>String(item?.id)===String(r.campaign));
+  const end=campaignReportEnd(),now=Date.now();
+  const grid=campaignDailySeries(row,end,28,now,true).days;
+  const observed=grid.filter(day=>day.views!==null&&day.clicks!==null);
+  const traffic=observed.length?campaignChartTraffic(campaignSeriesSummary(observed).totals):null;
+  const fact=traffic?campaignChartPercent(traffic.ctr):'Нет данных';
+  const bounds=grid.length?' · '+date(grid[0].day)+' — '+date(end):'';
+  const detail=grid.length?'Дни реестра · '+observed.length+' из 28'+bounds+(traffic?' · '+campaignChartTrafficText(traffic):''):'Дневная разбивка реестра пока недоступна';
+  let change='';
+  if(grid.length===28&&end===minus(campaignSeriesMoscowDate.format(now),1)){
+    const prior=grid.slice(-6,-3),recent=grid.slice(-3);
+    const a=campaignSeriesSummary(prior).totals.ctr,b=campaignSeriesSummary(recent).totals.ctr;
+    if(Number.isFinite(a)&&Number.isFinite(b)){
+      change='<small>Динамика '+esc(date(recent[0].day)+'–'+date(recent[2].day)+' к '+date(prior[0].day)+'–'+date(prior[2].day)+' · '+campaignChartPoints(b-a))+'</small>';
+    }
+  }
+  return '<a class="cc-test-link" id="cpc-ctr-'+esc(r.episode_id)+'" data-ctr-entry="'+esc(r.campaign)+'" data-sku="'+esc(r.sku)+'" data-episode="'+esc(r.episode_id)+'" href="'+campaignCtrHref(r.campaign,r.sku,r.episode_id)+'"><span>CTR кампании <b>'+esc(fact)+'</b></span><small>'+esc(detail)+'</small>'+change+'<span class="cc-link-action">Динамика CTR →</span></a>';
+}
+function campaignChartSteps(episode,id,asOf){
+  if(!episode||!Array.isArray(episode.steps))return [];
+  const seen=new Set(),placements={search:'Поиск',recommendation:'Рекомендации',combined:'Поиск и рекомендации'};
+  const steps=[];
+  for(const step of episode.steps){
+    if(!step?.intent_id||seen.has(step.intent_id)||!step.receipt||!step.job||
+      String(step.campaign)!==String(id)||String(step.sku)!==String(episode.sku)||step.episode_id!==episode.episode_id||
+      !Number.isFinite(Date.parse(step.receipt_checked_at))||Date.parse(step.receipt_checked_at)>Date.parse(step.verified_at)||Date.parse(step.verified_at)>Date.parse(asOf)||
+      !Number.isSafeInteger(step.bid_kopecks)||step.bid_kopecks<=0||campaignChartStamp(step.verified_at)==='время не получено')continue;
+    seen.add(step.intent_id);
+    steps.push({at:step.verified_at,bidKopecks:step.bid_kopecks,
+      label:'WB '+episode.sku+' · '+(placements[step.placement]||step.placement||'Размещение не указано')});
+  }
+  return steps.sort((a,b)=>Date.parse(a.at)-Date.parse(b.at));
+}
+function campaignWindowDates(window){
+  return campaignSeriesDate(window?.from)&&campaignSeriesDate(window?.to)?date(window.from)+' — '+date(window.to):'Даты не подтверждены';
+}
+function campaignWindowFull(window){
+  return window?.status==='known'&&window.expected_days===3&&window.known_days===3&&
+    campaignSeriesDate(window.from)&&campaignSeriesDate(window.to)&&minus(window.to,2)===window.from;
+}
+function campaignCpcComparison(comparison){
+  const before=comparison?.before,after=comparison?.after;
+  const trafficBefore=campaignChartTraffic(before?.metrics),trafficAfter=campaignChartTraffic(after?.metrics);
+  const fullBefore=campaignWindowFull(before),fullAfter=campaignWindowFull(after);
+  const first=comparison?.step_days_excluded?.from,last=comparison?.step_days_excluded?.to;
+  const bounded=campaignSeriesDate(first)&&campaignSeriesDate(last)&&first<=last;
+  const aligned=bounded&&before?.to===minus(first,1)&&after?.from===minus(last,-1);
+  let excluded='Даты изменения ставки не подтверждены. ';
+  if(bounded){
+    excluded=first===last?'День '+date(first)+' смешанный и исключён из окон. ':
+      'Смешанные дни '+date(first)+' — '+date(last)+' исключены из обоих окон. ';
+  }
+  const haveDelta=aligned&&fullBefore&&fullAfter&&Number.isFinite(trafficBefore?.ctr)&&Number.isFinite(trafficAfter?.ctr);
+  const tile=(title,window,traffic)=>{
+    const full=campaignWindowFull(window),waiting=window?.status==='waiting';
+    const label=full?campaignChartPercent(traffic?.ctr):waiting?'Ожидаем закрытия':'Окно неполное';
+    const coverage=campaignChartCount(window?.known_days)&&window.expected_days===3?'Сверено дней · '+window.known_days+' из 3':'Охват не подтверждён';
+    return '<div><h4>'+title+'</h4><time>'+esc(campaignWindowDates(window))+'</time><strong>'+esc(label)+'</strong><small>'+esc(full?campaignChartTrafficText(traffic):coverage)+'</small></div>';
+  };
+  const scale=fullAfter&&trafficAfter?.views>0?100/trafficAfter.views:fullBefore&&trafficBefore?.views>0?100/trafficBefore.views:null;
+  const sensitivity=scale!==null?'<p class="cp-source">При '+esc(num((fullAfter&&trafficAfter?.views>0?trafficAfter:trafficBefore).views))+' показах один клик соответствует '+esc(campaignChartDecimal(scale))+' п.п. CTR.</p>':'';
+  const delta=haveDelta?'Динамика двух окон · '+campaignChartPoints(trafficAfter.ctr-trafficBefore.ctr):'Изменение CTR пока не рассчитано';
+  const next=after?.status==='waiting'&&campaignChartStamp(comparison?.earliest_after_closed)!=='время не получено'
+    ?'<p class="cp-source">Последний день окна закроется '+esc(campaignChartStamp(comparison.earliest_after_closed))+'.</p>':'';
+  return '<section class="cc-comparison"><h3>До и после последней ступени</h3>'+
+    (before||after?'<div class="cc-window-pair">'+tile('До изменения',before,trafficBefore)+tile('После изменения',after,trafficAfter)+'</div>':'')+
+    '<p class="cc-delta">'+esc(delta)+'</p>'+next+sensitivity+
+    '<p class="cp-source">'+esc(excluded)+
+    (comparison?.comparable===true?'Условия окон сопоставимы.':'Сопоставимость условий показа не подтверждена.')+
+    ' Наблюдаемая динамика сама по себе не устанавливает эффект ставки.</p></section>';
+}
+function campaignCpcObservation(payload,steps,model){
+  const episode=payload.episode,latest=steps.at(-1),today=payload.today;
+  const time=campaignChartStamp(today?.checked_at),fresh=payload.source?.today?.status;
+  const source=payload.source?.today;
+  const stamp=Date.parse(today?.checked_at),asOf=Date.parse(payload.as_of);
+  const valid=Number.isFinite(stamp)&&Number.isFinite(asOf)&&stamp<=asOf&&today.date===campaignSeriesMoscowDate.format(asOf)&&
+    today.date===campaignSeriesMoscowDate.format(stamp)&&source?.from===today.date&&source.to===today.date&&source.job&&Date.parse(source.checked_at)===stamp;
+  const traffic=valid&&today.partial_day===true&&today.closed===false&&['known','stale'].includes(fresh)?campaignChartTraffic(today.metrics):null;
+  const intraday=traffic?'<div><dt>Сегодня · '+esc(date(today.date))+' · неполный день'+(today.mixed_bid_day===true?' · смешанный день':'')+'</dt><dd>'+esc(campaignChartPercent(traffic.ctr))+'</dd><small>'+
+    esc(campaignChartTrafficText(traffic)+' · '+(fresh==='stale'?'последняя сверка ':'сверено ')+time)+'</small></div>':'';
+  const last=latest?'<div><dt>WB подтвердил ставку</dt><dd>'+esc(cpcStepBid(latest.bidKopecks))+'</dd><small>'+esc(campaignChartStamp(latest.at)+' · '+latest.label)+'</small></div>':'';
+  const newer=latest&&traffic&&Date.parse(latest.at)>Date.parse(today.checked_at)?'<p class="cp-source">WB подтвердил ставку после сегодняшней сверки трафика.</p>':'';
+  const other=steps.filter(step=>{
+    const day=campaignSeriesMoscowDate.format(new Date(step.at));return !model.start||day<model.start||day>model.end;
+  });
+  const earlier=other.length?'<details class="cc-other-steps" data-episode="'+esc(episode.episode_id)+'"'+(campaignOpenOutside?.user===data.panelSessionUser&&campaignOpenOutside.episode===episode.episode_id?' open':'')+'><summary id="cc-outside">Подтверждения вне графика · '+num(other.length)+'</summary><ul>'+
+    other.map(s=>'<li><time datetime="'+esc(s.at)+'">'+esc(campaignChartStamp(s.at))+'</time> · '+esc(cpcStepBid(s.bidKopecks)+' · '+s.label)+'</li>').join('')+'</ul></details>':'';
+  const history=episode.history_complete===true?'':'<p class="cp-source">История ставок подтверждена частично. В списке показаны ступени с квитанцией WB.</p>';
+  return campaignPanel('CTR и ставка','<p class="cp-source">CTR включает все артикулы и размещения кампании. Ставки ниже относятся к WB '+esc(episode.sku)+'.</p>'+
+    '<dl class="cc-observed">'+last+intraday+'</dl>'+newer+history+earlier+campaignCpcComparison(payload.comparison));
+}
+function campaignChartStatsTiles(model){
+  const s={...model.totals,...model.receipt28?.totals};
+  const rate=value=>value>0&&value<.1?campaignChartPercent(value):pct(value);
+  return '<dl class="cp-metrics">'+campaignMetric('Заказы',s.orders,num,'С ассоциированными')+
+    campaignMetric('Сумма заказов',s.revenue,rub)+campaignMetric('Расход',s.spend,rub)+campaignMetric('ДРР',s.drr,rate)+
+    campaignMetric('Показы',s.views,num)+campaignMetric('Клики',s.clicks,num)+campaignMetric('CTR',s.ctr,rate)+'</dl>';
+}
+function campaignChartSources(payload,model,read){
+  const source=payload?.source?.closed;
+  return '<p class="cp-source cc-source">'+esc(source?'Закрытая статистика WB · '+campaignChartStamp(source.checked_at):
+    'Дневные строки реестра WB · время сверки статистики не получено')+'</p>'+
+    (read.status==='error'?'<div class="cc-read-note" role="status">'+esc(read.value?'Показана последняя полученная сверка.':'Подробная сверка недоступна.')+' <button type="button" id="cc-retry" class="cp-text-link" data-chart-retry>Повторить чтение</button></div>':'');
+}
+function campaignChartsContent(row,tab){
+  const address=campaignChartAddress(row.id);
+  if(address?.invalid)return campaignPanel('Динамика кампании','<p class="cp-source">Адрес теста неполный. <a href="#campaign/'+esc(row.id)+'">Открыть сводку кампании</a></p>');
+  const read=campaignChartRead(String(row.id),address?.episode||null,address?.sku||null);
+  const payload=read.value;
+  if(address&&payload&&String(payload.episode?.sku)!==address.sku){
+    return campaignPanel('Динамика CTR','<p class="cp-source">Адрес кампании, артикула и теста не подтверждён. <a href="#tests">К открытым тестам</a></p>');
+  }
+  if(read.status==='error'&&!payload&&(address||!read.unavailable)){
+    return campaignPanel('Динамика кампании','<p class="cp-source" role="status">'+esc(read.error||'Подробная сверка недоступна.')+'</p><button id="cc-retry" class="btn" data-chart-retry>Повторить чтение</button>');
+  }
+  const model=payload?campaignChartSeries(payload,period):campaignSeries(row,campaignReportEnd(),period);
+  if(read.status==='loading'&&!payload)
+    return campaignPanel('Динамика кампании',studioLoadingPart('.sk-chart','Получаем дневную статистику WB'));
+  const episode=payload?.episode;
+  const isCpc=Boolean(episode||address)||campaignModel(row).key==='CPC';
+  const hasSteps=episode&&Array.isArray(episode.steps),steps=campaignChartSteps(episode,row.id,payload?.as_of);
+  const metadata=episode?'Все артикулы и размещения кампании · тест ставки по WB '+episode.sku:address?'WB '+address.sku+' · история ставок ожидает сверки':'';
+  const chart=campaignPlot({id:'cp-dynamics-plot',scope:String(row.id)+'/'+(episode?.episode_id||address?.episode||'campaign')+'/'+tab,
+    days:model.days,model,openTable:tab==='stats',initialMetric:isCpc?'ctr':'orders',steps:hasSteps&&steps.length?steps:undefined});
+  const status=payload?.source?.closed?.status==='unknown'?'<p class="cp-source" role="status">'+esc(payload.source.closed.reason||'Трафик и заказы за закрытые дни не подтверждены.')+'</p>':'';
+  const head=tab==='stats'?campaignChartStatsTiles(model):'';
+  const context=isCpc?'<p class="cc-chart-context">'+esc('Заказы WB с ассоциированными · '+(model.receipt28?.totals.orders??model.totals.orders??'не рассчитано')+'　 ДРР · '+campaignChartPercent(model.receipt28?.totals.drr??model.totals.drr))+'</p>':'';
+  return campaignPanel('Динамика кампании',head+(metadata?'<p class="cp-source">'+esc(metadata)+'</p>':'')+chart+context+status+campaignChartSources(payload,model,read))+
+    (episode?campaignCpcObservation(payload,steps,model):address||payload?.episode_selection==='ambiguous'?campaignPanel('CTR и ставка','<p class="cp-source">Для истории ставок нужен подтверждённый адрес эпизода. <a href="#tests">К открытым тестам</a></p>'):'');
+}
+let campaignOpenOutside=null;
+document.addEventListener('toggle',event=>{
+  const panel=event.target;
+  if(panel.matches?.('.cc-other-steps')&&panel.isConnected){
+    campaignOpenOutside=panel.open?{user:data?.panelSessionUser,episode:panel.dataset.episode}:null;
+  }
+},true);
+let campaignFocusRoute=location.hash.includes('/ctr/')?location.hash:'';
+window.addEventListener('hashchange',()=>{campaignFocusRoute=location.hash.includes('/ctr/')?location.hash:''});
+document.addEventListener('pointerdown',()=>{campaignFocusRoute=''});
+document.addEventListener('keydown',()=>{campaignFocusRoute=''});
+function focusCampaignCharts(){
+  if(!campaignFocusRoute||campaignFocusRoute!==location.hash)return;
+  const host=$('campaign-charts'),heading=host?.querySelector('h2');
+  if(!heading)return;
+  const hash=campaignFocusRoute;
+  requestAnimationFrame(()=>{
+    if(location.hash!==hash||campaignFocusRoute!==hash||!heading.isConnected)return;
+    if(host.querySelector('[aria-busy=true]'))return;
+    const ctr=host.querySelector('[data-plot-metric="ctr"]');
+    if(ctr?.getAttribute('aria-pressed')==='false')ctr.click();
+    campaignFocusRoute='';
+    heading.tabIndex=-1;heading.id='cc-chart-heading';
+    heading.focus({preventScroll:true});heading.scrollIntoView({behavior:'instant',block:'start'});
+  });
+}
+function campaignChartsHost(row,tab){
+  return '<div id="campaign-charts" data-campaign="'+esc(row.id)+'" data-tab="'+tab+'">'+campaignChartsContent(row,tab)+'</div>';
+}
+document.addEventListener('campaign-chart-read',event=>{
+  const host=$('campaign-charts');
+  if(!data||!host||host.dataset.campaign!==String(event.detail.id))return;
+  const address=campaignChartAddress(host.dataset.campaign);
+  if((address?.episode||null)!==(event.detail.episode||null)||(address?.sku||null)!==(event.detail.sku||null))return;
+  const row=data.registry?.rows?.find(r=>String(r.id)===host.dataset.campaign);
+  if(!row)return;
+  const focus=host.contains(document.activeElement)?document.activeElement.id:null;
+  host.innerHTML=campaignChartsContent(campaignRecord(row),host.dataset.tab);
+  bindCampaignPlots(host);
+  focusCampaignCharts();
+  if(focus)$(focus)?.focus({preventScroll:true});
+});
+document.addEventListener('click',event=>{
+  const button=event.target.closest('[data-chart-retry]');
+  if(!button)return;
+  const host=button.closest('#campaign-charts'),id=host?.dataset.campaign;
+  if(id)retryCampaignChartRead(id,campaignChartAddress(id)?.episode||null,campaignChartAddress(id)?.sku||null);
+});
+
 /* Campaign directory and independently addressable registry profiles. */
 const campaignFormats=[
   {key:'all',label:'Все кампании',route:'campaigns',mark:'WB'},
@@ -5701,18 +6509,18 @@ function updateCampaignFilters(){
   studioFillCampaigns();
   campaignCountFeedback(previous);
 }
-function openCampaignProfile(id){
+function openCampaignProfile(id,ctrAddress=null){
   if(!data || !/^\d+$/.test(String(id)))return;
   const hash=location.hash||'#decisions';
   if(!hash.startsWith('#campaign/')){
     const list=/^#campaigns(?:-|$)/.test(hash);
     campaignReturn={id:String(id),seller:data.panelSessionUser,origin:hash,token:++campaignSerial,list,
-      context:list?campaignListState():null,x:scrollX,y:scrollY};
+      context:list?campaignListState():null,opener:document.activeElement?.id,x:scrollX,y:scrollY};
     history.replaceState({...history.state,wpCampaignReturn:campaignReturn.token},'');
     campaignHistoryLimit=24;
   }
   if($('modal').open)$('modal').close();
-  location.hash='campaign/'+encodeURIComponent(id);
+  location.hash=ctrAddress?campaignCtrHref(id,ctrAddress.sku,ctrAddress.episode):campaignHref(id);
 }
 function restoreCampaignDirectoryState(key){
   const origin='#'+key;
@@ -5765,6 +6573,8 @@ function campaignPanel(title,content,action=''){
   return '<section class="cp-panel"><div class="cp-panel-head"><h2>'+title+'</h2>'+action+'</div>'+content+'</section>';
 }
 function campaignHref(id,tab='overview'){
+  const address=campaignChartAddress(id);
+  if(address && !address.invalid)return '#campaign/'+id+'/'+(tab==='overview'?'ctr':tab)+'/'+address.sku+'/'+address.episode;
   return '#campaign/'+encodeURIComponent(id)+(tab==='overview'?'':'/'+tab);
 }
 function campaignTabLink(id,tab,text){
@@ -5784,30 +6594,8 @@ function campaignCoverSourceLabel(source){
   if(data.operationalLoading)return 'Сверка запаса загружается';
   return ({known:'Полная сверка источника',partial:'Частичная сверка источника',stale:'Сверка запаса устарела'})[source]||'Текущий источник запаса не подтверждён';
 }
-function campaignOrderWeek(row){
-  const end=campaignReportEnd();
-  if(!end)
-    return campaignPanel('Рекламные заказы по дням','<p class="cp-source">Дата последнего закрытого дня WB не получена.</p>');
-  const rows=campaignDays(row);
-  const byDay=new Map((rows||[]).filter(d=>Number.isSafeInteger(d[2])&&d[2]>=0).map(d=>[d[0],d[2]]));
-  const week=Array.from({length:7},(_,i)=>minus(end,6-i));
-  const known=week.filter(day=>byDay.has(day)).length;
-  const coverage=known===7?'Все 7 дней сверены':'Данные подтверждены за '+num(known)+' из 7 дней';
-  const cells=week.map(day=>{
-    const value=byDay.get(day),reported=Number.isFinite(value);
-    const weekday=df(day,{weekday:'short',timeZone:'Europe/Moscow'});
-    const label=date(day)+' · '+(reported?'рекламных заказов: '+num(value):'дневная строка не подтверждена');
-    return '<li class="'+(reported?(value>0?'cp-day-orders':'cp-day-zero'):'cp-day-unknown')+'"><span class="visually-hidden">'+esc(label)+'</span><time aria-hidden="true" datetime="'+day+'">'+esc(weekday)+' '+Number(day.slice(-2))+'</time><b aria-hidden="true">'+(reported?num(value):'—')+'</b></li>';
-  }).join('');
-  return campaignPanel('Рекламные заказы по дням','<p class="cp-source">'+esc(date(week[0])+' — '+date(end))+' · 7 закрытых дней Москвы · '+coverage+'</p><ol class="cp-week">'+cells+'</ol>'+
-    (known<7?'<p class="cp-source cp-week-note">Прочерк означает отсутствие подтверждённой строки WB.</p>':''),
-    campaignTabLink(row.id,'stats','Вся статистика'));
-}
 function campaignOverview(row){
-  const s=campaignStats(row),t=campaignTraffic(row),target=campaignKnownTarget(row),budget=registryBudgetCheck(row),events=campaignJournal(row);
-  const stat=campaignPanel('Результат рекламы','<p class="cp-source">'+esc(campaignPeriod())+' · '+period+' закрытых дней Москвы</p><dl class="cp-metrics">'+
-    campaignMetric('Заказы',s.orders,num,'Включая ассоциированные')+campaignMetric('ДРР',s.ratio,pct,'Расход / сумма заказов')+
-    campaignMetric('CTR',t.ctr,pct,'Клики / показы')+campaignMetric('Расход',s.spend,rub)+'</dl>',campaignTabLink(row.id,'stats','По дням'));
+  const target=campaignKnownTarget(row),budget=registryBudgetCheck(row),events=campaignJournal(row);
   const source=wdCoverSource(data.operationalControl);
   const checks=campaignStockRows(row),summary=checks.find(x=>['pause_required','hold_for_cover','zero_stock'].includes(x.status))||checks[0];
   const covered=summary?(summary.skus||[summary.sku]).filter(Boolean).join(', '):'';
@@ -5827,19 +6615,7 @@ function campaignOverview(row){
     ...funds.map(x=>['Первичное финансирование','Адресный запрос на однократный перевод 1 000 ₽.','#requests']),
     ...tests.map(x=>['Тест ставки CPC','Требуется рассмотреть результат теста.','#tests-pending'])];
   const work=tasks.length?'<ul class="cp-requests">'+tasks.map(([title,desc,href])=>'<li><a href="'+href+'"><span><b>'+title+'</b><small>'+desc+'</small></span><span aria-hidden="true">→</span></a></li>').join('')+'</ul>':'<p class="cp-empty">'+(folkaPendingComplete()?'По этой кампании в сверенных очередях открытых запросов нет.':'Полнота списка запросов не подтверждена.')+'</p>';
-  return '<div class="cp-columns">'+stat+constraint+'</div>'+campaignOrderWeek(row)+campaignPanel('Решения владельца',work,'<a class="cp-text-link" href="#requests">К решениям →</a>')+campaignPanel('Последние события',campaignEvents(events.slice(0,3)),campaignTabLink(row.id,'history','Вся история'));
-}
-function campaignStatistics(row){
-  const s=campaignStats(row),t=campaignTraffic(row),days=campaignDays(row);
-  const {start,end}=Array.isArray(days)?interval():{};
-  const inRange=Array.isArray(days)?days.filter(d=>d[0]>=start&&d[0]<=end).sort((a,b)=>b[0].localeCompare(a[0])):[];
-  const metrics='<dl class="cp-metrics">'+campaignMetric('Заказы',s.orders,num)+campaignMetric('Сумма заказов',s.revenue,rub)+campaignMetric('Расход',s.spend,rub)+campaignMetric('ДРР',s.ratio,pct)+campaignMetric('Показы',t.views,num)+campaignMetric('Клики',t.clicks,num)+campaignMetric('CTR',t.ctr,pct)+'</dl>';
-  const body=inRange.map(([day,spend,orders,revenue,views,clicks])=>{
-    const traffic=Number.isSafeInteger(views)&&Number.isSafeInteger(clicks)&&clicks>=0&&views>=clicks;
-    return '<tr>'+[date(day),num(orders),rub(spend),pct(revenue>0?spend*100/revenue:null),num(traffic?views:null),num(traffic?clicks:null),pct(traffic&&views>0?clicks/ views*100:null)].map((v,i)=>i?'<td>'+esc(v)+'</td>':'<th scope="row">'+esc(v)+'</th>').join('')+'</tr>';
-  }).join('');
-  const breakdown=body?'<div class="cp-table-scroll" tabindex="0" role="region" aria-label="Дневные показатели"><table><thead><tr>'+['День','Заказы','Расход','ДРР','Показы','Клики','CTR'].map(h=>'<th scope="col">'+h+'</th>').join('')+'</tr></thead><tbody>'+body+'</tbody></table></div>':'<p class="cp-empty">Подтверждённые дневные строки за этот период отсутствуют.</p>';
-  return campaignPanel('Статистика WB','<p class="cp-source">'+esc(campaignPeriod())+' · '+period+' закрытых дней по Москве</p>'+metrics)+campaignPanel('Показатели по дням',breakdown);
+  return campaignChartsHost(row,'overview')+'<div class="cp-columns">'+constraint+campaignPanel('Решения владельца',work,'<a class="cp-text-link" href="#requests">К решениям →</a>')+'</div>'+campaignPanel('Последние события',campaignEvents(events.slice(0,3)),campaignTabLink(row.id,'history','Вся история'));
 }
 function campaignStock(row){
   const ids=(row.skus||[]).map(String),source=wdCoverSource(data.operationalControl);
@@ -5908,7 +6684,7 @@ function renderCampaignProfile(id,tab='overview'){
     '<div class="cp-identity-foot"><span>Статус WB сверен · '+esc(campaignSource(r.checked))+'</span>'+(r.ownerWatch?'<span>Наблюдение владельца</span>':'')+'<span>'+ (Number.isFinite(Date.parse(r.started))?'Начало · '+esc(date(r.started)):'Дата начала не получена')+'</span></div></section>';
   const periodControl=['overview','stats'].includes(tabKey)?'<label class="cp-period">Период '+rangeSelector()+'</label>':'';
   let body;
-  if(tabKey==='stats')body=campaignStatistics(r);
+  if(tabKey==='stats')body=campaignChartsHost(r,'stats');
   else if(tabKey==='stock')body=campaignStock(r);
   else if(tabKey==='history'){
     const events=campaignJournal(r);
@@ -5916,6 +6692,8 @@ function renderCampaignProfile(id,tab='overview'){
   }else body=campaignOverview(r);
   host.innerHTML='<div class="cp-profile">'+back+hero+'<div class="cp-nav-row">'+tabs+periodControl+'</div>'+body+'</div>';
   positionCampaignSegment(host.querySelector('.cp-tabs'),previous);
+  bindCampaignPlots(host);
+  focusCampaignCharts();
   if($('range'))$('range').onchange=e=>{period=Number(e.target.value);renderCampaignProfile(id,tabKey);$('range')?.focus({preventScroll:true})};
 }
 document.addEventListener('change',event=>{
@@ -6403,7 +7181,7 @@ function cpcCurrentRow(r,listStatus){
     '<small>'+esc((sourceLabel?sourceLabel+' · ':'')+(historical||uncertain?'по срезу · ':'')+status)+'</small></div>'+
     '<div class="cpc-figures"><div><span>'+(historical||uncertain?'Ставка по последней сверке':'Ставка за клик')+'</span><b>'+esc(bid)+'</b></div>'+
     '<div><span>Расход всего теста</span><b>'+esc(spendLabel)+'</b>'+progress+'</div>'+
-    '<small>Последний шаг · '+esc(at)+'</small></div>'+
+    '<small>Последний шаг · '+esc(at)+'</small>'+campaignTestCtrLink(r)+'</div>'+
     '<div class="cpc-review"><strong>'+esc(reason)+'</strong>'+
     (next===reason?'':'<span>Ближайшее рассмотрение · '+esc(next)+'</span>')+
     '<button type="button" class="home-link" data-wd-ticket="cpc-episode-'+esc(r.episode_id)+'" aria-haspopup="dialog"><strong>Подробности теста</strong></button>'+
@@ -6736,10 +7514,11 @@ fill=function(){if(page==='journal')studioJournalRows();else standardFill()};
 registryDetails=function(id){openCampaignProfile(String(id))};
 
 document.addEventListener('click',event=>{
-  const link=event.target.closest?.('a[data-campaign-entry]');
+  const link=event.target.closest?.('a[data-campaign-entry],a[data-ctr-entry]');
   if(!link || event.defaultPrevented || event.button!==0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey)return;
   event.preventDefault();
-  openCampaignProfile(link.dataset.campaignEntry);
+  if(link.hasAttribute('data-ctr-entry'))openCampaignProfile(link.dataset.ctrEntry,{sku:link.dataset.sku,episode:link.dataset.episode});
+  else openCampaignProfile(link.dataset.campaignEntry);
 });
 
 function studioRouteChanged(event){
@@ -6751,6 +7530,10 @@ function studioRouteChanged(event){
     return;
   }
   onPanelRouteChange();
+  if(page==='tests'&&data&&campaignReturn?.origin===location.hash&&campaignReturn.seller===data.panelSessionUser&&history.state?.wpCampaignReturn===campaignReturn.token){
+    const link=$(campaignReturn.opener);
+    if(link){link.focus({preventScroll:true});window.scrollTo({left:campaignReturn.x,top:campaignReturn.y,behavior:'instant'})}
+  }
 }
 
 if(data)render();else{folkaPaintShell();void refresh()}
