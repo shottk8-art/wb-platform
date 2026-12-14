@@ -2667,7 +2667,7 @@ const queueLabels={ready:'Готовы к запуску',money:'Ждут фин
 let fundingBusy=false;
 async function readFundingInbox(){
   try{
-    const {data:inbox,error}=await window.supabaseClient.rpc('wear_plus_funding_inbox');
+    const {data:inbox,error}=await schedulePanelRead('wear_plus_funding_inbox');
     return !error&&Array.isArray(inbox?.requests)&&Array.isArray(inbox?.decisions)?inbox:null;
   }catch{return null}
 }
@@ -2682,7 +2682,7 @@ function fundingStatus(d){
 let ownerReplyBusy=false,ownerHistoryOpen=false,ownerMoreOpen=false;
 async function readOwnerInbox(){
   try{
-    const {data:inbox,error}=await window.supabaseClient.rpc('wear_plus_owner_inbox');
+    const {data:inbox,error}=await schedulePanelRead('wear_plus_owner_inbox');
     return !error&&Array.isArray(inbox?.requests)&&Array.isArray(inbox?.decisions)?inbox:null;
   }catch{return null}
 }
@@ -2720,7 +2720,7 @@ function ownerBudgetRequest(r,fresh){
 }
 async function readCpcTestInbox(){
   try{
-    const {data:inbox,error}=await window.supabaseClient.rpc('wear_plus_cpc_test_inbox');
+    const {data:inbox,error}=await schedulePanelRead('wear_plus_cpc_test_inbox');
     return !error&&Array.isArray(inbox?.pending)&&Array.isArray(inbox?.history)?inbox:null;
   }catch{return null}
 }
@@ -3473,13 +3473,13 @@ const runtimeStages={list:'сверка реестра',wb:'остатки ФБ�
 function stageName(stage){return runtimeStages[stage]||stage||'стадия неизвестна'}
 async function readFunctionHealth(){
   try{
-    const {data:health,error}=await window.supabaseClient.rpc('wear_plus_function_health');
+    const {data:health,error}=await schedulePanelRead('wear_plus_function_health');
     return error?null:health;
   }catch{return null}
 }
 async function readOperationalControl(){
   try{
-    const result=await window.supabaseClient.rpc('wear_plus_operational_control');
+    const result=await schedulePanelRead('wear_plus_operational_control');
     return !result.error&&result.data?.version===1?result.data:null;
   }catch{return null}
 }
@@ -3940,7 +3940,7 @@ async function call(url,body){
  const {data:auth}=await sb.auth.getSession();
  if(!auth.session){const err=new Error('Требуется вход в панель продавца');err.login=true;throw err}
  const args=url==='/api/policy'?body:body?{p_mode:'control',p_paused:body.paused,p_reason:body.reason}:{p_mode:'read'};
- const {data:out,error}=await sb.rpc(url==='/api/policy'?'wear_plus_set_pilot_policy':'wear_plus_pilot_panel',args);
+ const {data:out,error}=url==='/api/state' && args.p_mode==='read' ? await schedulePanelRead('wear_plus_pilot_panel',args) : await sb.rpc(url==='/api/policy'?'wear_plus_set_pilot_policy':'wear_plus_pilot_panel',args);
  if(error){const err=new Error(error.code==='42501'?'У этой учётной записи нет доступа к пульту WEAR PLUS':error.message);err.forbidden=error.code==='42501';throw err}
  return out;
 }
@@ -3966,11 +3966,86 @@ async function refreshPanel(){setRefreshBusy(true);try{const [state,inbox,health
 document.addEventListener('click',e=>{const c=e.target.closest('[data-camp]'),b=e.target.closest('[data-chart]');if(c)detail(c.dataset.camp);if(b){chartType=b.dataset.chart;drawChart();for(const btn of b.parentElement.querySelectorAll('[data-chart]')){btn.classList.toggle('sel',btn===b);btn.setAttribute('aria-pressed',String(btn===b))}}});setupRouteMenu();window.addEventListener('hashchange',event=>studioRouteChanged(event));let resize;window.addEventListener('resize',()=>{clearTimeout(resize);resize=setTimeout(drawChart,100)});$('refresh').onclick=async()=>{if(await refresh())say('Данные панели обновлены')};/* Initial read starts after the Folka layer is installed. */function refreshVisiblePanel(){if(data&&!panelInteractionActive())void refresh(true)}
 setInterval(refreshVisiblePanel,60000);
 document.addEventListener('visibilitychange',()=>{refreshVisiblePanel();if(document.visibilityState==='visible')watchOwnerRequestDisplays();else ownerDisplayObserver?.disconnect()});
-</script><script>async function panelReadUser() {
+</script><script>// Only these read operations share the tab's two transport slots.
+const panelReadNames = new Set([
+  'wear_plus_pilot_panel', 'wear_plus_pilot_journal_rows', 'wear_plus_campaign_registry',
+  'wear_plus_funding_inbox', 'wear_plus_function_health', 'wear_plus_owner_inbox',
+  'wear_plus_cpc_test_inbox', 'wear_plus_operational_control', 'wear_plus_campaign_chart'
+]);
+const panelReadQueue = [];
+let panelReadsActive = 0, panelPreferredStarts = 0, panelReadGeneration = 0, panelReadIdentity;
+function supersededPanelRead() {
+  return Object.assign(new Error('Чтение больше не относится к открытому кабинету'), {superseded:true});
+}
+function invalidatePanelReads() {
+  panelReadGeneration++;
+  for (const job of panelReadQueue.splice(0)) job.reject(supersededPanelRead());
+}
+function trackPanelIdentity(user) {
+  const changed = panelReadIdentity !== undefined && panelReadIdentity !== user;
+  panelReadIdentity = user;
+  if (changed) invalidatePanelReads();
+  return changed;
+}
+function preferredPanelRead(name) {
+  const route = studioLocation().name;
+  if (route === 'tests') return name === 'wear_plus_cpc_test_inbox';
+  if (route === 'stock' || route === 'control') return name === 'wear_plus_operational_control';
+  if (route === 'requests') return ['wear_plus_owner_inbox','wear_plus_funding_inbox'].includes(name);
+  if (route === 'agents') return name === 'wear_plus_function_health';
+  if (route === 'campaign' && name === 'wear_plus_campaign_chart') return true;
+  return name === 'wear_plus_campaign_registry';
+}
+async function runPanelRead(job) {
+  panelReadsActive++;
+  try {
+    if (!job.valid()) throw supersededPanelRead();
+    const response = await window.supabaseClient.rpc(job.name, job.args);
+    if (job.generation !== panelReadGeneration) throw supersededPanelRead();
+    const code = response.error?.code;
+    if (['42501','PGRST301','PGRST303'].includes(code)) {
+      invalidatePanelReads();
+      const forbidden = code === '42501';
+      await folkaReadFailed({forbidden,login:!forbidden,message:forbidden
+        ? 'У этой учётной записи нет доступа к пульту WEAR PLUS' : 'Требуется вход в панель продавца'});
+      folkaPaintShell();
+      throw supersededPanelRead();
+    }
+    job.resolve(response);
+  } catch (error) {
+    job.reject(job.generation === panelReadGeneration ? error : supersededPanelRead());
+  } finally {
+    panelReadsActive--;
+    drainPanelReads();
+  }
+}
+function drainPanelReads() {
+  while (panelReadsActive < 2 && panelReadQueue.length) {
+    // After two priority overtakes the oldest waiting read gets the next slot.
+    const preferred = panelPreferredStarts < 2 ? panelReadQueue.findIndex(job => preferredPanelRead(job.name)) : 0;
+    const index = Math.max(0, preferred);
+    panelPreferredStarts = index ? panelPreferredStarts + 1 : 0;
+    void runPanelRead(panelReadQueue.splice(index,1)[0]);
+  }
+}
+function schedulePanelRead(name, args, valid = () => true) {
+  if (!panelReadNames.has(name) || (name === 'wear_plus_pilot_panel' && !['read','read_manifest'].includes(args?.p_mode)))
+    throw new Error('Операция не входит в очередь чтения');
+  if (panelReadIdentity === null) return Promise.reject(supersededPanelRead());
+  return new Promise((resolve,reject) => {
+    panelReadQueue.push({name,args,valid,resolve,reject,generation:panelReadGeneration});
+    queueMicrotask(drainPanelReads);
+  });
+}
+
+async function panelReadUser() {
   const client = window.supabaseClient;
   if (!client) throw new Error('Сервис панели продавца недоступен');
+  const generation = panelReadGeneration;
   const session = await client.auth.getSession();
+  if (generation !== panelReadGeneration) throw supersededPanelRead();
   const userId = session.data?.session?.user?.id;
+  trackPanelIdentity(userId ?? null);
   folkaCheckReadUser(userId);
   if (!userId) {
     throw Object.assign(new Error('Требуется вход в панель продавца'), {login: true});
@@ -3978,8 +4053,8 @@ document.addEventListener('visibilitychange',()=>{refreshVisiblePanel();if(docum
   return userId;
 }
 
-async function panelReadRpc(name, args) {
-  const {data: result, error} = await window.supabaseClient.rpc(name, args);
+async function panelReadRpc(name, args, valid) {
+  const {data: result, error} = await schedulePanelRead(name, args, valid);
   if (!error) return result;
   const denied = error.code === '42501';
   const login = error.code === 'PGRST301' || error.code === 'PGRST303';
@@ -4033,9 +4108,13 @@ async function panelReadSnapshot() {
       }
     }
   }
-  await Promise.all(Array.from({length: Math.min(3, batches.length)}, readBatches));
+  await Promise.all(Array.from({length: Math.min(2, batches.length)}, readBatches));
   if (failure) throw failure;
-  if (await panelReadUser() !== userId) throw Object.assign(new Error('Учётная запись изменилась'), {code: 'snapshot_changed'});
+  const verifiedUser = await panelReadUser();
+  if (verifiedUser !== userId) {
+    refreshForPanelUser(verifiedUser);
+    throw supersededPanelRead();
+  }
   // Keep exact snapshot order, raw before/after strings and deletions. Never publish partial history.
   const journal = manifest.map(([id, version]) => {
     const entry = rows.get(id);
@@ -4049,11 +4128,13 @@ async function panelReadSnapshot() {
 }
 
 async function retryPanelRead(read) {
+  const generation = panelReadGeneration;
   try {
     return await read();
   } catch (error) {
     if (!['57014', 'snapshot_changed'].includes(error.code)) throw error;
     await new Promise(resolve => setTimeout(resolve, 650));
+    if (generation !== panelReadGeneration) throw supersededPanelRead();
     return read();
   }
 }
@@ -4162,11 +4243,13 @@ function refreshForPanelUser(user){
   setTimeout(async()=>{await refreshJob;if(folkaLastRead?.user!==user)await refresh()},0);
 }
 window.supabaseClient?.auth?.onAuthStateChange?.((event,session)=>{
-  if(event==='SIGNED_OUT'&&folkaLastRead){
+  const changed=['SIGNED_IN','SIGNED_OUT'].includes(event) && trackPanelIdentity(session?.user?.id ?? null);
+  if(event==='SIGNED_OUT'){
+    if(!changed)invalidatePanelReads();
     folkaCheckReadUser(null);
     void folkaReadFailed({login:true,message:'Требуется вход в панель продавца'}).then(folkaPaintShell);
   }else if(event==='SIGNED_IN'&&session?.user?.id&&
-           ((folkaLastRead&&session.user.id!==folkaLastRead.user)||folkaReadStatus==='auth')){
+           (changed||(folkaLastRead&&session.user.id!==folkaLastRead.user)||folkaReadStatus==='auth')){
     const userId=session.user.id;
     folkaCheckReadUser(userId);
     refreshForPanelUser(userId);
@@ -4264,6 +4347,7 @@ refreshPanel=async function(background=false){
         result=>({registry:result}), error=>({registryError:panelRegistryError(error),error})
       ) : null;
       const inboxes=await readPanelInboxes();
+      if(data!==previous)return false;
       const [operationalControl,registryResult]=await Promise.all([readOperationalControl(),registry]);
       const activeUser=await panelReadUser();
       if(activeUser!==user){refreshForPanelUser(activeUser);return false}
@@ -4295,6 +4379,7 @@ refreshPanel=async function(background=false){
     ]);
     return data===current;
   }catch(e){
+    if(e.superseded)return false;
     await folkaReadFailed(e);folkaPaintShell();
     return false;
   }finally{setRefreshBusy(false)}
@@ -6134,7 +6219,7 @@ async function fetchCampaignChart(request) {
     try {
       value = await panelReadRpc('wear_plus_campaign_chart', {
         p_campaign: request.id, p_episode: request.episode, p_sku: request.sku
-      });
+      }, () => current() && campaignChartOnScreen(request.id));
     } catch (error) {
       failure = error;
     }
