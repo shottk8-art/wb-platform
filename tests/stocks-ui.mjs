@@ -126,12 +126,30 @@ console.log('FBS forecast explanation PASS: denied source is visible, genuine ze
  Object.assign(r.inventory.logistics.locations[0],{scope:'region',status:'unknown',daily_orders:null,days_left:null,forecast_reason:'WB не раскрывает историю заказов для этого округа.',sizes:[{id:'barcode:001',label:'M',quantity:4},{id:'barcode:002',label:'L',quantity:6}]});
  r.inventory.logistics.warehouses[0].scope='region';r.inventory.logistics.demand={days:28,wb:true,seller:true};
  f.set();f.requests[0].resolve(r);await tick();f.el('stockSegments').events.click({target:{closest:()=>({dataset:{stockSegment:'unknown'}})}});
- assert.match(f.el('stockRows').innerHTML,/FBW · округ/);assert.doesNotMatch(f.el('stockRows').innerHTML,/Нет заказов/);
- assert.match(f.el('stockRecommendation').textContent,/не раскрывает историю/);assert.match(f.el('stockWarehouseRules').innerHTML,/FBW · округ/);assert.match(f.el('stockWarehouseChart').innerHTML,/FBW · округ/);
+ assert.match(f.el('stockRows').innerHTML,/WB без точного склада/);assert.doesNotMatch(f.el('stockRows').innerHTML,/data-stock-row=/,'regional rows start in a separate collapsed group');f.el('stockRows').events.click({target:{closest:selector=>selector==='[data-stock-group-toggle]'?{}:null}});assert.match(f.el('stockRows').innerHTML,/FBW · склад не указан/);assert.doesNotMatch(f.el('stockRows').innerHTML,/Нет заказов/);
+ assert.match(f.el('stockRecommendation').textContent,/не раскрывает историю/);assert.match(f.el('stockWarehouseRules').innerHTML,/FBW · склад не указан/);assert.match(f.el('stockWarehouseChart').innerHTML,/FBW · склад не указан/);
  assert.match(f.el('stockLocations').innerHTML,/<dt>M<\/dt>/);assert.doesNotMatch(f.el('stockLocations').innerHTML,/ID barcode/);
  assert.equal(f.requests.length,1,'scope and reasons reuse the inventory response');
 }
 console.log('FBW presentation PASS: regional group label, honest unavailable forecast, readable sizes and no extra API requests.');
+
+{
+ const f=fixture('actual'),r=result(),base=r.inventory.logistics.locations[0];
+ r.inventory.logistics.warehouses.unshift({...r.inventory.logistics.warehouses[0],id:'wb:region',name:'Склад WB РФ ЦФО',scope:'region'});
+ r.inventory.logistics.locations.unshift({...base,key:'wb:region|1',id:'wb:region',warehouse:'Склад WB РФ ЦФО',scope:'region',quantity:7,status:'low'});
+ f.set();f.requests[0].resolve(r);await tick();
+ assert.equal(f.el('stockTotal').textContent,'17');assert.equal(f.el('stockLow').textContent,'2');assert.equal(f.el('stockBellCount').textContent,'2');assert.doesNotMatch(f.el('stockRows').innerHTML,/data-stock-row="wb:region/);
+ const rules=f.el('stockWarehouseRules').innerHTML;assert.ok(rules.indexOf('data-stock-warehouse="wb:10"')<rules.indexOf('<details'));assert.ok(rules.indexOf('data-stock-warehouse="wb:region"')>rules.indexOf('<details'),'grouping preserves regional rules within the form');
+ const opts=f.el('stockWarehouse').innerHTML;assert.ok(opts.indexOf('value="wb:10"')<opts.indexOf('value="wb:region"'),'specific warehouse options come before aggregates regardless of response order');
+ f.el('stockRows').events.click({target:{closest:selector=>selector==='[data-stock-group-toggle]'?{}:null}});assert.match(f.el('stockRows').innerHTML,/data-stock-row="wb:region/);
+ f.el('stockRows').events.click({target:{closest:selector=>selector==='[data-stock-group-toggle]'?{}:null}});assert.doesNotMatch(f.el('stockRows').innerHTML,/data-stock-row="wb:region/);assert.equal(f.el('stockTotal').textContent,'17','collapse never changes totals');
+ f.el('stockNotificationList').events.click({target:{closest:()=>({dataset:{stockNotify:'wb:region|1'}})}});assert.match(f.el('stockRows').innerHTML,/data-stock-row="wb:region/);assert.match(f.el('stockDetailArticle').textContent,/ЦФО/,'a notification opens the regional position without misassigning its warehouse');
+ f.el('stockWarehouse').value='wb:10';f.el('stockWarehouse').events.change();assert.doesNotMatch(f.el('stockRows').innerHTML,/ЦФО/);assert.equal(f.el('stockTotal').textContent,'17');
+ f.el('stockWarehouse').value='wb:region';f.el('stockWarehouse').events.change();assert.match(f.el('stockRows').innerHTML,/data-stock-row="wb:region/);
+ f.el('stockWarehouse').value='all';f.el('stockWarehouse').events.change();f.el('stockSearch').value='ЦФО';f.el('stockSearch').events.input();assert.match(f.el('stockRows').innerHTML,/data-stock-row="wb:region/,'search includes collapsed regional data');
+ f.set(owner,'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa');assert.doesNotMatch(f.el('stockRows').innerHTML,/ЦФО/);assert.equal(f.requests.length,1,'presentation never fetches WB; a new shop waits for its own connection');
+}
+console.log('FBW source separation PASS: totals, alerts and saved rules preserved; search, filters and notifications reveal the right source; shop reset clears groups.');
 
 {
  const f=fixture('actual'),r=result(),base=r.inventory.logistics.locations[0];r.inventory.logistics.demand={days:28,seller:true,wb:false,wb_error:'Доступ запрещён'};
