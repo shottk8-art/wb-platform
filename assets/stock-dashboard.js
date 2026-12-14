@@ -3,7 +3,8 @@
  'use strict';
  const STATES=['out','low','ok','unknown'];
  const LABELS={out:'Нет в наличии',low:'Нужно пополнить',ok:'Запаса хватает',unknown:'Нет прогноза'};
- const isGrouped=w=>w.kind==='wb'&&(w.scope==='region'||w.scope==='country');
+ const geography=typeof module==='object'&&module.exports?require('./stock-geography.js'):root.WBStockGeography;
+ const {isGrouped}=geography;
  function state(p){return p.quantity==null?'unknown':p.quantity===0?'out':STATES.includes(p.status)?p.status:'unknown';}
  function summarize(logistics){
   if(!logistics||!Array.isArray(logistics.locations))return null;
@@ -31,7 +32,7 @@
  function create({onFilter,onHelp,onRetry}){
   const doc=root.document,el=id=>doc.getElementById(id),reduced=root.matchMedia('(prefers-reduced-motion: reduce)');
   if(!el('stockVisuals'))return {render(){},reset(){},setContext(){},setSelection(){},loading(){}};
-  let context={enabled:false,active:false,overview:false},result=null,model=null,expanded=false,groupsOpen=false,fingerprint='',animated='',selection={segment:'attention',warehouse:'all'},motions=[];
+  let context={enabled:false,active:false,overview:false},result=null,model=null,expanded=false,districtStates=new Map(),fingerprint='',animated='',selection={segment:'attention',warehouse:'all'},motions=[];
   const tooltip=doc.createElement('div');tooltip.className='stock-chart-tooltip';tooltip.id='stockChartTooltip';tooltip.setAttribute('role','tooltip');tooltip.hidden=true;doc.body.appendChild(tooltip);
   function stop(){for(const a of motions)a.cancel();motions=[];}
   function hideTip(){tooltip.hidden=true;tooltip.replaceChildren();for(const row of el('stockWarehouseChart').querySelectorAll('[aria-describedby]'))row.removeAttribute('aria-describedby');}
@@ -50,12 +51,15 @@
    for(const bar of el('stockWarehouseChart').querySelectorAll('.stock-warehouse-stack')){const a=bar.animate?.([{transform:'scaleX(.05)',opacity:.6},{transform:'scaleX(1)',opacity:1}],{duration:650,easing:'cubic-bezier(.16,1,.3,1)'});if(a)motions.push(a);}
   }
   function drawWarehouses(){
-   const concrete=model.warehouses.filter(w=>!isGrouped(w)),groups=model.warehouses.filter(isGrouped),show=expanded?concrete:concrete.slice(0,6);
-   const bars=list=>list.map(w=>`<button type="button" class="stock-warehouse-bar" data-stock-warehouse-chart="${safe(w.id)}" aria-pressed="${selection.warehouse===w.id}" aria-label="${safe(w.name)}. ${w.attention} из ${w.total} позиций требуют пополнения. Показать товары"><span class="stock-warehouse-name"><strong>${safe(w.name)}</strong><small>${w.kind==='seller'?'FBS · склад продавца':isGrouped(w)?'FBW · склад не указан':'FBW · склад WB'}</small></span><span class="stock-warehouse-stack" aria-hidden="true">${STATES.filter(key=>w.counts[key]>0).map(key=>`<i data-stock-color="${key}" style="width:${100*w.counts[key]/w.total}%"></i>`).join('')}</span><span class="stock-warehouse-risk" data-stock-color="${w.counts.out?'out':w.counts.low?'low':'unknown'}"><strong>${w.attention}</strong><small>из ${w.total}</small></span></button>`).join('');
-   const groupedAttention=groups.reduce((n,w)=>n+w.attention,0);
-   el('stockWarehouseChart').innerHTML=bars(show)+(groups.length?`<details class="stock-unallocated" data-stock-chart-groups ${groupsOpen?'open':''}><summary><span><strong>WB без точного склада</strong><small>Групп: ${num(groups.length)}${groupedAttention?' · пополнить: '+num(groupedAttention)+' поз.':''}</small></span>${icon}</summary><p>WB указал только регион или группу. Эти запасы учтены в общих суммах и предупреждениях.</p>${bars(groups)}</details>`:'')+(!show.length&&!groups.length?'<p class="stock-graph-empty">Выберите склады в «Склады и сроки», чтобы видеть их состояние.</p>':'');
-   el('stockWarehouseChartCaption').textContent=show.length?`${show.length} из ${concrete.length} складов · нажмите, чтобы открыть товары`:groups.length?'Точные склады для этих запасов WB не указал.':'';
-   el('stockChartExpand').hidden=concrete.length<=6;el('stockChartExpand').textContent=expanded?'Свернуть':'Все склады ('+concrete.length+')';el('stockChartExpand').setAttribute('aria-expanded',String(expanded));
+   const groups=geography.group(model.warehouses),concrete=model.warehouses.filter(w=>!isGrouped(w));
+   const bars=list=>list.map(w=>`<button type="button" class="stock-warehouse-bar" data-stock-warehouse-chart="${safe(w.id)}" aria-pressed="${selection.warehouse===w.id}" aria-label="${safe(w.name)}. ${w.attention} из ${w.total} позиций требуют пополнения. Показать товары"><span class="stock-warehouse-name"><strong>${safe(geography.displayName(w))}</strong><small>${safe(geography.locationLabel(w))}</small></span><span class="stock-warehouse-stack" aria-hidden="true">${STATES.filter(key=>w.counts[key]>0).map(key=>`<i data-stock-color="${key}" style="width:${100*w.counts[key]/w.total}%"></i>`).join('')}</span><span class="stock-warehouse-risk" data-stock-color="${w.counts.out?'out':w.counts.low?'low':'unknown'}"><strong>${w.attention}</strong><small>из ${w.total}</small></span></button>`).join('');
+   el('stockWarehouseChart').innerHTML=groups.map((g,i)=>{
+    const quantity=g.items.some(w=>w.quantity==null)?null:g.items.reduce((n,w)=>n+w.quantity,0),attention=g.items.reduce((n,w)=>n+w.attention,0),out=g.items.some(w=>w.counts.out);
+    const open=districtStates.has(g.key)?districtStates.get(g.key):expanded||i===0||g.items.some(w=>w.id===selection.warehouse);
+    return `<details class="stock-district" data-stock-district-chart="${safe(g.key)}" ${open?'open':''}><summary><span><strong>${safe(g.title)}</strong><small>${num(quantity)} шт.</small></span><span class="stock-district-signal" data-stock-color="${out?'out':attention?'low':'ok'}">${attention?'Пополнить: '+num(attention):''}</span>${icon}</summary><div>${bars(g.concrete)}${g.unallocated.length?`<div class="stock-district-unallocated"><p>WB указал только группу складов. Остаток учтён один раз, без распределения по конкретным складам.</p>${bars(g.unallocated)}</div>`:''}</div></details>`;
+   }).join('')||'<p class="stock-graph-empty">Выберите склады в «Склады и сроки», чтобы видеть их состояние.</p>';
+   el('stockWarehouseChartCaption').textContent=groups.length?`Групп: ${num(groups.length)} · конкретных складов: ${num(concrete.length)}`:'';
+   el('stockChartExpand').hidden=groups.length<=1;el('stockChartExpand').textContent=expanded?'Свернуть группы':'Развернуть все';el('stockChartExpand').setAttribute('aria-expanded',String(expanded));
   }
   function drawRing(){
    const circumference=2*Math.PI*70;let offset=0;
@@ -89,8 +93,8 @@
    }
    overview();
   }
-  function setSelection(next){selection=next;for(const button of doc.querySelectorAll('[data-stock-kpi]'))button.setAttribute('aria-pressed',String(button.dataset.stockKpi===next.segment&&next.warehouse==='all'));for(const b of el('stockHealthLegend').children)b.setAttribute('aria-pressed',String(b.dataset.stockState===next.segment));for(const b of el('stockWarehouseChart').querySelectorAll('[data-stock-warehouse-chart]'))b.setAttribute('aria-pressed',String(b.dataset.stockWarehouseChart===next.warehouse));}
-  function reset(){stop();hideTip();result=null;model=null;expanded=false;groupsOpen=false;fingerprint='';animated='';el('secStockOverview').hidden=true;el('stockRingSegments').replaceChildren();el('stockHealthLegend').replaceChildren();el('stockWarehouseChart').replaceChildren();for(const id of ['stockUnknown','stockRingValue'])el(id).textContent='—';el('stockRiskCard').dataset.stockTone='loading';el('stockRiskState').textContent='Проверяем';}
+  function setSelection(next){selection=next;for(const button of doc.querySelectorAll('[data-stock-kpi]'))button.setAttribute('aria-pressed',String(button.dataset.stockKpi===next.segment&&next.warehouse==='all'));for(const b of el('stockHealthLegend').children)b.setAttribute('aria-pressed',String(b.dataset.stockState===next.segment));for(const b of el('stockWarehouseChart').querySelectorAll('[data-stock-warehouse-chart]')){const selected=b.dataset.stockWarehouseChart===next.warehouse;b.setAttribute('aria-pressed',String(selected));if(selected){const group=b.closest('[data-stock-district-chart]');if(group){group.open=true;districtStates.set(group.dataset.stockDistrictChart,true);}}}}
+  function reset(){stop();hideTip();result=null;model=null;expanded=false;districtStates.clear();fingerprint='';animated='';el('secStockOverview').hidden=true;el('stockRingSegments').replaceChildren();el('stockHealthLegend').replaceChildren();el('stockWarehouseChart').replaceChildren();for(const id of ['stockUnknown','stockRingValue'])el(id).textContent='—';el('stockRiskCard').dataset.stockTone='loading';el('stockRiskState').textContent='Проверяем';}
   function setContext(next){context=next;if(!next.enabled){reset();return;}overview();if(next.active)root.requestAnimationFrame(()=>animate());else{stop();hideTip();}}
   function loading(){if(!model){result={status:'loading'};overview();}}
   for(const b of doc.querySelectorAll('[data-stock-kpi]'))b.addEventListener('click',()=>{if(model&&context.enabled)onFilter({segment:b.dataset.stockKpi,warehouse:'all'});});
@@ -103,8 +107,8 @@
   el('stockWarehouseChart').addEventListener('pointerover',e=>{const row=e.target.closest('[data-stock-warehouse-chart]');if(row&&!row.contains(e.relatedTarget))showTip(row);});el('stockWarehouseChart').addEventListener('focusin',e=>{const row=e.target.closest('[data-stock-warehouse-chart]');if(row)showTip(row);});
   el('stockWarehouseChart').addEventListener('pointerleave',hideTip);el('stockWarehouseChart').addEventListener('focusout',e=>{if(!el('stockWarehouseChart').contains(e.relatedTarget))hideTip();});
   el('stockWarehouseChart').addEventListener('click',e=>{const row=e.target.closest('[data-stock-warehouse-chart]');const w=model?.warehouses.find(w=>w.id===row?.dataset.stockWarehouseChart);if(w)onFilter({warehouse:w.id,segment:w.attention?'attention':'all'});});
-  el('stockChartExpand').addEventListener('click',()=>{expanded=!expanded;hideTip();drawWarehouses();});
-  el('stockWarehouseChart').addEventListener('toggle',e=>{if(e.target.matches('[data-stock-chart-groups]')){groupsOpen=e.target.open;hideTip();}},true);
+  el('stockChartExpand').addEventListener('click',()=>{expanded=!expanded;districtStates.clear();hideTip();drawWarehouses();});
+  el('stockWarehouseChart').addEventListener('toggle',e=>{if(e.target.matches('[data-stock-district-chart]')){districtStates.set(e.target.dataset.stockDistrictChart,e.target.open);hideTip();}},true);
   doc.addEventListener('keydown',e=>{if(e.key==='Escape'){hideTip();resetRing();}});doc.addEventListener('visibilitychange',()=>{if(doc.hidden){stop();hideTip();resetRing();}});root.addEventListener('resize',hideTip);root.addEventListener('scroll',hideTip,{passive:true});reduced.addEventListener?.('change',()=>{stop();hideTip();});
   return {render,reset,setContext,setSelection,loading};
  }
