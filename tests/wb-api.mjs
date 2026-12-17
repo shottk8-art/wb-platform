@@ -1,3 +1,4 @@
+import {queueForecastRecovery} from '../supabase/functions/wb-api/stocks.ts';
 import {requireSections,actionSections} from '../supabase/functions/wb-api/sections.ts';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -64,7 +65,7 @@ check(() => assert.equal(upstreamError(429, 120).retryAfter, 120));
 
 // Exercise the real handler with mocked Supabase/WB boundaries. No credentials,
 // no real API calls, and no mutations of the user's shops.
-const core = { deferRequest,retrySeconds,ApiError, FINANCE_FIELDS, PILOT_USER_ID, PILOT_SHOP_ID, authorizeShop, authorizeDaily,readDaily,cabinetPeriod, processCabinetSource, readCabinet, readCabinetTrend, monthSettings, keyInfo, pageCursor, sanitizeRows, summarize, upstreamError, validateKey, validatePeriod, validateShopId, processPage };
+const core = { queueForecastRecovery,deferRequest,retrySeconds,ApiError, FINANCE_FIELDS, PILOT_USER_ID, PILOT_SHOP_ID, authorizeShop, authorizeDaily,readDaily,cabinetPeriod, processCabinetSource, readCabinet, readCabinetTrend, monthSettings, keyInfo, pageCursor, sanitizeRows, summarize, upstreamError, validateKey, validatePeriod, validateShopId, processPage };
 const source = readFileSync(new URL('../supabase/functions/wb-api/index.ts', import.meta.url), 'utf8').replace(/^import .*;\n/gm, '');
 let handler, authenticatedId = PILOT_USER_ID, owner = true, claimWait = 0, upstreamStatus = 204, upstreamRows = null;
 let dbWrites = [], outbound = [], leaseAccepted = true, upstreamRetry = null, rpcCalls=[];

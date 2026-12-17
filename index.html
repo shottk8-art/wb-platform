@@ -27,15 +27,16 @@
 <meta name="twitter:description" content="Экономика маркетплейсов в одном понятном дашборде.">
 <meta name="twitter:image" content="https://wb-platform.netlify.app/assets/icons/og-banner.jpg">
 
-<link rel="stylesheet" href="/assets/styles.css?v=20261012-no-orders1">
+<link rel="stylesheet" href="/assets/styles.css?v=20261217-audit1">
 <link rel="stylesheet" href="/assets/responsive.css?v=20261010-settings2">
-<link rel="stylesheet" href="/assets/corbel.css?v=20261019-blocks3">
-<link rel="stylesheet" href="/assets/reference.css?v=20261023-direct1">
+<link rel="stylesheet" href="/assets/corbel.css?v=20261217-audit1">
+<link rel="stylesheet" href="/assets/reference.css?v=20261217-audit1">
 <link rel="stylesheet" href="/assets/sku-products.css?v=20261019-headers1">
 <link rel="stylesheet" href="/assets/entry.css?v=20261206-mobile1">
 <script src="/assets/corbel.js?v=20261019-icon1"></script>
 <script src="/assets/corbel-motion.js?v=20261019-motion2" defer></script>
 <script src="/assets/corbel-components.js?v=20261019-shop1" defer></script>
+<link rel="stylesheet" href="/assets/workspace.css?v=20261217-audit1">
 </head>
 <body class="corbel">
 <button class="shell-icon-button standalone-theme entry-theme" type="button" data-theme-toggle aria-label="Включить тёмную тему" aria-pressed="false"><svg data-moon viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 14.2A8.5 8.5 0 0 1 9.8 3.5 8.5 8.5 0 1 0 20.5 14.2Z"/></svg><svg data-sun viewBox="0 0 24 24" aria-hidden="true" hidden><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg></button>
@@ -59,11 +60,14 @@
     <p class="auth-demo"><a href="/demo.html">Посмотреть демо без регистрации</a></p>
 
     <div class="divider-or">или</div>
-    <label for="shopSlugInput">Открыть витрину магазина по ссылке</label>
-    <div class="shop-lookup">
-      <input type="text" id="shopSlugInput" placeholder="slug-магазина">
-      <button class="ghost" id="openShopBtn">Открыть <svg class="icon"><use href="#icon-arrow-right"/></svg></button>
-    </div>
+    <form id="shopLookup">
+      <label for="shopSlugInput">Витрина магазина</label>
+      <div class="shop-lookup">
+        <input type="text" id="shopSlugInput" placeholder="Ссылка или код магазина" required autocomplete="off" autocapitalize="none" spellcheck="false" aria-describedby="shopLookupHint">
+        <button type="submit" class="ghost" id="openShopBtn">Открыть <svg class="icon"><use href="#icon-arrow-right"/></svg></button>
+      </div>
+      <div id="shopLookupHint" class="auth-msg err" role="status"></div>
+    </form>
   </div>
   <div class="dev-credit">Разработано · <a href="https://t.me/karlshott" target="_blank" rel="noopener">@karlshott</a></div>
 </div>
@@ -85,16 +89,19 @@
 
   <main class="wrap" style="padding-top:24px; padding-bottom:60px;">
     <div class="section">
-      <div class="period-bar">
-        <select id="periodSelect"></select>
+      <div class="public-period">
+        <div class="period-bar"><select id="periodSelect" aria-label="Месяц отчёта" disabled></select></div>
+        <span id="publicStatus" class="hint" role="status">Загружаем доступные месяцы…</span>
+        <button id="publicRetry" class="ghost small" type="button" hidden>Повторить</button>
       </div>
     </div>
 
-    <section class="section">
+    <section class="section" id="publicMetrics" hidden>
       <div class="kpi-row" id="kpiRow"></div>
+      <div class="kpi-row" id="secondaryKpiRow"></div>
     </section>
 
-    <section class="section analytics-section">
+    <section class="section analytics-section" id="publicAnalytics" hidden>
       <div class="grid-2 analytics-grid">
         <div>
           <div class="section-head"><h2>Структура расходов</h2><span class="hint">руб. за период</span></div>
@@ -159,15 +166,27 @@
 <script src="/assets/auth.js"></script>
 <script src="/assets/expense-traffic.js?v=20261202-sales-share1"></script>
 <script src="/assets/sku-products.js?v=20261019-products1"></script>
-<script src="/assets/dashboard.js?v=20261210-loyalty-reference1"></script>
+<script src="/assets/dashboard.js?v=20261217-audit1"></script>
 <script>
 (function () {
   // /s/<slug> доходит до браузера как есть (Netlify рерайтит на сервере,
   // адресная строка и location.search этого не видят) — слаг берём из
   // пути; ?shop=<slug> (кнопка "Открыть витрину") остаётся как запасной вариант.
   const params = new URLSearchParams(location.search);
-  const pathMatch = location.pathname.match(/^\/s\/([^/]+)/);
-  const slug = (pathMatch && decodeURIComponent(pathMatch[1])) || params.get("shop");
+  function storefrontCode(input) {
+    const raw = input.trim();
+    const valid = code => /^[a-z0-9_-]+$/i.test(code) ? code.toLowerCase() : "";
+    if (valid(raw)) return valid(raw);
+    try {
+      const url = new URL(raw, location.origin);
+      if (url.origin !== location.origin) return "";
+      const path = url.pathname.match(/^\/s\/([^/]+)\/?$/);
+      if (path) return valid(decodeURIComponent(path[1]));
+      if (['/', '/index', '/index.html'].includes(url.pathname)) return valid(url.searchParams.get("shop") || "");
+    } catch { /* Invalid pasted or encoded URL. */ }
+    return "";
+  }
+  const slug = location.pathname.startsWith('/s/') ? storefrontCode(location.pathname) : storefrontCode(params.get("shop") || "");
 
   const loading = document.getElementById("loadingScreen");
   const authScreen = document.getElementById("authScreen");
@@ -184,15 +203,22 @@
     }
   }
   function showEntryError(error) {
+    publicScreen.hidden=true;
     loading.hidden=true;
     document.getElementById('authMsg').textContent='Не удалось проверить вход. Войдите через Telegram или обновите страницу.';
     console.error('Ошибка входного экрана',error);
     showAuthScreen();
   }
 
-  document.getElementById("openShopBtn").addEventListener("click", () => {
-    const v = document.getElementById("shopSlugInput").value.trim();
-    if (v) location.href = "/index.html?shop=" + encodeURIComponent(v);
+  const storeInput = document.getElementById("shopSlugInput"), lookupHint = document.getElementById("shopLookupHint");
+  storeInput.addEventListener("input", () => { lookupHint.textContent = ""; storeInput.setAttribute("aria-invalid","false"); });
+  document.getElementById("shopLookup").addEventListener("submit", event => {
+    event.preventDefault();
+    const code = storefrontCode(storeInput.value);
+    if (code) { location.href = "/s/" + encodeURIComponent(code); return; }
+    lookupHint.textContent = "Вставьте ссылку на витрину из настроек магазина или код после /s/.";
+    storeInput.setAttribute("aria-invalid","true");
+    storeInput.focus();
   });
 
   window.onTelegramAuth = async (tgUser) => {
@@ -222,43 +248,77 @@
     publicScreen.hidden = false;
     document.getElementById("shopTitle").textContent = shop.name;
 
-    const periodLists = await Promise.all(["wildberries", "ozon"].map((marketplace) => window.WBDashboard.loadPeriods(shop.id, marketplace)));
-    const periodMap = new Map();
-    periodLists.flat().forEach((period) => periodMap.set(`${period.year}-${period.month}`, period));
-    const periods = [...periodMap.values()].sort((a, b) => b.year - a.year || b.month - a.month);
-    const select = document.getElementById("periodSelect");
-    if (!periods.length) {
-      select.innerHTML = `<option>Нет полного комплекта отчётов</option>`;
-      return;
-    }
-    select.innerHTML = periods.map((p) => `<option value="${p.year}-${p.month}">${window.WBDashboard.formatPeriod(p.year, p.month)}</option>`).join("");
-    select.value = window.WBDashboard.defaultPeriodValue(periods);
-
-    async function renderPeriod() {
-      const [year, month] = select.value.split("-").map(Number);
-      const entries = await Promise.all(["wildberries", "ozon"].map(async (marketplace) => {
-        const data = await window.WBDashboard.loadPeriodData(shop.id, year, month, marketplace);
-        return { derived: window.WBDashboard.computeDerived(data.report, data.skus, data.costMap, shop.tax_rate), shop: { ...shop, marketplace } };
-      }));
-      const derived = window.WBDashboard.combineDerived(entries);
-
-      const prevDate = new Date(year, month - 2, 1);
-      let prevDerived = null;
-      try {
-        const previous = await Promise.all(["wildberries", "ozon"].map(async (marketplace) => {
-          const data = await window.WBDashboard.loadPeriodData(shop.id, prevDate.getFullYear(), prevDate.getMonth() + 1, marketplace);
-          return data.report ? { derived: window.WBDashboard.computeDerived(data.report, data.skus, data.costMap, shop.tax_rate), shop: { ...shop, marketplace } } : null;
+    const dashboard=window.WBDashboard;
+    const select=document.getElementById('periodSelect');
+    const status=document.getElementById('publicStatus'),retry=document.getElementById('publicRetry');
+    const metrics=document.getElementById('publicMetrics'),analytics=document.getElementById('publicAnalytics');
+    const marketplaces=['wildberries','ozon'],months=new Map();
+    const key=p=>`${p.year}-${p.month}`;
+    let request=0;
+    async function listPeriods(){
+      retry.hidden=true;
+      status.textContent='Загружаем доступные месяцы…';
+      try{
+        const lists=await Promise.all(marketplaces.map(m=>dashboard.loadPeriods(shop.id,m)));
+        months.clear();
+        // A month may be complete on only one marketplace.
+        lists.forEach((list,i)=>list.forEach(period=>{
+          if(!months.has(key(period)))months.set(key(period),{...period,sources:new Set()});
+          months.get(key(period)).sources.add(marketplaces[i]);
         }));
-        const available = previous.filter(Boolean);
-        if (available.length) prevDerived = window.WBDashboard.combineDerived(available);
-      } catch (e) { /* нет данных за прошлый месяц — сравнение не показываем */ }
-
-      window.WBDashboard.renderKPI(document.getElementById("kpiRow"), derived, prevDerived, "all");
-      window.WBDashboard.renderExpenses(document.getElementById("expList"), document.getElementById("expTotal"), document.getElementById("expChart"), derived, "all", prevDerived);
-      window.WBDashboard.renderSkuTable(document.getElementById("skuBody"), document.getElementById("skuFoot"), document.getElementById("skuHint"), document.getElementById("skuChart"), derived, prevDerived);
+        const periods=[...months.values()].sort((a,b)=>b.year-a.year||b.month-a.month);
+        select.replaceChildren(...periods.map(p=>new Option(dashboard.formatPeriod(p.year,p.month),key(p))));
+        if(!periods.length){
+          status.textContent='Пока нет месяцев с полным комплектом отчётов.';
+          retry.hidden=false;return;
+        }
+        select.disabled=false;
+        select.value=dashboard.defaultPeriodValue(periods);
+        window.WBShell?.components?.refreshSelects();
+        await renderPeriod();
+      }catch{
+        status.textContent='Не удалось загрузить список месяцев.';
+        retry.hidden=false;
+      }
     }
-    select.addEventListener("change", renderPeriod);
-    renderPeriod();
+    async function readMonth(period){
+      const entries=await Promise.all([...period.sources].map(async marketplace=>{
+        const data=await dashboard.loadPeriodData(shop.id,period.year,period.month,marketplace);
+        if(!data.report)throw new Error('Нет отчёта');
+        return {derived:dashboard.computeDerived(data.report,data.skus,data.costMap,shop.tax_rate),shop:{...shop,marketplace}};
+      }));
+      return entries.length===1?entries[0].derived:dashboard.combineDerived(entries);
+    }
+    async function renderPeriod(){
+      const period=months.get(select.value);
+      if(!period)return;
+      const ticket=++request;
+      retry.hidden=true;metrics.hidden=analytics.hidden=true;
+      status.textContent='Загружаем отчёты…';
+      const sources=[...period.sources],scope=sources.length===2?'all':sources[0];
+      const label=sources.map(m=>m==='ozon'?'Ozon':'Wildberries').join(' и ');
+      const prev=months.get(period.month===1?`${period.year-1}-12`:`${period.year}-${period.month-1}`);
+      const comparable=prev&&prev.sources.size===sources.length&&sources.every(m=>prev.sources.has(m));
+      try{
+        const derived=await readMonth(period);
+        if(ticket!==request)return;
+        const previous=comparable?await readMonth(prev).catch(()=>null):null;
+        if(ticket!==request)return;
+        metrics.hidden=analytics.hidden=false;
+        dashboard.renderKPI(document.getElementById('kpiRow'),derived,previous,scope);
+        dashboard.renderExpenses(document.getElementById('expList'),document.getElementById('expTotal'),document.getElementById('expChart'),derived,scope,previous);
+        dashboard.renderSkuTable(document.getElementById('skuBody'),document.getElementById('skuFoot'),document.getElementById('skuHint'),document.getElementById('skuChart'),derived,previous);
+        status.textContent=label+(previous?' · сравнение с предыдущим месяцем':comparable?' · не удалось загрузить сравнение':prev?' · за прошлый месяц другой набор площадок':' · нет данных за прошлый месяц');
+      }catch{
+        if(ticket!==request)return;
+        metrics.hidden=analytics.hidden=true;
+        status.textContent='Не удалось загрузить отчёт за выбранный месяц.';
+        retry.hidden=false;
+      }
+    }
+    select.addEventListener('change',renderPeriod);
+    retry.addEventListener('click',()=>select.disabled?listPeriods():renderPeriod());
+    await listPeriods();
   }
 
   async function initAuthGate() {
@@ -268,7 +328,7 @@
     showAuthScreen();
   }
 
-  if (slug) initPublic(slug);
+  if (slug) initPublic(slug).catch(showEntryError);
   else initAuthGate().catch(showEntryError);
 })();
 </script>

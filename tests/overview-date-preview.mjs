@@ -29,10 +29,11 @@ async function api(body){
  if(body.action==='operator_status')return {allowed:false,config:null};
  throw Error('Fixture forbids '+body.action);
 }
-http.createServer(async(req,res)=>{
+export const overviewServer=http.createServer(async(req,res)=>{
  const url=new URL(req.url,'http://localhost');res.setHeader('Cache-Control','no-store');
  if(url.pathname==='/functions/v1/wb-api'){let raw='';for await(const chunk of req)raw+=chunk;try{const result=await api(JSON.parse(raw));res.setHeader('Content-Type','application/json');res.end(JSON.stringify(result));}catch(e){res.writeHead(e.status||500,{'Content-Type':'application/json'});res.end(JSON.stringify({error:e.message}));}return;}
  if(url.pathname==='/responsive.html'){const width=Math.max(320,Math.min(2560,Number(url.searchParams.get('width'))||390)),height=Number(url.searchParams.get('height'))||844;res.setHeader('Content-Type','text/html;charset=utf-8');res.end(`<meta charset="utf-8"><style>body{margin:0}iframe{border:0;display:block}</style><iframe title="Проверка обзора" width="${width}" height="${height}" src="/app.html#overview"></iframe>`);return;}
  const file=path.resolve(root,'.'+(url.pathname==='/'?'/app.html':url.pathname));if(!file.startsWith(root+path.sep)||!url.pathname.startsWith('/assets/')&&!['/','/app.html'].includes(url.pathname)){res.writeHead(404);return res.end();}
  try{let content=fs.readFileSync(file);if(file.endsWith('app.html'))content=content.toString().replace(/<script src="https:\/\/cdn\.jsdelivr\.net\/npm\/@supabase[^>]*><\/script>/,bootstrap).replace(/<script src="\/assets\/(?:config|supabaseClient)\.js"><\/script>/g,'');res.setHeader('Content-Type',({'.html':'text/html;charset=utf-8','.js':'application/javascript','.css':'text/css','.svg':'image/svg+xml','.woff2':'font/woff2','.png':'image/png'})[path.extname(file)]||'application/octet-stream');res.end(content);}catch{res.writeHead(404);res.end();}
-}).listen(Number(process.env.PORT||4197),'127.0.0.1',()=>console.log('Synthetic full app: http://127.0.0.1:'+Number(process.env.PORT||4197)+'/app.html'));
+});
+if(process.argv[1]===import.meta.filename)overviewServer.listen(Number(process.env.PORT||4197),'127.0.0.1',()=>console.log('Synthetic full app: http://127.0.0.1:'+Number(process.env.PORT||4197)+'/app.html'));

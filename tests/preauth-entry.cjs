@@ -20,12 +20,22 @@ function setup({session=null,search='',pathname='/index.html',fail=false,session
   },supabaseClient:{from(table){calls.push(['table',table]);const q={select(){return q;},eq(k,v){calls.push([k,v]);return q;},maybeSingle:async()=>({data:null,error:null})};return q;}}};
   for(const feature of ['WBClientStart','WBOnboardingDraft','WBTestSubscription'])Object.defineProperty(window,feature,{get(){throw Error('Disabled feature read: '+feature);}});
   const state={window,document:{getElementById:node,querySelector:node,createElement:tag=>({...node('created-'+tag),tagName:tag})},
-    location:{search,pathname,href:''},URLSearchParams,console:{error(){}},setTimeout:fn=>fn(),Date,Promise};
+    location:{search,pathname,href:'',origin:'https://wb-platform.netlify.app'},URL,URLSearchParams,console:{error(){}},setTimeout:fn=>fn(),Date,Promise};
   vm.createContext(state);vm.runInContext(source,state);
   return{state,calls,node};
 }
 (async()=>{
   const guest=setup();await flush();
+  for(const value of ['store-1','/s/store-1','https://wb-platform.netlify.app/s/store-1/?source=test','https://wb-platform.netlify.app/index.html?shop=store-1']){
+    const screen=setup();screen.node('shopSlugInput').value=value;
+    screen.node('shopLookup').events.submit({preventDefault(){}});
+    assert.equal(screen.state.location.href,'/s/store-1');
+  }
+  for(const value of ['https://example.org/s/store-1','/s/%GG','неверный адрес']){
+    const screen=setup();screen.node('shopSlugInput').value=value;
+    screen.node('shopLookup').events.submit({preventDefault(){}});
+    assert.equal(screen.state.location.href,'');assert.ok(screen.node('shopLookupHint').textContent);
+  }
   assert.equal(guest.node('authScreen').hidden,false,'guest sees Telegram immediately');
   assert.equal(guest.node('loadingScreen').hidden,true);
   assert.equal(guest.node('telegramLoginBox').children.length,1);

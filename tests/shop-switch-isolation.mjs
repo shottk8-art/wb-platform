@@ -15,6 +15,8 @@ function fixture() {
   };
   el('priceMonitorLink').hidden=false;
   el('pmRows').textContent='price';
+  el('dzSalesStatus').textContent='file of toplash';
+  el('costSearch').value='toplash sku';
   el('shopSwitch').value='clariskin';
   el('periodSelect').value='2026-10';
   el('kpiRow').textContent='sales of toplash';
@@ -25,8 +27,8 @@ function fixture() {
   const state={sectionAllowed:()=>true,console,shop:{id:'toplash'},session:{user:{id:'owner'}},activeView:'overview',overviewScope:'wildberries',reportMarketplace:'wildberries',
     profitNotice:{reset(){el('profitNotice').hidden=true;}},clearProfitCostFilter(){el('profitCostFilter').hidden=true;},
     dashboardRequest:0,periodsRequest:0,shopChange:0,shopLoading:false,overviewPending:false,overviewLoadError:'',apiDisplayedPeriod:'toplash:wildberries:2026-10',periods:[],currentTrend:[],
-    document:{getElementById:el},localStorage:{setItem(){}},
-    window:{ToplashPrices:{setContext:id=>{if(id===null)el('pmRows').textContent='';}},WBAuth:{listMyShops:()=>{const d=deferred();lists.push(d);return d.promise;}},WBAnalysis:{reset(){}},
+    document:{getElementById:el,querySelectorAll:s=>s==='#secUploadForms .dz-status'?[el('dzSalesStatus')]:[]},localStorage:{setItem(){}},
+    window:{WBCostEditor:{reset:()=>{el('costSearch').value='';}},ToplashPrices:{setContext:id=>{if(id===null)el('pmRows').textContent='';}},WBAuth:{listMyShops:()=>{const d=deferred();lists.push(d);return d.promise;}},WBAnalysis:{reset(){}},
       WBApi:{setContext(){},subscribe:fn=>notify=fn},WBApiCabinet:{setContext(){},currentMonth:'2026-10'},
       WBDashboard:{loadPeriods:(shop,marketplace)=>{const d=deferred();loads.push({...d,shop,marketplace});return d.promise;},
         formatPeriod:(y,m)=>`${y}-${m}`,defaultPeriodValue:p=>`${p[0].year}-${p[0].month}`,
@@ -52,6 +54,8 @@ function fixture() {
   const f=fixture(); const switching=f.switchTo('clariskin');
   assert.equal(f.el('priceMonitorLink').hidden,true);
   assert.equal(f.el('pmRows').textContent,'');
+  assert.equal(f.el('dzSalesStatus').textContent,'');
+  assert.equal(f.el('costSearch').value,'');
   assert.equal(f.el('kpiRow').textContent,'','previous store KPI is removed synchronously');
   assert.equal(f.el('secondaryKpiRow').textContent,'','previous store advertising is removed synchronously');
   assert.equal(f.el('profitabilityValue').textContent,'—','previous store profitability is removed synchronously');
@@ -141,4 +145,43 @@ for(const [functionName,nextFunction,apiName,container] of [
   assert.equal(f.el(container).innerHTML,'current visit rows',apiName+' must reject an abandoned visit');
 }
 
+// Late settings acknowledgements must never change the selected shop, even on A/B/A.
+for(const action of ['shareToggle','saveTaxBtn','addMemberBtn']){
+  const f=fixture(),pending=deferred();
+  f.state.isOwner=()=>true;
+  f.state.clearTimeout=()=>{};
+  f.state.window.WBAuth.updateShop=f.state.window.WBAuth.addMember=()=>pending.promise;
+  vm.runInContext(html.slice(html.indexOf('    document.getElementById("shareToggle").addEventListener'),html.indexOf('    window.WBRange.wire(')),f.state);
+  f.el('taxRateInput').valueAsNumber=6;
+  f.el('taxRateInput').reportValidity=()=>true;
+  f.el('memberUsernameInput').value='example';
+  f.el('shareToggle').checked=true;
+  const saving=f.el(action).events[action==='shareToggle'?'change':'click']({target:f.el(action)});
+  assert.equal(f.el(action).disabled,true);
+  f.state.shopChange++;
+  f.state.shop={id:'smilebe',tax_rate:10,share_enabled:false};
+  f.el('memberUsernameInput').value='different';
+  pending.resolve({id:'toplash',tax_rate:6,share_enabled:true});
+  await saving;
+  assert.equal(f.state.shop.id,'smilebe');
+  assert.equal(f.state.shop.tax_rate,10);
+  assert.equal(f.state.shop.share_enabled,false);
+  assert.equal(f.el('memberUsernameInput').value,'different');
+}
+{
+  const f=fixture();
+  f.state.isOwner=()=>true;
+  f.state.clearTimeout=()=>{};
+  f.state.shop.share_enabled=false;
+  f.state.window.WBAuth.updateShop=async()=>{throw Error('offline');};
+  vm.runInContext(html.slice(html.indexOf('    document.getElementById("shareToggle").addEventListener'),html.indexOf('    window.WBRange.wire(')),f.state);
+  const control=f.el('shareToggle');control.checked=true;
+  await control.events.change({target:control});
+  assert.equal(control.checked,false);
+  assert.equal(control.disabled,false);
+  f.el('taxRateInput').reportValidity=()=>false;
+  let writes=0;f.state.window.WBAuth.updateShop=async()=>{writes++;};
+  await f.el('saveTaxBtn').events.click();
+  assert.equal(writes,0,'blank tax cannot overwrite the saved rate');
+}
 console.log('Shop switch isolation: PASS (immediate reset, concurrent API status, both response orders, rapid A/B/A, stale API/file data and auxiliary tables).');

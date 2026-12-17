@@ -6,6 +6,10 @@
     );
     return;
   }
+  if (!window.supabase?.createClient) {
+    console.error("Не удалось загрузить библиотеку подключения к магазину.");
+    return;
+  }
   window.supabaseClient = window.supabase.createClient(
     window.WB_CONFIG.SUPABASE_URL,
     window.WB_CONFIG.SUPABASE_ANON_KEY

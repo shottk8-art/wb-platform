@@ -25,8 +25,9 @@
  if(!form)return;
  let source=null,generation=0,busy=false,toArchive=null,toDecide=null,lastUser=null,listFailed=false;
  function note(node,message='',error=false){set(node,message);node.dataset.error=String(error);}
+ const lockedFields=new Set(form.querySelectorAll('[disabled]'));
  function formBusy(value){
-  for(const field of form.querySelectorAll('fieldset,input,textarea,button'))field.disabled=value;
+  for(const field of form.querySelectorAll('fieldset,input,textarea,button'))field.disabled=value||lockedFields.has(field);
   form.setAttribute('aria-busy',String(value));
  }
  function working(value){
@@ -47,7 +48,7 @@
  const useSession=()=>window.WBAuth?.getSession?.();
  async function request(action,payload={},session){
   if(!session)session=await useSession();
-  if(!session?.access_token)throw Object.assign(new Error('Войди в панель.'),{status:401});
+  if(!session?.access_token)throw Object.assign(new Error('Войдите в панель.'),{status:401});
   const url=window.WB_CONFIG?.SUPABASE_URL,key=window.WB_CONFIG?.SUPABASE_ANON_KEY;
   if(!url||!key)throw new Error('Настройки подключения недоступны.');
   let response;
@@ -59,8 +60,8 @@
    });
   }catch{throw Object.assign(new Error('Нет ответа от сервера.'),{indeterminate:action!=='list'});}
   if(!response.ok){
-   const messages={400:'Проверь артикул и текст цели.',401:'Войди в панель.',403:'Пульт доступен только владельцу.',404:'Этот раздел или запись пока недоступны.',409:'Запись уже изменилась. Обнови список.',429:'Слишком много запросов. Подожди и обнови список.'};
-   throw Object.assign(new Error(messages[response.status]||'Сервис не ответил. Попробуй позже.'),{status:response.status,indeterminate:action!=='list'&&response.status>=500});
+   const messages={400:'Проверьте артикул и текст цели.',401:'Войдите в панель.',403:'Пульт доступен только владельцу.',404:'Этот раздел или запись пока недоступны.',409:'Запись уже изменилась. Обновите список.',429:'Слишком много запросов. Подожди и обновите список.'};
+   throw Object.assign(new Error(messages[response.status]||'Сервис не ответил. Попробуйте позже.'),{status:response.status,indeterminate:action!=='list'&&response.status>=500});
   }
   if(action!=='list')return;
   const data=await response.json();
@@ -106,7 +107,7 @@
   const goals=source.goals.filter(g=>(!filterShop||g.shop===filterShop)&&(!filterStatus||g.status===filterStatus)).sort(newFirst);
   set($('Count'),goals.length?('Показано: '+goals.length+' из '+source.goals.length):'Показано: 0');
   if(!goals.length){
-   add(root,'p','goals-empty',source.goals.length?'Нет целей с такими фильтрами.':'Целей пока нет. Добавь первую в форме выше.');
+   add(root,'p','goals-empty',source.goals.length?'Нет целей с такими фильтрами.':'Целей пока нет. Добавьте первую в форме выше.');
    return;
   }
   for(const g of goals){
@@ -170,7 +171,7 @@
   try{
    const session=await useSession();
    if(marker!==generation)return false;
-   if(!session?.access_token)throw Object.assign(new Error('Войди в панель.'),{status:401});
+   if(!session?.access_token)throw Object.assign(new Error('Войдите в панель.'),{status:401});
    const uid=session.user?.id||null;
    if(lastUser&&uid!==lastUser){
     form.reset();note($('FormStatus'));state('Проверяю доступ','Загружаю данные текущего аккаунта.');
@@ -187,7 +188,7 @@
    listFailed=true;
    if(e.status===401||e.status===403){
     lastUser=null;form.reset();note($('FormStatus'));
-    state(e.status===401?'Нужно войти':'Нет доступа',e.status===401?'Открой панель продавца и войди под своим аккаунтом.':'Пульт доступен только владельцу магазина.',{login:e.status===401});
+    state(e.status===401?'Нужно войти':'Нет доступа',e.status===401?'Откройте панель продавца и войдите под своим аккаунтом.':'Пульт доступен только владельцу магазина.',{login:e.status===401});
    }else if(source)note($('ListStatus'),'Не удалось обновить данные. Показан последний полученный список.',true);
    else state('Не удалось загрузить цели',e.message,{retry:true});
    return false;
@@ -196,7 +197,7 @@
  async function mutate(action,payload,notice){
   if(busy||!source)return;
   if(listFailed){
-   note(notice,'Сначала обнови список: прошлый запрос не подтвердился.',true);
+   note(notice,'Не удалось подтвердить предыдущий запрос. Обновите список.',true);
    return;
   }
   const marker=generation;
@@ -213,8 +214,8 @@
      const job=p&&flow?.jobState(source,p);
      const info=action==='approve'?
       (ok&&p?.status==='approved'&&job==='queued'?'Эксперимент в очереди. Ничего не применено в WB.':
-       ok&&p?.status==='approved'?'Согласование записано; постановка в очередь не подтверждена.':'Не удалось проверить очередь. Обнови список.'):
-      (ok&&p?.status==='rejected'?'Предложение отклонено.':'Не удалось проверить решение. Обнови список.');
+       ok&&p?.status==='approved'?'Согласование записано; постановка в очередь не подтверждена.':'Не удалось проверить очередь. Обновите список.'):
+      (ok&&p?.status==='rejected'?'Предложение отклонено.':'Не удалось проверить решение. Обновите список.');
      note(notice,info,!(ok&&((action==='approve'&&p?.status==='approved')||(action==='reject'&&p?.status==='rejected'))));
     }else note(notice,action==='create'?(ok?'Цель добавлена.':'Цель сохранена. Список пока не обновился.'):
       (ok?'Цель перенесена в архив.':'Цель в архиве. Список пока не обновился.'));
@@ -222,8 +223,8 @@
   }catch(e){
    if(marker!==generation)return;
    if(e.status===401||e.status===403){await refresh();return;}
-   if(e.indeterminate){listFailed=true;note(notice,'Не удалось подтвердить результат. Обнови список перед повтором.',true);}
-   else if(proposalDecision&&e.status===409){listFailed=true;note(notice,'Версия предложения изменилась. Обнови список и прочитай новый план.',true);}
+   if(e.indeterminate){listFailed=true;note(notice,'Не удалось подтвердить результат. Обновите список перед повтором.',true);}
+   else if(proposalDecision&&e.status===409){listFailed=true;note(notice,'Версия предложения изменилась. Обновите список и прочитайте новый план.',true);}
    else note(notice,e.message,true);
   }finally{if(marker===generation)working(false);}
  }
@@ -256,7 +257,7 @@
  auth?.onAuthStateChange?.((event,session)=>{
   if(event==='SIGNED_OUT'){
    ++generation;lastUser=null;listFailed=false;working(false);form.reset();note($('FormStatus'));
-   state('Нужно войти','Сессия завершилась. Войди заново.',{login:true});
+   state('Нужно войти','Сессия завершилась. Войдите заново.',{login:true});
   }else if(event==='SIGNED_IN'&&session?.user?.id!==lastUser){
    ++generation;form.reset();note($('FormStatus'));
    state('Проверяю доступ','Загружаю данные текущего аккаунта.');

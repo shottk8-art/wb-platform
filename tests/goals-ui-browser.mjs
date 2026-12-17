@@ -5,9 +5,9 @@ const require=createRequire(import.meta.url);
 const {chromium}=require(process.env.GOALS_PLAYWRIGHT||'playwright-core');
 const opts={headless:true,args:['--no-sandbox']};
 if(process.env.GOALS_CHROMIUM)opts.executablePath=process.env.GOALS_CHROMIUM;
-const [doc,css,script,workflow]=await Promise.all(['goals.html','assets/goals.css','assets/goals.js','assets/goals-workflow.js'].map(p=>fs.readFile(new URL('../'+p,import.meta.url),'utf8')));
+const [doc,theme,reference,css,script,workflow]=await Promise.all(['goals.html','assets/corbel.css','assets/reference.css','assets/goals.css','assets/goals.js','assets/goals-workflow.js'].map(p=>fs.readFile(new URL('../'+p,import.meta.url),'utf8')));
 const html=doc.replace(/<script[^>]*>[\s\S]*?<\/script>/g,'')
- .replace(/<link rel="stylesheet"[^>]+>/,'<style>'+css+'<\/style>');
+ .replace(/<link rel="stylesheet"[^>]+>/g,'').replace('</head>','<style>'+theme+reference+css+'<\/style></head>');
 const browser=await chromium.launch(opts);
 try{
  const page=await browser.newPage({viewport:{width:320,height:780}});
@@ -111,7 +111,7 @@ try{
  assert.match(await page.locator('#goalsCount').innerText(),/1 из 1/);
  assert.equal(await page.locator('#goalsArticles option').first().getAttribute('value'),'1000010001');
  await page.getByLabel('Артикул товара WB').fill('0001-2');
- await page.getByLabel('Чего хочешь добиться?').fill('Вывести маржу из минуса.\nСохранять объём.');
+ await page.getByLabel('Чего хотите добиться?').fill('Вывести маржу из минуса.\nСохранять объём.');
  await page.getByRole('button',{name:'Создать цель'}).click();
  await page.getByRole('heading',{name:'Вывести маржу из минуса.'}).waitFor();
  const calls=await page.evaluate(()=>window.goalsMock.reqs);

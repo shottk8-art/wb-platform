@@ -11,10 +11,15 @@
   let rangePicker=null,defaultRange=true;
   let context=null,active=false,epoch=0,ticket=0,timer=null,busy=false,data=null,chart=null,selected=null,mode='daily',style='bar';
   const tone=value=>value==null?'':Number(value)<0?'loss':'gain';
+  const signedPercent=percent=>{
+    const n=Number(percent),absolute=Math.abs(n);
+    if(absolute>0&&absolute<.05)return n<0?'снижение < 0,1%':'рост < 0,1%';
+    return (n>0?'+':'')+n.toLocaleString('ru-RU',{maximumFractionDigits:1})+'%';
+  };
   const changeMarkup=change=>{
     if(!change)return '<span class="daily-change">—</span>';
     const value=Number(change.amount),direction=value>0?'up':value<0?'down':'flat';
-    const percent=change.percent==null?'':` · ${change.percent>0?'+':''}${Number(change.percent).toLocaleString('ru-RU',{maximumFractionDigits:1})}%`;
+    const percent=change.percent==null?'':' · '+signedPercent(change.percent);
     return `<span class="daily-change" data-direction="${direction}"><span>${value>0?'+':''}${safe(money(change.amount))}</span>${percent?`<span>${safe(percent)}</span>`:''}</span>`;
   };
   function reset() {
@@ -82,7 +87,7 @@
         const delta=now==null || before==null || before===0?null:(now-before)/Math.abs(before)*100;
         return {month:dateLabel(row.date),value:now,secondary:before,secondaryLabel:'Предыдущий период',secondaryUnit:'₽',
           comparisonLabel:row.previous_period?.date?'К '+dateLabel(row.previous_period.date):'К предыдущему периоду',delta,
-          sentiment:delta==null || delta===0?'neutral':delta>0?'up':'down',deltaText:delta==null?'—':(delta>0?'+':'')+delta.toFixed(1)+'%'};},
+          sentiment:delta==null || delta===0?'neutral':delta>0?'up':'down',deltaText:delta==null?'—':signedPercent(delta)};},
       onChoose:index=>selectDay(rows[index].date),
     };
     const datasets=[{label:metric.label,data:values,sellerInteraction:interaction,

@@ -26,7 +26,7 @@
   function create(anchor=new Date()){
     const today=iso(new Date(anchor.getTime()+3*3600000)),current=today.slice(0,7),date=new Date(today+'T00:00:00Z');
     const periods=Array.from({length:13},(_,i)=>{const d=new Date(Date.UTC(date.getUTCFullYear(),date.getUTCMonth()-12+i,1));return {year:d.getUTCFullYear(),month:d.getUTCMonth()+1};});
-    const state={name:'NOVALAB · демомагазин',taxRate:6,costs:new Map(catalogue.map(p=>[p.article,p.cost])),manual:new Map(),excluded:new Set(['balm']),removedReports:new Set(),alertDays:14,targetDays:30};
+    const state={name:'NOVALAB · демомагазин',taxRate:6,costs:new Map(catalogue.map(p=>[p.article,p.cost])),manual:new Map(),excluded:new Set(['balm']),warehouseRules:{},revision:0,removedReports:new Set(),alertDays:14,targetDays:30};
     const members=[{id:1,username:'demo_anna',joined:true},{id:2,username:'demo_ivan',joined:false}];
     const cache=new Map();
     const end=m=>m===current?today:monthEnd(m);
@@ -100,7 +100,11 @@
       return {status:'ready',method:'direct_only',products,totals,period:{dateFrom:from,dateTo:to},months,common_expenses:[{key:'media',label:'Медийная реклама магазина',amount:rub(sum(rows,'media'))},...['operational','external'].map((k,i)=>({key:k,label:i?'Внешнее продвижение':'Операционные расходы',amount:partial?null:rub(months.reduce((n,m)=>n+cents((state.manual.get(marketplace+':'+m)||{operational:12000,external:5000})[k]),0)),excluded:partial}))],excluded_expenses:partial?['operational','external']:[],updated_at:anchor.toISOString()};
     }
     function stocks(){
-      const warehouses=[{id:'wb-kazan',name:'Казань',kind:'wb',region:'Татарстан'},{id:'wb-elektro',name:'Электросталь',kind:'wb',region:'Московская область'},{id:'fbs',name:'Склад продавца',kind:'seller'}];
+      const warehouses=[
+        {id:'wb-cfo',name:'Склад WB РФ ЦФО',kind:'wb'},
+        {id:'wb-pfo',name:'Склад WB РФ ПФО',kind:'wb'},
+        {id:'fbs',name:'Москва',kind:'seller'}
+      ].map(w=>({...w,tracked:true,alert_days:state.alertDays,target_days:state.targetDays,...state.warehouseRules[w.id]}));
       const quantities=[12,0,180,62,19,360],last=month(key(periods.at(-2))),demandDays=last.days.length;
       const products=catalogue.map((p,i)=>{
         const quantity=quantities[i],orders=Math.round(last.skus[i].bought_qty*1.32),daily_orders=orders/demandDays,days_left=quantity/daily_orders,excluded=state.excluded.has(p.article);
@@ -109,7 +113,19 @@
           warehouses:warehouses.map((w,j)=>({id:w.id,quantity:counts[j],to_client:j===0?8+i:0,from_client:j===0?i:0,sizes:[]}))};
       });
       const tracked=products.filter(p=>!p.excluded);
-      return {status:'ready',fetched_at:anchor.toISOString(),stale:false,error:null,settings:{alert_days:state.alertDays,target_days:state.targetDays},inventory:{products,warehouses,demand:{from:key(periods.at(-2))+'-01',to:monthEnd(key(periods.at(-2))),days:demandDays},totals:{products:tracked.length,quantity:sum(tracked,'quantity'),warehouses:warehouses.length,out:tracked.filter(p=>p.status==='out').length,low:tracked.filter(p=>p.status==='low').length,unknown:0,excluded:products.length-tracked.length}}};
+      // Separate synthetic 28-day forecasts for the current logistics screen.
+      const locations=products.flatMap(p=>p.warehouses.map((row,j)=>{
+        const w=warehouses[j],seller=w.kind==='seller';
+        const units=Math.round(28*p.daily_orders*[.46,.32,.22][j]);
+        const rate=units/28,left=rate>0?row.quantity/rate:null;
+        return {...row,...w,warehouse:w.name,key:p.nm_id+'@'+w.id,nm_id:p.nm_id,article:p.article,name:p.name,excluded:p.excluded,
+          forecast_basis:seller?'orders':'stock_change',daily_orders:seller?rate:null,daily_depletion:seller?null:rate,
+          days_left:left,status:row.quantity===0?'out':left==null?'unknown':left<=w.alert_days?'low':'ok',
+          recommended:Math.max(0,Math.ceil(rate*w.target_days-row.quantity))};
+      }));
+      const logistics={locations,warehouses,demand:{from:add(today,-28),to:add(today,-1),days:28,seller:true},depletion:{from:add(today,-28)+'T00:00:00Z'}};
+      const settings={alert_days:state.alertDays,target_days:state.targetDays,warehouse_rules:state.warehouseRules,revision:state.revision};
+      return {status:'ready',fetched_at:anchor.toISOString(),stale:false,error:null,settings,inventory:{products,warehouses,logistics,demand:{from:key(periods.at(-2))+'-01',to:monthEnd(key(periods.at(-2))),days:demandDays},totals:{products:tracked.length,quantity:sum(tracked,'quantity'),warehouses:warehouses.length,out:tracked.filter(p=>p.status==='out').length,low:tracked.filter(p=>p.status==='low').length,unknown:0,excluded:products.length-tracked.length}}};
     }
     const codes=[{id:'demo-promo-01',name:'Первый заказ',code:'HELLO10'},{id:'demo-promo-02',name:'Уход за собой',code:'CARE15'},{id:'demo-promo-03',name:'Набор недели',code:'WEEK10'},{id:'demo-promo-04',name:'Друзья бренда',code:'FRIENDS'}];
     function promos(from,to){

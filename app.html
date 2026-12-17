@@ -13,12 +13,12 @@
 <link rel="manifest" href="/site.webmanifest">
 <meta name="theme-color" content="#f5f5f7">
 
-<link rel="stylesheet" href="/assets/styles.css?v=20261012-no-orders1">
+<link rel="stylesheet" href="/assets/styles.css?v=20261217-audit1">
 <link rel="stylesheet" href="/assets/wb-api.css?v=20261113-media2">
 <link rel="stylesheet" href="/assets/gf-promo.css?v=20261206-guard-ui1">
 <link rel="stylesheet" href="/assets/responsive.css?v=20261010-settings2">
-<link rel="stylesheet" href="/assets/corbel.css?v=20261210-expense-collapse1">
-<link rel="stylesheet" href="/assets/reference.css?v=20261118-access1">
+<link rel="stylesheet" href="/assets/corbel.css?v=20261217-audit1">
+<link rel="stylesheet" href="/assets/reference.css?v=20261217-audit1">
 <link rel="stylesheet" href="/assets/sku-products.css?v=20261019-headers1">
 <link rel="stylesheet" href="/assets/shop-name.css?v=20261022-rename1">
 <link rel="stylesheet" href="/assets/profit-notice.css?v=20261023-profit1">
@@ -26,15 +26,16 @@
 <script src="/assets/corbel.js?v=20261019-icon1"></script>
 <script src="/assets/corbel-motion.js?v=20261019-motion2" defer></script>
 <script src="/assets/corbel-components.js?v=20261204-ozon-ads1" defer></script>
-<script src="/assets/reference.js?v=20261118-access1" defer></script>
+<script src="/assets/reference.js?v=20261217-audit1" defer></script>
 <link rel="stylesheet" href="/assets/unit-economics.css?v=20261119-period2">
 <link rel="stylesheet" href="/assets/unit-calculator.css?v=20261204-calculator1">
-<link rel="stylesheet" href="/assets/stocks.css?v=20261214-fbw-regions3">
+<link rel="stylesheet" href="/assets/stocks.css?v=20261217-audit1">
 <link rel="stylesheet" href="/assets/date-range.css?v=20261119-period2">
 <link rel="stylesheet" href="/assets/overview-dates.css?v=20261210-dates1">
 <link rel="stylesheet" href="/assets/loyalty.css?v=20261210-loyalty1">
 <link rel="stylesheet" href="/assets/ozon-ads.css?v=20261204-ozon-ads1">
 <link rel="stylesheet" href="/assets/price-monitor.css?v=20261217-2">
+<link rel="stylesheet" href="/assets/workspace.css?v=20261217-audit1">
 </head>
 <body class="corbel">
 
@@ -319,10 +320,10 @@
       <div class="card settings-tax-card">
         <div class="tax-rate-field">
           <label for="taxRateInput">Ставка налога, %</label>
-          <input type="number" id="taxRateInput" min="0" max="100" step="0.1">
+          <input type="number" id="taxRateInput" min="0" max="100" step="0.1" required inputmode="decimal">
         </div>
         <button class="primary" id="saveTaxBtn">Сохранить</button>
-        <span class="save-hint" id="taxSaveHint"></span>
+        <span class="save-hint" id="taxSaveHint" role="status"></span>
       </div>
       </div></div>
     </section>
@@ -361,7 +362,7 @@
       <div class="report-market-switch">
         <div>
           <strong>Выберите маркетплейс</strong>
-          <span>Обе площадки подключаются к магазину, выбранному слева</span>
+          <span>Отчёты будут добавлены в выбранный магазин</span>
         </div>
         <div class="segmented-control" id="reportMarketplace" aria-label="Маркетплейс для загрузки отчётов">
           <button type="button" data-marketplace="wildberries">Wildberries</button>
@@ -404,8 +405,8 @@
         <div class="dropzone" id="dzSales" role="button" tabindex="0" aria-label="Загрузить отчёт Продажи Wildberries">
           <div class="dz-title"><svg class="icon"><use href="#icon-upload"/></svg> Отчёт «Продажи» (по артикулам)</div>
           <div class="dz-period-row" onclick="event.stopPropagation()">
-            <select id="salesYear"></select>
-            <select id="salesMonth"></select>
+            <select id="salesYear" aria-label="Год отчёта"></select>
+            <select id="salesMonth" aria-label="Месяц отчёта"></select>
           </div>
           <div class="dz-hint">Укажите месяц выгрузки, затем перетащите файл или нажмите, чтобы выбрать.</div>
           <a class="dz-link" href="https://seller.wildberries.ru/analytics-reports/sales" target="_blank" rel="noopener" onclick="event.stopPropagation()">Скачать на Wildberries <svg class="icon icon-sm"><use href="#icon-external"/></svg></a>
@@ -775,7 +776,7 @@
     <section class="section app-view" id="secCosts" data-view="costs">
       <div class="section-head">
         <h2>Себестоимость по артикулам</h2>
-        <span class="hint">единая для Wildberries и Ozon — заполните вручную или файлом, действует до изменения</span>
+        <span class="hint">Общая для Wildberries и Ozon. Введите цены вручную или загрузите файл.</span>
         <button class="ghost small" id="importCostsBtn"><svg class="icon icon-sm"><use href="#icon-upload"/></svg> Импортировать файлом</button>
         <input type="file" id="importCostsFile" accept=".xlsx,.xls" hidden>
         <button class="collapse-btn" type="button" aria-expanded="true" title="Свернуть/развернуть"><svg class="icon"><use href="#icon-chevron"/></svg></button>
@@ -783,6 +784,17 @@
       <div class="collapsible-body"><div>
       <div class="card">
         <div class="profit-cost-filter" id="profitCostFilter" hidden><p id="profitCostFilterLabel"></p><button class="ghost small" id="showAllCosts" type="button">Показать все товары</button></div>
+        <div id="costTools" class="cost-tools" hidden>
+          <div class="cost-tools-top"><h3>Товары <span id="costVisible" aria-live="polite"></span></h3>
+            <label class="catalogue-search"><svg aria-hidden="true" class="icon"><use href="#icon-search"/></svg><input id="costSearch" type="search" placeholder="Артикул или название" aria-label="Поиск по артикулу или названию"></label>
+          </div>
+          <div id="costFilters" role="group" aria-label="Статус себестоимости">
+            <button type="button" aria-pressed="true" data-cost-scope="all">Все <span id="costTotal"></span></button>
+            <button type="button" aria-pressed="false" data-cost-scope="missing">Не заполнено <span id="costMissing"></span></button>
+            <button type="button" aria-pressed="false" data-cost-scope="edited">Не сохранено <span id="costEdited"></span></button>
+          </div>
+        </div>
+        <div id="costNoMatches" class="cost-empty" hidden><span id="costEmptyMessage"></span><button type="button" class="ghost small" id="costReset">Показать все</button></div>
         <div class="tablewrap">
           <table class="costs">
             <thead><tr><th>Артикул</th><th>Наименование</th><th>Себестоимость за шт., ₽</th><th></th></tr></thead>
@@ -817,14 +829,14 @@
 <script src="/assets/ozon-ads-import.js?v=20261204-unit-ads1"></script>
 <script src="/assets/promo-range.js?v=20261119-period2"></script>
 <script src="/assets/daily-range.js?v=20261119-period2"></script>
-<script src="/assets/daily-analytics.js?v=20261119-period2"></script>
+<script src="/assets/daily-analytics.js?v=20261217-audit1"></script>
 <script src="/assets/unit-calculator.js?v=20261204-calculator1"></script>
 <script src="/assets/unit-economics.js?v=20261204-calculator1"></script>
 <script src="/assets/trend-interaction.js?v=20261113-media2"></script>
 <script src="/assets/expense-traffic.js?v=20261202-sales-share1"></script>
 <script src="/assets/sku-products.js?v=20261019-products1"></script>
 <script src="/assets/profit-notice.js?v=20261027-sales1"></script>
-<script src="/assets/dashboard.js?v=20261210-loyalty-reference1"></script>
+<script src="/assets/dashboard.js?v=20261217-audit1"></script>
 <script src="/assets/period-range.js?v=20261210-period-modes2"></script>
 <script src="/assets/overview-dates.js?v=20261210-comparison3"></script>
 <script src="/assets/loyalty.js?v=20261210-loyalty1"></script>
@@ -834,6 +846,7 @@
 <script src="/assets/wb-operator.js?v=20261206-guard-ui1"></script>
 <script src="/assets/wb-api-cabinet.js?v=20261210-loyalty-reference1"></script>
 <script src="/assets/stock-geography.js?v=20261214-fbw-regions3"></script><script src="/assets/stock-dashboard.js?v=20261214-fbw-regions3"></script>
+<script src="/assets/cost-editor.js?v=20261217-1"></script>
 <script src="/assets/price-monitor.js?v=20261217-2"></script>
 <script src="/assets/stocks.js?v=20261214-fbw-regions3"></script>
 <script src="/assets/promo-navigation.js?v=20261118-access1"></script>
@@ -864,7 +877,8 @@
   function applyProfitCostFilter() {
     const filter = profitCostFilter?.shopId === shop?.id ? profitCostFilter : null;
     const keys = new Set((filter?.articles || []).map(window.WBDashboard.articleKey));
-    for(const row of document.querySelectorAll('#costsBody tr[data-article]')) row.hidden=!!filter && !keys.has(window.WBDashboard.articleKey(row.dataset.article));
+    if(window.WBCostEditor)window.WBCostEditor.restrict(filter?keys:null);
+    else for(const row of document.querySelectorAll('#costsBody tr[data-article]')) row.hidden=!!filter && !keys.has(window.WBDashboard.articleKey(row.dataset.article));
     document.getElementById('profitCostFilter').hidden=!filter;
     document.getElementById('profitCostFilterLabel').textContent=filter ? `Товары для расчёта прибыли: ${filter.articles.length}. Себестоимость общая для WB и Ozon.` : '';
   }
@@ -874,7 +888,8 @@
     if(issue.action!=='costs'){setActiveView('settings');return;}
     const shopId=shop?.id,selection=dashboardRequest;
     profitCostFilter=issue.articles.length?{shopId,articles:issue.articles}:null;
-    const section=document.getElementById('secCosts');section.classList.remove('collapsed');section.querySelector('.collapse-btn').setAttribute('aria-expanded','true');
+    const section=document.getElementById('secCosts');
+    if(section.classList.contains('collapsed'))section.querySelector('.collapse-btn').click();
     setActiveView('costs',false);history.replaceState(null,'','#costs');applyProfitCostFilter();
     try{
       await refreshCostsTable();
@@ -917,7 +932,7 @@
     if (view === 'daily' && !window.WBDaily?.allowed(session?.user?.id,shop?.id)) view = 'overview';
     if (view === 'stocks' && !window.WBStock?.allowed(session?.user?.id,shop?.id)) view = 'overview';
     if (view === 'prices' && !pricesAllowed()) view = 'overview';
-    if (!VIEW_META[view]) view = 'overview';
+    if (!Object.hasOwn(VIEW_META,view)) view = 'overview';
     if(view!=='noaccess'&&!sectionAllowed(view))view=Object.keys(VIEW_META).find(key=>key!=='noaccess'&&sectionAllowed(key)&&(!['daily','stocks'].includes(key)||!!shop))||'noaccess';
     if (updateHash && window.WBShell?.motion && view !== activeView) {
       window.WBShell.motion.navigate(() => {
@@ -954,6 +969,7 @@
     if (updateHash) history.replaceState(null, "", `#${view}`);
     window.scrollTo({ top: 0, behavior: "instant" });
     window.WBShell?.motion?.enter(view);
+    document.dispatchEvent(new CustomEvent("seller:viewchange",{detail:{view}}));
   }
 
   let overviewSource = 'files', sourceShopId = null, sourcePreference = null;
@@ -1129,7 +1145,14 @@
     document.getElementById("shareToggle").checked = shop.share_enabled;
     document.getElementById("copyShareBtn").disabled = false;
     document.getElementById("copyShareBtn").onclick = () => {
-      navigator.clipboard.writeText(url).then(() => toast("Ссылка скопирована"));
+      const fallback=()=>{
+        const range=document.createRange(),selection=window.getSelection();
+        range.selectNodeContents(document.getElementById('shareUrl'));
+        selection?.removeAllRanges();selection?.addRange(range);
+        toast('Скопируйте выделенную ссылку вручную.',true);
+      };
+      if(navigator.clipboard?.writeText)navigator.clipboard.writeText(url).then(()=>toast("Ссылка скопирована"),fallback);
+      else fallback();
     };
     document.getElementById("taxRateInput").value = shop.tax_rate || 0;
 
@@ -1145,6 +1168,7 @@
     document.getElementById("shareToggle").disabled = !owner;
     document.getElementById("saveTaxBtn").disabled = !owner;
     document.getElementById("taxRateInput").disabled = !owner;
+    document.getElementById("addMemberBtn").disabled = !owner;
     document.getElementById("memberAddRow").style.display = owner ? "flex" : "none";
   }
 
@@ -1192,9 +1216,10 @@
           if (!ok) return;
           try {
             await window.WBAuth.removeMember(member.id);
+            if(shop?.id!==selectedShopId||generation!==shopChange)return;
             await refreshMembers();
-            toast("Доступ убран");
-          } catch (e) { toast("Ошибка: " + e.message, true); }
+            if(shop?.id===selectedShopId&&generation===shopChange)toast("Доступ убран");
+          } catch (e) { if(shop?.id===selectedShopId&&generation===shopChange)toast("Ошибка: " + e.message, true); }
         });
       });
     }
@@ -1335,10 +1360,29 @@
     updateOverviewSource();
   }
 
+  function beginShopChange(selectedShopId) {
+    const generation = ++shopChange;
+    ++dashboardRequest; ++periodsRequest;
+    shop = null;
+    syncWearPlusAutopilotLink();
+    document.getElementById('priceMonitorLink').hidden=true;
+    window.ToplashPrices?.setContext(null);
+    if(activeView==='prices'){setActiveView('overview',false);history.replaceState(null,'','#overview');}
+
+    window.WBApi?.setContext({ shopId: selectedShopId, allowed: false });
+    window.WBApiCabinet?.setContext({ shopId: selectedShopId, allowed: false });
+    resetShopDisplay();
+    if (activeView === "api") setActiveView("overview");
+    return generation;
+  }
+
   function resetShopDisplay() {
+    for(const status of document.querySelectorAll('#secUploadForms .dz-status')){status.textContent='';status.className='dz-status';}
+    for(const zone of document.querySelectorAll('#secUploadForms .dropzone'))zone.removeAttribute('aria-busy');
     document.getElementById('manualExpensesDisclosure').open = false;
     window.WBLoyalty?.reset();
     window.WBOzonAds?.reset();
+    window.WBCostEditor?.reset();
     window.WBDaily?.setContext({userId:session?.user?.id,shopId:null,active:false});
     window.WBStock?.setContext({userId:session?.user?.id,shopId:null,active:false});
     profitNotice.reset();clearProfitCostFilter();
@@ -1356,6 +1400,10 @@
     document.getElementById('shareUrl').textContent = '—';
     document.getElementById('copyShareBtn').disabled = true;
     document.getElementById('shareToggle').disabled = true;
+    document.getElementById('shareToggle').checked = false;
+    document.getElementById('taxSaveHint').textContent = '';
+    document.getElementById('memberUsernameInput').value = '';
+    document.getElementById('addMemberBtn').disabled = true;
     document.getElementById('taxRateInput').value = '';
     document.getElementById('taxRateInput').disabled = true;
     document.getElementById('saveTaxBtn').disabled = true;
@@ -1633,58 +1681,64 @@
     return "артикулов";
   }
 
-  async function refreshCostsTable() {
-    if(!sectionAllowed('costs')){document.getElementById('costsBody').replaceChildren();return;}
+  async function refreshCostsTable({reuse=false}={}) {
+    if(!sectionAllowed('costs')){window.WBCostEditor?.reset();document.getElementById('costsBody').replaceChildren();return;}
+    if(reuse&&window.WBCostEditor?.loaded)return;
     const selectedShopId = shop?.id, marketplace = reportMarketplace, generation = shopChange;
     if (!selectedShopId) return;
     const costs = await window.WBUpload.listCosts(selectedShopId, marketplace);
-    if (shop?.id !== selectedShopId || marketplace !== reportMarketplace || generation !== shopChange) return;
+    if (shop?.id !== selectedShopId || generation !== shopChange || !sectionAllowed("costs")) return;
     const tbody = document.getElementById("costsBody");
     if (!costs.length) {
+      window.WBCostEditor.reset();
       tbody.innerHTML = `<tr><td colspan="4" class="empty">Загрузите отчёт «Продажи», чтобы здесь появились артикулы</td></tr>`;
       return;
     }
-    tbody.innerHTML = costs.map((c) => `
-      <tr data-article="${escapeHtml(c.article)}">
-        <td class="mono">${escapeHtml(c.article)}</td>
-        <td>${escapeHtml(c.name || "")}</td>
-        <td data-label="Себестоимость за шт., ₽"><input type="number" min="0" step="1" inputmode="decimal" aria-label="Себестоимость ${escapeHtml(c.article)}" value="${c.cost_price || 0}" class="cost-input"></td>
-        <td><button class="ghost small save-cost-btn" disabled>Сохранить</button></td>
-      </tr>`).join("");
-    applyProfitCostFilter();
-    tbody.querySelectorAll("tr").forEach((row) => {
-      const input = row.querySelector(".cost-input");
-      const btn = row.querySelector(".save-cost-btn");
-      input.addEventListener("input", () => { btn.disabled = false; });
-      btn.addEventListener("click", async () => {
-        const article = row.dataset.article;
-        const cost = parseFloat(input.value) || 0;
-        const name = costs.find((c) => c.article === article)?.name || "";
-        try {
-          await window.WBUpload.saveCostPrice(shop.id, reportMarketplace, article, name, cost);
-          btn.disabled = true;
-          toast("Себестоимость сохранена");
-          renderCurrentPeriod();
-          window.WBApiCabinet?.reload();
-        } catch (e) { toast("Ошибка: " + e.message, true); }
-      });
+    window.WBCostEditor.bind(costs,{
+      valid:window.WBDashboard.hasCostPrice,
+      async save(item,cost){
+        const current=()=>shop?.id===selectedShopId&&shopChange===generation&&sectionAllowed('costs');
+        if(!current())return false;
+        try{
+          await window.WBUpload.saveCostPrice(selectedShopId,marketplace,item.article,item.name||"",cost);
+        }catch(e){if(current())toast("Ошибка сохранения: "+e.message,true);return false;}
+        if(!current())return false;
+        toast(cost===0&&!item.zero_cost_confirmed?"Ноль без подтверждения считается незаполненной себестоимостью.":"Себестоимость сохранена");
+        window.WBApiCabinet?.reload();
+        renderCurrentPeriod().catch(()=>{if(current())toast("Цена сохранена. Не удалось обновить обзор.",true);});
+        return true;
+      }
     });
+    applyProfitCostFilter();
   }
 
   function wireDropzone(zoneId, fileInputId, onFile) {
     const zone = document.getElementById(zoneId);
     const input = document.getElementById(fileInputId);
-    zone.addEventListener("click", () => input.click());
+    zone.addEventListener("click", event => {
+      if(!event.target.closest('a,button,input,select,.dz-period-row'))input.click();
+    });
     zone.addEventListener("keydown", (e) => {
+      if(e.target!==zone)return;
       if (e.key === "Enter" || e.key === " ") {
         e.preventDefault();
         input.click();
       }
     });
-    input.addEventListener("change", () => { if (input.files[0]) onFile(input.files[0]); });
+    let uploading=null;
+    const takeFile=async file=>{
+      if(!file||!shop||!sectionAllowed('reports')||uploading===shopChange)return;
+      const visit=shopChange,shopId=shop.id;
+      const current=()=>shop?.id===shopId&&visit===shopChange&&sectionAllowed('reports');
+      uploading=visit;zone.setAttribute('aria-busy','true');
+      try{await onFile(file,current);}finally{
+        if(uploading===visit){uploading=null;zone.removeAttribute('aria-busy');}
+      }
+    };
+    input.addEventListener("change",()=>{const file=input.files[0];input.value='';takeFile(file);});
     ["dragenter", "dragover"].forEach((ev) => zone.addEventListener(ev, (e) => { e.preventDefault(); zone.classList.add("drag"); }));
     ["dragleave", "drop"].forEach((ev) => zone.addEventListener(ev, (e) => { e.preventDefault(); zone.classList.remove("drag"); }));
-    zone.addEventListener("drop", (e) => { const f = e.dataTransfer.files[0]; if (f) onFile(f); });
+    zone.addEventListener("drop", (e) => { takeFile(e.dataTransfer.files[0]); });
   }
 
   // Свернуть/развернуть секцию, состояние запоминается в этом браузере.
@@ -1715,7 +1769,8 @@
     updateShareBox();
     updateScopeButtons();
     await reloadOverview();
-    await refreshCostsTable();
+    // The catalogue is shared. Switching the report source must keep unsaved prices.
+    await refreshCostsTable({reuse:true});
     await refreshUploadsLog();
   }
 
@@ -1872,7 +1927,7 @@
       if (mobileLayout.matches) mobileMenuBtn.focus();
     };
     document.getElementById("menuScrim").addEventListener("click", closeMobileMenu);
-    document.addEventListener("keydown", event => { if (event.key === "Escape") closeMobileMenu(); });
+    document.addEventListener("keydown", event => { if (event.key === "Escape" && !document.querySelector("dialog[open]")) closeMobileMenu(); });
     document.querySelectorAll(".side-menu [data-view], [data-open-view]").forEach((link) => {
       link.addEventListener("click", (event) => {
         event.preventDefault();
@@ -1972,17 +2027,23 @@
       const btn = document.getElementById("newShopCreateBtn");
       btn.disabled = true;
       try {
-        shop = await window.WBAuth.createShop(name, "wildberries");
+        const visit=shopChange;
+        const created=await window.WBAuth.createShop(name,"wildberries");
+        if(visit!==shopChange){await refreshShopSwitch();toast('Магазин создан');return;}
+        const generation=beginShopChange(created.id);
+        shop=created;
+        try{localStorage.setItem("wb-selected-shop:"+session.user.id,shop.id);}catch{}
         overviewScope = "wildberries";
         reportMarketplace = "wildberries";
         closeNewShopModal();
         await refreshShopSwitch();
+        if(generation!==shopChange)return;
         updateShareBox();
         updateScopeButtons();
-        await refreshMembers();
         if (await refreshPeriods()) await renderCurrentPeriod();
-        await refreshCostsTable();
-        await refreshUploadsLog();
+        if(generation!==shopChange)return;
+        await Promise.all([refreshMembers(),refreshCostsTable(),refreshUploadsLog()]);
+        if(generation!==shopChange)return;
         toast("Магазин создан");
       } catch (e) {
         toast("Ошибка: " + e.message, true);
@@ -1992,23 +2053,32 @@
     });
 
     document.getElementById("deleteShopBtn").addEventListener("click", async () => {
+      if(!isOwner())return;
+      const visit=shopChange,selectedId=shop.id;
       const shops = await window.WBAuth.listMyShops();
+      if(visit!==shopChange||shop?.id!==selectedId)return;
       if (shops.length <= 1) { toast("Нельзя удалить последний магазин", true); return; }
       const ok = confirm(`Удалить магазин «${shop.name}»? Все его отчёты, продажи и себестоимость удалятся безвозвратно.`);
       if (!ok) return;
       try {
-        await window.WBAuth.deleteShop(shop.id);
-        const remaining = await window.WBAuth.listMyShops();
-        shop = remaining[0];
+        await window.WBAuth.deleteShop(selectedId);
+        if(visit!==shopChange||shop?.id!==selectedId){await refreshShopSwitch();return;}
+        const next=shops.find(item=>item.id!==selectedId);
+        const generation=beginShopChange(next.id);
+        const remaining=await window.WBAuth.listMyShops();
+        if(generation!==shopChange)return;
+        shop=remaining.find(item=>item.id===next.id)||remaining[0];
+        try{localStorage.setItem("wb-selected-shop:"+session.user.id,shop?.id||'');}catch{}
         overviewScope = "wildberries";
         reportMarketplace = "wildberries";
         await refreshShopSwitch();
+        if(generation!==shopChange)return;
         updateShareBox();
         updateScopeButtons();
-        await refreshMembers();
         if (await refreshPeriods()) await renderCurrentPeriod();
-        await refreshCostsTable();
-        await refreshUploadsLog();
+        if(generation!==shopChange)return;
+        await Promise.all([refreshMembers(),refreshCostsTable(),refreshUploadsLog()]);
+        if(generation!==shopChange)return;
         toast("Магазин удалён");
       } catch (e) {
         toast("Ошибка: " + e.message, true);
@@ -2018,18 +2088,7 @@
     document.addEventListener('open-ozon-report',()=>{reportMarketplace='ozon';updateShareBox();setActiveView('reports');});
     document.getElementById("shopSwitch").addEventListener("change", async (e) => {
       const selectedShopId = e.target.value;
-      const generation = ++shopChange;
-      ++dashboardRequest; ++periodsRequest;
-      shop = null;
-      syncWearPlusAutopilotLink();
-      document.getElementById('priceMonitorLink').hidden=true;
-      window.ToplashPrices?.setContext(null);
-      if(activeView==='prices'){setActiveView('overview',false);history.replaceState(null,'','#overview');}
-
-      window.WBApi?.setContext({ shopId: selectedShopId, allowed: false });
-      window.WBApiCabinet?.setContext({ shopId: selectedShopId, allowed: false });
-      resetShopDisplay();
-      if (activeView === "api") setActiveView("overview");
+      const generation = beginShopChange(selectedShopId);
       try {
         const shops = await window.WBAuth.listMyShops();
         if (generation !== shopChange || e.target.value !== selectedShopId) return;
@@ -2051,31 +2110,59 @@
     });
 
     document.getElementById("shareToggle").addEventListener("change", async (e) => {
-      shop = await window.WBAuth.updateShop(shop.id, { share_enabled: e.target.checked });
-      toast(e.target.checked ? "Публичная ссылка включена" : "Публичная ссылка отключена");
+      if(!isOwner()||!sectionAllowed('settings'))return;
+      const toggle=e.target,enabled=toggle.checked,id=shop.id,visit=shopChange;
+      const current=()=>shop?.id===id&&visit===shopChange;
+      toggle.disabled=true;
+      try{
+        const saved=await window.WBAuth.updateShop(id,{share_enabled:enabled});
+        if(!current())return;
+        shop.share_enabled=saved.share_enabled;
+        toggle.checked=saved.share_enabled;
+        toast(toggle.checked?"Публичная ссылка включена":"Публичная ссылка отключена");
+      }catch{
+        if(current()){toggle.checked=shop.share_enabled;toast("Не удалось изменить доступ к витрине. Попробуйте ещё раз.",true);}
+      }finally{if(current())toggle.disabled=false;}
     });
 
+    let taxFeedback;
     document.getElementById("saveTaxBtn").addEventListener("click", async () => {
-      const rate = parseFloat(document.getElementById("taxRateInput").value) || 0;
-      try {
-        shop = await window.WBAuth.updateShop(shop.id, { tax_rate: rate });
-        document.getElementById("taxSaveHint").textContent = "Сохранено";
-        setTimeout(() => (document.getElementById("taxSaveHint").textContent = ""), 2000);
-        await renderCurrentPeriod();
-        window.WBApiCabinet?.reload();
-      } catch (e) { toast("Ошибка: " + e.message, true); }
+      if(!isOwner()||!sectionAllowed('settings'))return;
+      const input=document.getElementById('taxRateInput'),save=document.getElementById('saveTaxBtn');
+      const hint=document.getElementById('taxSaveHint');
+      clearTimeout(taxFeedback);hint.textContent='';
+      if(!input.reportValidity())return;
+      const id=shop.id,visit=shopChange,current=()=>shop?.id===id&&visit===shopChange;
+      input.disabled=save.disabled=true;
+      let saved=false;
+      try{
+        const result=await window.WBAuth.updateShop(id,{tax_rate:input.valueAsNumber});
+        if(!current())return;
+        shop.tax_rate=result.tax_rate;
+        saved=true;hint.textContent='Сохранено';
+        taxFeedback=setTimeout(()=>{if(current())hint.textContent='';},2000);
+        if(sectionAllowed('overview'))await renderCurrentPeriod();
+        if(current())window.WBApiCabinet?.reload();
+      }catch(e){
+        if(current())toast(saved?'Ставка сохранена. Не удалось обновить обзор.':'Не удалось сохранить ставку. '+e.message,true);
+      }finally{if(current())input.disabled=save.disabled=false;}
     });
 
     document.getElementById("addMemberBtn").addEventListener("click", async () => {
-      const input = document.getElementById("memberUsernameInput");
-      const username = input.value;
-      if (!username.trim()) return;
-      try {
-        await window.WBAuth.addMember(shop.id, username);
-        input.value = "";
+      if(!isOwner()||!sectionAllowed('team'))return;
+      const input=document.getElementById("memberUsernameInput"),button=document.getElementById('addMemberBtn');
+      const username=input.value.trim(),id=shop.id,visit=shopChange;
+      if(!username)return;
+      const current=()=>shop?.id===id&&visit===shopChange;
+      button.disabled=true;
+      try{
+        await window.WBAuth.addMember(id,username);
+        if(!current())return;
+        if(input.value.trim()===username)input.value='';
         await refreshMembers();
-        toast("Участник добавлен");
-      } catch (e) { toast("Ошибка: " + e.message, true); }
+        if(current())toast('Участник добавлен');
+      }catch(e){if(current())toast('Ошибка: '+e.message,true);}
+      finally{if(current())button.disabled=false;}
     });
 
     window.WBRange.wire(()=>renderCurrentPeriod(true),updateOverviewSource);
@@ -2114,61 +2201,69 @@
       }catch(error){if(isCurrent()){window.WBManualExpenses.setBusy(false);button.disabled=false;status.textContent=error.message;toast(error.message,true);}}
     });
 
-    wireDropzone("dzSummary", "fileSummary", async (file) => {
+    wireDropzone("dzSummary", "fileSummary", async (file,current) => {
       const status = document.getElementById("dzSummaryStatus");
       status.textContent = "Обрабатываем…"; status.className = "dz-status";
       try {
         const n = await window.WBUpload.uploadSummaryReport(shop.id, file);
+        if(!current())return;
         status.textContent = `Готово: загружено месяцев — ${n}`; status.className = "dz-status ok";
         const sel = document.getElementById("periodSelect");
         const cur = sel.value ? sel.value.split("-").map(Number) : [null, null];
         if (await refreshPeriods(cur[0], cur[1])) await renderCurrentPeriod();
-        await refreshUploadsLog();
+        if(current())await refreshUploadsLog();
       } catch (e) {
+        if(!current())return;
         status.textContent = "Ошибка: " + e.message; status.className = "dz-status err";
       }
     });
 
-    wireDropzone("dzSales", "fileSales", async (file) => {
+    wireDropzone("dzSales", "fileSales", async (file,current) => {
       const status = document.getElementById("dzSalesStatus");
       const year = parseInt(document.getElementById("salesYear").value, 10);
       const month = parseInt(document.getElementById("salesMonth").value, 10);
       status.textContent = "Обрабатываем…"; status.className = "dz-status";
       try {
         const n = await window.WBUpload.uploadSalesReport(shop.id, file, year, month);
+        if(!current())return;
         status.textContent = `Готово: артикулов — ${n}`; status.className = "dz-status ok";
         if (await refreshPeriods(year, month)) await renderCurrentPeriod();
-        await refreshCostsTable();
-        await refreshUploadsLog();
+        if(current())await refreshCostsTable();
+        if(current())await refreshUploadsLog();
       } catch (e) {
+        if(!current())return;
         status.textContent = "Ошибка: " + e.message; status.className = "dz-status err";
       }
     });
 
-    wireDropzone("dzAds", "fileAds", async (file) => {
+    wireDropzone("dzAds", "fileAds", async (file,current) => {
       const status = document.getElementById("dzAdsStatus");
       status.textContent = "Обрабатываем…"; status.className = "dz-status";
       try {
         const n = await window.WBUpload.uploadAdsSpend(shop.id, file);
+        if(!current())return;
         status.textContent = `Готово: месяцев обновлено — ${n}`; status.className = "dz-status ok";
         const sel = document.getElementById("periodSelect");
         const cur = sel.value ? sel.value.split("-").map(Number) : [null, null];
         if (await refreshPeriods(cur[0], cur[1])) await renderCurrentPeriod();
-        await refreshUploadsLog();
+        if(current())await refreshUploadsLog();
       } catch (e) {
+        if(!current())return;
         status.textContent = "Ошибка: " + e.message; status.className = "dz-status err";
       }
     });
 
-    wireDropzone("dzWbMedia", "fileWbMedia", async (file) => {
+    wireDropzone("dzWbMedia", "fileWbMedia", async (file,current) => {
       const status = document.getElementById("dzWbMediaStatus");
       status.textContent = "Разбираем расходы…"; status.className = "dz-status";
       try {
         const n = await window.WBUpload.uploadWbMedia(shop.id, file);
+        if(!current())return;
         status.textContent = `Готово: месяцев обновлено — ${n}`; status.className = "dz-status ok";
         if (await refreshPeriods()) await renderCurrentPeriod();
-        await refreshUploadsLog();
+        if(current())await refreshUploadsLog();
       } catch (e) {
+        if(!current())return;
         status.textContent = "Ошибка: " + e.message; status.className = "dz-status err";
       }
     });
@@ -2176,18 +2271,20 @@
     wireDropzone("dzOzonAds", "fileOzonAds", file=>window.WBOzonAds.importFile(file));
     document.addEventListener('ozon-ad-imported',()=>void refreshUploadsLog());
 
-    wireDropzone("dzOzonAccruals", "fileOzonAccruals", async (file) => {
+    wireDropzone("dzOzonAccruals", "fileOzonAccruals", async (file,current) => {
       const status = document.getElementById("dzOzonStatus");
       status.textContent = "Разбираем начисления…"; status.className = "dz-status";
       try {
         const n = await window.WBUpload.uploadOzonAccruals(shop.id, file);
+        if(!current())return;
         window.WBOzonAds?.invalidate();
         status.textContent = `Готово: месяцев обновлено — ${n}`; status.className = "dz-status ok";
         const sel = document.getElementById("periodSelect");
         if (await refreshPeriods()) await renderCurrentPeriod();
-        await refreshCostsTable();
-        await refreshUploadsLog();
+        if(current())await refreshCostsTable();
+        if(current())await refreshUploadsLog();
       } catch (e) {
+        if(!current())return;
         status.textContent = "Ошибка: " + e.message; status.className = "dz-status err";
       }
     });

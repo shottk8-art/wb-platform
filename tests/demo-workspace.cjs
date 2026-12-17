@@ -41,6 +41,14 @@ sample.setManual('2026-10','wildberries',100,200);assert.equal(derived('2026-10'
 sample.state.removedReports.add('2026-10');assert(!sample.available('ozon').some(p=>p.month===10&&p.year===2026));assert.equal(sample.daily('2026-10','ozon').status,'needs_import');assert.equal(sample.unit('2026-10-01','2026-10-15','ozon').status,'needs_import');assert.equal(sample.daily('2026-10','wildberries').status,'ready');
 sample.state.removedReports.delete('2026-10');assert.equal(sample.unit('2026-10-01','2026-10-15','ozon').status,'ready');
 const stock=sample.stocks();assert.equal(stock.inventory.demand.days,31);assert.equal(stock.inventory.totals.products,5);assert.equal(stock.inventory.totals.quantity,sum(stock.inventory.products.filter(p=>!p.excluded),'quantity'));
+const logistics=stock.inventory.logistics;
+assert.equal(logistics.locations.length,18);
+assert.deepEqual(logistics.warehouses.map(w=>w.id),['wb-cfo','wb-pfo','fbs']);
+for(const product of stock.inventory.products){
+  const atWarehouses=logistics.locations.filter(row=>row.article===product.article);
+  assert.equal(sum(atWarehouses,'quantity'),product.quantity);
+  assert(atWarehouses.every(row=>row.forecast_basis&&Number.isFinite(row.days_left)));
+}
 for(const p of stock.inventory.products){assert.equal(p.quantity,sum(p.warehouses,'quantity'));assert.equal(p.daily_orders,p.orders/31);assert.equal(p.recommended,Math.max(0,Math.ceil(p.daily_orders*30-p.quantity)));}
 assert(stock.inventory.products.some(p=>p.status==='out'));assert(stock.inventory.products.some(p=>p.status==='low'));assert(stock.inventory.products.some(p=>p.status==='ok'));
 const promo=sample.promos('2026-10-01','2026-10-31');assert.equal(promo.totals.sales,sum(promo.rows,'sales'));assert.equal(promo.totals.quantity,sum(promo.rows,'quantity'));assert(promo.rows.every(p=>p.net===p.sales-p.returns&&p.net>=0));assert.equal(promo.totals.active,4);
@@ -58,6 +66,11 @@ for(const file of ['assets/demo-model.js','assets/demo-provider.js','assets/demo
   const result=await api.cabinet('daily','2026-10');result.days[0].net_profit='forged';assert.notEqual((await api.cabinet('daily','2026-10')).days[0].net_profit,'forged');
   await api.cabinet('stocks_tracking',undefined,false,{nm_id:'90000001',excluded:true});assert((await api.cabinet('stocks')).inventory.products[0].excluded);
   await api.cabinet('stocks_settings',undefined,false,{alert_days:20,target_days:365});assert.equal((await api.cabinet('stocks')).settings.target_days,365);
+  const rules={fbs:{tracked:false,alert_days:7,target_days:14}};
+  await api.cabinet('stocks_settings',undefined,false,{alert_days:14,target_days:30,warehouse_rules:rules});
+  const saved=await api.cabinet('stocks');
+  assert.equal(saved.settings.warehouse_rules.fbs.alert_days,7);
+  assert(saved.inventory.logistics.locations.every(row=>row.tracked===(row.id!=='fbs')));
   await assert.rejects(()=>api.cabinet('stocks_settings',undefined,false,{alert_days:30,target_days:10}));await assert.rejects(()=>api.cabinet('unknown'));
   const months=await api.cabinet('ozon_months');assert.equal(months.months[0],'2026-11');
   console.log('Demo workspace PASS: 24 marketplace-month ledgers, exact-day ranges, shared costs/tax, report restore, stocks, promos and isolated local adapter');

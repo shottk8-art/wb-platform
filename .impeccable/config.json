@@ -56,6 +56,51 @@
         ],
         "createdAt": "2026-10-19T15:06:09.294Z",
         "reason": "Shared gauge labels and native-backed hidden selects are intentionally contained. Demo trend-card overflow is explicitly visible and select menus use body top-layer popovers; verified in rendered mobile layout."
+      },
+      {
+        "rule": "overused-font",
+        "value": "instrument sans",
+        "files": [
+          "index.html"
+        ],
+        "createdAt": "2026-12-17T17:04:25.191Z",
+        "reason": "Keep the approved Corbel typeface shared with the seller workspace and demo."
+      },
+      {
+        "rule": "overused-font",
+        "value": "instrument sans",
+        "files": [
+          "app.html"
+        ],
+        "createdAt": "2026-12-17T17:05:09.141Z",
+        "reason": "Keep the approved Corbel typeface shared with the seller workspace and demo."
+      },
+      {
+        "rule": "overused-font",
+        "value": "instrument sans",
+        "files": [
+          "admin.html"
+        ],
+        "createdAt": "2026-12-17T17:05:09.157Z",
+        "reason": "Keep the approved Corbel typeface shared with the seller workspace and demo."
+      },
+      {
+        "rule": "overused-font",
+        "value": "instrument sans",
+        "files": [
+          "goals.html"
+        ],
+        "createdAt": "2026-12-17T17:05:09.174Z",
+        "reason": "Keep the approved Corbel typeface shared with the seller workspace and demo."
+      },
+      {
+        "rule": "overused-font",
+        "value": "instrument sans",
+        "files": [
+          "404.html"
+        ],
+        "createdAt": "2026-12-17T17:05:09.192Z",
+        "reason": "Keep the approved Corbel typeface shared with the seller workspace and demo."
       }
     ]
   }

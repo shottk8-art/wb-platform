@@ -1014,5 +1014,5 @@
     return `${MONTH_NAMES[month]} ${year}`;
   }
 
-  window.WBDashboard = { trendBarColors, articleKey, costCatalogue, loadPeriods, loadPeriodData, loadPeriodRange, loadTrendData, computeDerived, payoutAmount, fromApiCabinet, combineDerived, combineTrend, getTrendMetric, trendMetricValue, renderKPI, renderTrend, renderExpenses, renderSkuTable, formatPeriod, lastClosedPeriod, defaultPeriodValue, kpiSparkline, profitMargin, renderProfitability, expenseItems };
+  window.WBDashboard = { trendBarColors, articleKey, hasCostPrice, costCatalogue, loadPeriods, loadPeriodData, loadPeriodRange, loadTrendData, computeDerived, payoutAmount, fromApiCabinet, combineDerived, combineTrend, getTrendMetric, trendMetricValue, renderKPI, renderTrend, renderExpenses, renderSkuTable, formatPeriod, lastClosedPeriod, defaultPeriodValue, kpiSparkline, profitMargin, renderProfitability, expenseItems };
 })();

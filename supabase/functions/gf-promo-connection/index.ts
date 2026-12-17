@@ -2,7 +2,10 @@ import {createClient} from 'jsr:@supabase/supabase-js@2';
 
 const allowed='https://wb-platform.netlify.app';
 const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-class ApiError extends Error { constructor(readonly code:number,message:string){super(message);} }
+class ApiError extends Error {
+ readonly code:number;
+ constructor(code:number,message:string){super(message);this.code=code;}
+}
 const bad=(m:string)=>new ApiError(400,m);
 
 export function credentialInfo(value:unknown){

@@ -19,6 +19,13 @@
         if(body.excluded)sample.state.excluded.add(p.article);else sample.state.excluded.delete(p.article);result=sample.stocks();
       }else if(action==='stocks_settings'){
         if(!Number.isInteger(body.alert_days)||!Number.isInteger(body.target_days)||body.alert_days<1||body.alert_days>180||body.target_days<body.alert_days||body.target_days>365)throw Error('Проверьте сроки пополнения');
+        if(body.revision!=null&&body.revision!==sample.state.revision)throw Error('Настройки изменились. Обновите данные.');
+        const rules={};
+        for(const [id,r] of Object.entries(body.warehouse_rules||{})){
+          if(!['wb-cfo','wb-pfo','fbs'].includes(id)||typeof r.tracked!=='boolean'||!Number.isInteger(r.alert_days)||!Number.isInteger(r.target_days)||r.alert_days<1||r.alert_days>180||r.target_days<r.alert_days||r.target_days>365)throw Error('Проверьте сроки пополнения');
+          rules[id]={tracked:r.tracked,alert_days:r.alert_days,target_days:r.target_days};
+        }
+        sample.state.warehouseRules=rules;sample.state.revision++;
         sample.state.alertDays=body.alert_days;sample.state.targetDays=body.target_days;result=sample.stocks();
       }else throw Error('Это действие доступно в своём кабинете');
       return new Promise(resolve=>setTimeout(()=>resolve(structuredClone(result)),100));
