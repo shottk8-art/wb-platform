@@ -13,6 +13,8 @@ function fixture() {
       addEventListener(event,fn){this.events[event]=fn;},setAttribute(){},replaceChildren(){this.innerHTML='';this.textContent='';}});
     return elements.get(id);
   };
+  el('priceMonitorLink').hidden=false;
+  el('pmRows').textContent='price';
   el('shopSwitch').value='clariskin';
   el('periodSelect').value='2026-10';
   el('kpiRow').textContent='sales of toplash';
@@ -24,7 +26,7 @@ function fixture() {
     profitNotice:{reset(){el('profitNotice').hidden=true;}},clearProfitCostFilter(){el('profitCostFilter').hidden=true;},
     dashboardRequest:0,periodsRequest:0,shopChange:0,shopLoading:false,overviewPending:false,overviewLoadError:'',apiDisplayedPeriod:'toplash:wildberries:2026-10',periods:[],currentTrend:[],
     document:{getElementById:el},localStorage:{setItem(){}},
-    window:{WBAuth:{listMyShops:()=>{const d=deferred();lists.push(d);return d.promise;}},WBAnalysis:{reset(){}},
+    window:{ToplashPrices:{setContext:id=>{if(id===null)el('pmRows').textContent='';}},WBAuth:{listMyShops:()=>{const d=deferred();lists.push(d);return d.promise;}},WBAnalysis:{reset(){}},
       WBApi:{setContext(){},subscribe:fn=>notify=fn},WBApiCabinet:{setContext(){},currentMonth:'2026-10'},
       WBDashboard:{loadPeriods:(shop,marketplace)=>{const d=deferred();loads.push({...d,shop,marketplace});return d.promise;},
         formatPeriod:(y,m)=>`${y}-${m}`,defaultPeriodValue:p=>`${p[0].year}-${p[0].month}`,
@@ -35,6 +37,8 @@ function fixture() {
     renderCurrentPeriod:async()=>{state.dashboardRequest++;const value=state.shop.id+':'+el('periodSelect').value;paints.push(value);el('kpiRow').textContent=value;state.setShopLoading?.(false);},
   };
   vm.createContext(state);
+  vm.runInContext(html.slice(html.indexOf('  function syncWearPlusAutopilotLink()'),html.indexOf('  function applySectionMenu()')),state);
+
   const helpersStart=html.indexOf('  function setShopLoading(');
   if(helpersStart>=0) vm.runInContext(html.slice(helpersStart,html.indexOf('  function renderDashboardKpis(',helpersStart)),state);
   vm.runInContext(html.slice(html.indexOf('  async function refreshPeriods('),html.indexOf('  function refreshTrendChart(')),state);
@@ -46,6 +50,8 @@ function fixture() {
 // Actual switch callback must clear the previous shop BEFORE its first await.
 {
   const f=fixture(); const switching=f.switchTo('clariskin');
+  assert.equal(f.el('priceMonitorLink').hidden,true);
+  assert.equal(f.el('pmRows').textContent,'');
   assert.equal(f.el('kpiRow').textContent,'','previous store KPI is removed synchronously');
   assert.equal(f.el('secondaryKpiRow').textContent,'','previous store advertising is removed synchronously');
   assert.equal(f.el('profitabilityValue').textContent,'—','previous store profitability is removed synchronously');

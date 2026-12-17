@@ -34,10 +34,12 @@
 <link rel="stylesheet" href="/assets/overview-dates.css?v=20261210-dates1">
 <link rel="stylesheet" href="/assets/loyalty.css?v=20261210-loyalty1">
 <link rel="stylesheet" href="/assets/ozon-ads.css?v=20261204-ozon-ads1">
+<link rel="stylesheet" href="/assets/price-monitor.css?v=20261217-1">
 </head>
 <body class="corbel">
 
 <svg class="icon-sprite" aria-hidden="true">
+  <symbol id="icon-tag" viewBox="0 0 24 24"><path d="M3 4a1 1 0 0 1 1-1h8l9 9a1.5 1.5 0 0 1 0 2l-7 7a1.5 1.5 0 0 1-2 0l-9-9z"/><circle cx="8" cy="8" r="1.5"/></symbol>
   <symbol id="icon-upload" viewBox="0 0 24 24"><path d="M12 16V4m0 0-4 4m4-4 4 4M5 15v4a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-4"/></symbol>
   <symbol id="icon-external" viewBox="0 0 24 24"><path d="M15 4h5v5m0-5-9 9M18 13v6a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h6"/></symbol>
   <symbol id="icon-trash" viewBox="0 0 24 24"><path d="M4 7h16m-10 4v6m4-6v6M9 7V4h6v3m3 0-1 13H7L6 7"/></symbol>
@@ -82,6 +84,7 @@
         <a class="active" href="#overview" data-view="overview"><svg class="icon"><use href="#icon-dashboard"/></svg><span>Обзор</span></a>
         <a href="#daily" data-view="daily" id="dailyAnalyticsLink" hidden><svg class="icon"><use href="#icon-trend-up"/></svg><span>Углублённая аналитика</span></a>
         <a href="#stocks" data-view="stocks" id="stocksLink" hidden><svg class="icon"><use href="#icon-store"/></svg><span>Остатки</span></a>
+        <a href="#prices" data-view="prices" id="priceMonitorLink" hidden><svg class="icon"><use href="#icon-tag"/></svg><span>Мониторинг цен</span></a>
         <a href="/wear-plus-autopilot.html" id="wearPlusAutopilotLink" title="Автопилот рекламы" hidden><svg class="icon"><use href="#icon-trend-up"/></svg><span>Автопилот рекламы</span></a>
         <a href="/promocodes.html" id="promocodesLink" title="Статистика по промокодам TOPLASH" aria-label="Статистика по промокодам TOPLASH" hidden><svg class="icon"><use href="#icon-trend-up"/></svg><span>Статистика по промокодам TOPLASH</span></a>
         <a href="#reports" data-view="reports"><svg class="icon"><use href="#icon-upload"/></svg><span>Отчёты</span></a>
@@ -682,6 +685,36 @@
       </div>
     </section>
 
+    <section class="section app-view" id="secPrices" data-view="prices" hidden>
+      <div class="pm-head">
+        <div><h2>Цены покупателя</h2><p>Москва · WB Кошелёк, Ozon Банк и Яндекс Пэй</p></div>
+        <div class="pm-actions">
+          <select id="pmDate" aria-label="Дата проверки" disabled><option>Сегодня</option></select>
+          <button type="button" class="ghost" id="pmRefresh" title="Обновить данные из ежедневных проверок" aria-label="Обновить данные из ежедневных проверок"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 5v5h-5m5 0a8.3 8.3 0 1 0-.7 6"/></svg></button>
+        </div>
+      </div>
+      <p class="pm-message" id="pmStatus" role="status" aria-live="polite"></p>
+      <div id="pmContent" hidden>
+        <div id="pmStats" class="pm-stats"></div>
+        <div class="pm-panel card">
+          <div class="pm-toolbar">
+            <h2>Товары <span id="pmCount"></span></h2>
+            <div class="pm-actions">
+              <label class="pm-search"><svg class="icon" aria-hidden="true"><use href="#icon-search"/></svg><input id="pmSearch" type="search" placeholder="Товар или артикул" aria-label="Найти товар или артикул"></label>
+              <select id="pmOrder" aria-label="Сортировка товаров"><option value="gap">По разнице в ₽</option><option value="pct">По разнице в %</option><option value="title">По названию</option></select>
+            </div>
+          </div>
+          <div class="pm-filters" id="pmFilters" role="group" aria-label="Фильтр по ценам"></div>
+          <table class="pm-table">
+            <thead><tr><th scope="col">Товар</th><th scope="col">Wildberries</th><th scope="col">Ozon</th><th scope="col">Яндекс Маркет</th><th scope="col">Разница</th></tr></thead>
+            <tbody id="pmRows"></tbody>
+          </table>
+          <p class="pm-empty" id="pmEmpty" hidden>Ничего не найдено</p>
+        </div>
+        <div class="pm-notes"><span>Зелёный — самая низкая цена, красный — самая высокая. Разница в процентах считается от минимальной цены. Если на площадке несколько карточек, сравниваем самую дешёвую.</span><span id="pmTime"></span></div>
+      </div>
+    </section>
+
     <section class="section app-view stock-section" id="secStocks" data-view="stocks" aria-busy="false" hidden>
       <div class="stock-heading"><div><h2>Остатки и пополнение</h2><p>FBW — по округам, FBS — по складам продавца</p></div><div class="stock-heading-actions"><button class="ghost small" id="stockConfigureProducts" type="button" aria-controls="stockProductSettings">Товары</button><button class="ghost small" id="stockConfigure" type="button">Округа и склады</button><button class="ghost small" id="stockRefresh" type="button"><svg class="icon icon-sm" aria-hidden="true"><use href="#icon-refresh"/></svg> Обновить</button></div></div>
       <p class="stock-status" id="stockStatus" role="status" aria-live="polite">Загружаем остатки…</p>
@@ -775,6 +808,7 @@
 <script src="/assets/wb-operator.js?v=20261206-guard-ui1"></script>
 <script src="/assets/wb-api-cabinet.js?v=20261210-loyalty-reference1"></script>
 <script src="/assets/stock-geography.js?v=20261214-fbw-regions3"></script><script src="/assets/stock-dashboard.js?v=20261214-fbw-regions3"></script>
+<script src="/assets/price-monitor.js?v=20261217-1"></script>
 <script src="/assets/stocks.js?v=20261214-fbw-regions3"></script>
 <script src="/assets/promo-navigation.js?v=20261118-access1"></script>
 <script>
@@ -792,7 +826,8 @@
   let overviewPending = false;
   let overviewLoadError = '';
   let aiAllowed = false, accessReady = false;
-  const sectionAllowed=key=>(!shop?.stock_only||key==='stocks'||key==='account')&&window.WBAccess?.allowed(session?.user?.id,key)===true;
+  const pricesAllowed=()=>window.ToplashPrices?.allowed(shop,session?.user?.id)===true;
+  const sectionAllowed=key=>key==='prices'?pricesAllowed():(!shop?.stock_only||key==='stocks'||key==='account')&&window.WBAccess?.allowed(session?.user?.id,key)===true;
   let trendMetric = "sales";
   let currentTrend = [];
   let profitCostFilter = null;
@@ -826,6 +861,7 @@
     noaccess: {title:"Рабочее пространство",subtitle:"Доступные вам разделы платформы"},
     overview: { title: "Обзор", subtitle: "Главные показатели магазина за выбранный месяц", period: true },
     daily: { title: "Углублённая аналитика", subtitle: "Ежедневная прибыль и сравнение периодов" },
+    prices: { title: "Мониторинг цен", subtitle: "Ежедневное сравнение цен TOPLASH" },
     stocks: { title: "Остатки", subtitle: "Наличие по складам и рекомендации по пополнению" },
     reports: { title: "Отчёты", subtitle: "Загрузите новые данные и при необходимости отмените прошлую загрузку" },
     costs: { title: "Себестоимость", subtitle: "Укажите закупочную цену товаров для точного расчёта прибыли" },
@@ -854,6 +890,7 @@
     if (view === 'api') view = 'overview'; // Existing bookmarks open the regular overview.
     if (view === 'daily' && !window.WBDaily?.allowed(session?.user?.id,shop?.id)) view = 'overview';
     if (view === 'stocks' && !window.WBStock?.allowed(session?.user?.id,shop?.id)) view = 'overview';
+    if (view === 'prices' && !pricesAllowed()) view = 'overview';
     if (!VIEW_META[view]) view = 'overview';
     if(view!=='noaccess'&&!sectionAllowed(view))view=Object.keys(VIEW_META).find(key=>key!=='noaccess'&&sectionAllowed(key)&&(!['daily','stocks'].includes(key)||!!shop))||'noaccess';
     if (updateHash && window.WBShell?.motion && view !== activeView) {
@@ -864,6 +901,7 @@
       return;
     }
     activeView = view;
+    window.ToplashPrices?.setContext(view==='prices' && pricesAllowed() ? shop.id : null);
     window.WBLoyalty?.pause(view!=='overview');
     window.WBOzonAds?.setContext({shopId:shop?.id,shopName:shop?.name,active:view==='reports'&&reportMarketplace==='ozon'&&sectionAllowed('reports')});
     window.WBDaily?.setContext({userId:session?.user?.id,shopId:shop?.id,active:view==='daily'});
@@ -879,7 +917,7 @@
       link.setAttribute("aria-current", selected ? "page" : "false");
     });
     document.getElementById("pageTitle").textContent = meta.title;
-    const market = (view === 'daily' || view === 'stocks') ? 'Wildberries' : view === "overview"
+    const market = view === 'prices' ? 'WB, Ozon и Яндекс Маркет' : (view === 'daily' || view === 'stocks') ? 'Wildberries' : view === "overview"
       ? scopeLabel()
       : (view === "reports" || view === "costs")
         ? (reportMarketplace === "ozon" ? "Ozon" : "Wildberries")
@@ -1026,6 +1064,8 @@
 
   function updateShareBox() {
     if (!shop) {
+      document.getElementById('priceMonitorLink').hidden=true;
+      window.ToplashPrices?.setContext(null);
       window.WBDaily?.setContext({userId:session?.user?.id,shopId:shop?.id,active:activeView==='daily'});
     window.WBStock?.setContext({userId:session?.user?.id,shopId:shop?.id,owner:isOwner(),overview:activeView==='overview'&&overviewScope!=='ozon'&&sectionAllowed('overview'),active:activeView==='stocks'});
 
@@ -1956,6 +1996,10 @@
       ++dashboardRequest; ++periodsRequest;
       shop = null;
       syncWearPlusAutopilotLink();
+      document.getElementById('priceMonitorLink').hidden=true;
+      window.ToplashPrices?.setContext(null);
+      if(activeView==='prices'){setActiveView('overview',false);history.replaceState(null,'','#overview');}
+
       window.WBApi?.setContext({ shopId: selectedShopId, allowed: false });
       window.WBApiCabinet?.setContext({ shopId: selectedShopId, allowed: false });
       resetShopDisplay();

@@ -5,7 +5,9 @@ const nodes=new Map(),node=id=>{if(!nodes.has(id))nodes.set(id,{dataset:{},hidde
 let available=[];
 const state={window:{WBAuth:{listMyShops:async()=>available}},shop:null,activeView:'overview',
   appScreen:node('appScreen'),document:{getElementById:node},escapeHtml:value=>String(value)};
-vm.createContext(state);vm.runInContext(source,state);
+vm.createContext(state);
+vm.runInContext(html.slice(html.indexOf('  function syncWearPlusAutopilotLink()'),html.indexOf('  function applySectionMenu()')),state);
+vm.runInContext(source,state);
 (async()=>{
   await state.refreshShopSwitch();
   assert.equal(node('shopSwitch').disabled,true);assert.match(node('shopSwitch').innerHTML,/Нет магазинов/);
