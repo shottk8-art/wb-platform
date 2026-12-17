@@ -1503,10 +1503,15 @@ body .folka-pop:popover-open {animation:none;opacity:1;transform:none}
 .cd-formats>a:not([aria-current]):hover{background:var(--soft);border-color:var(--mute)}
 .cp-tabs a:not([aria-current]):hover{color:var(--ink);text-decoration:underline;text-underline-offset:3px}
 }
+@media(min-width:901px){
+  .cd-controls:has([data-campaign-result]) .wf-tools{display:contents}
+  .cd-controls .cd-filter{align-self:flex-end}
+  .cd-controls .wf-count{order:1}
+}
 @media(max-width:900px){.cp-columns{grid-template-columns:1fr}.cp-actions{grid-column:2;justify-content:flex-start;max-width:none}.cd-controls .wf-tools{flex-basis:100%}}
 @media(max-width:740px){
 .cd-formats{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}.cd-formats>a{padding:13px 12px;gap:5px}
-.cd-controls{align-items:center;gap:9px}.cd-controls .cd-filter{flex:1 1 110px}.cd-controls .cd-filter select{height:44px;width:100%}
+.cd-controls{align-items:center;gap:9px}.cd-controls .cd-filter{flex:1 1 176px}.cd-controls .cd-filter select{height:44px;width:100%}
 .cd-controls .wf-tools{width:100%}
 .cd-directory .wf-reg-table td.wf-reg-id{width:100%;max-width:none}
 .cd-directory .wf-reg-table .cd-profile-link{display:block;min-height:24px}
