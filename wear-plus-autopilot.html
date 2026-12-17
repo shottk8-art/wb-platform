@@ -1066,16 +1066,125 @@ body .folka-pop:popover-open {animation:none;opacity:1;transform:none}
 .wf-tabs>button:hover,.wf-workspace .wf-tabs>a:hover{background:var(--wf-light);color:var(--ink)}
 .wf-tabs>button[aria-pressed=true],.wf-workspace .wf-tabs>a[aria-current]{background:var(--wf-surface);color:var(--ink);border-color:var(--wf-card-line);box-shadow:0 2px 7px #21272d0a}
 .wf-tabs>button>span,.wf-tabs>a[data-wf-test]>span{padding:2px 6px;font-size:11px;color:var(--ink);background:var(--wf-light);border-radius:6px}
-.cpc-episode{display:grid;grid-template-columns:minmax(160px,1fr) minmax(180px,1fr) minmax(210px,1.25fr);gap:14px 24px;padding:19px 0;border-top:1px solid var(--wf-card-line);overflow-wrap:anywhere}
-.cpc-identity,.cpc-review,.cpc-figures{display:grid;align-content:start;justify-items:start;gap:7px;min-width:0}
-.cpc-identity>strong{font-size:16px}.cpc-identity a,.cpc-review .home-link{color:var(--ink);text-decoration:underline;text-underline-offset:3px}
-.cpc-episode small,.cpc-review>span,.cpc-figures span,.cpc-identity a{font-size:12px;line-height:1.5}
-.cpc-episode small,.cpc-figures span,.cpc-review>span{color:var(--mute)}.cpc-review>strong{font-size:14px;line-height:1.45}
-.cpc-figures>div{display:flex;align-items:baseline;flex-wrap:wrap;gap:3px 10px;font-variant-numeric:tabular-nums}
-.cpc-figures b{font-size:14px}.cpc-figures meter{display:block;width:85px;height:9px;align-self:center}
-.cpc-review .home-link{padding:4px 0;font-size:12px}
-.cpc-summary{display:grid;gap:4px;margin:0 0 12px}.cpc-summary>strong{font-size:15px;color:var(--ink)}.cpc-summary>small{font-size:13px;line-height:1.5;color:var(--mute)}
-@media(max-width:760px){.cpc-episode{grid-template-columns:1fr;gap:11px}.cpc-review .home-link,.cpc-identity a{display:inline-flex;align-items:center;min-height:44px}.cpc-identity,.cpc-review{gap:3px}}
+.cpc-summary {
+  display:grid;
+  grid-template-columns:repeat(auto-fit,minmax(min(150px,100%),1fr));
+  gap:10px;
+  margin:12px 0 16px;
+}
+[data-episode-status=all] {--cpc-accent:#8b9b99}
+[data-episode-status=running_wait] {--cpc-accent:#6994bf}
+[data-episode-status=running_data_hold] {--cpc-accent:#d99a2e}
+[data-episode-status=running_rule_hold] {--cpc-accent:#69a38c}
+[data-episode-status=running_ready] {--cpc-accent:#8e83c8}
+[data-episode-status=paused] {--cpc-accent:#d9896b}
+[data-episode-status=unknown] {--cpc-accent:#959999}
+.cpc-summary button {
+  display:flex;
+  flex-direction:column;
+  align-items:flex-start;
+  justify-content:space-between;
+  gap:12px;
+  padding:15px 16px;
+  min-width:0;
+  background:color-mix(in srgb,var(--cpc-accent) 11%,var(--paper));
+  border:1px solid color-mix(in srgb,var(--cpc-accent) 42%,var(--line));
+  border-radius:16px;
+  color:var(--ink);
+  text-align:left;
+  transition:box-shadow .16s,transform .22s;
+}
+.cpc-summary button span,.cpc-status {display:flex;gap:8px;align-items:center;font-size:13px;font-weight:650;line-height:1.35}
+.cpc-summary button b {font-size:27px;font-weight:650;letter-spacing:-.05em;line-height:1}
+.cpc-summary button span::before,.cpc-status::before {
+  content:"";
+  width:9px;
+  height:9px;
+  border-radius:50%;
+  background:var(--cpc-accent);
+  flex:none;
+}
+.cpc-summary button[aria-pressed=true] {
+  background:var(--ink);
+  color:var(--paper);
+  border-color:var(--ink);
+  box-shadow:0 10px 24px -16px #22272c9c;
+}
+.cpc-summary button[aria-pressed=true] span::before {background:var(--studio-gold)}
+.cpc-tools {display:flex;flex-wrap:wrap;gap:9px 14px;align-items:center;margin-bottom:14px}
+.cpc-tools .wf-search {min-height:44px;width:min(385px,100%)}
+.cpc-tools input::placeholder {color:var(--mute);opacity:1}
+#cpcCount {border-radius:9px;font-size:12px;color:var(--ink);padding:4px 7px}
+#cpcClear,#directoryClear {font-size:13px;background:transparent;color:var(--blue);border:0;min-height:44px;text-decoration:underline;text-underline-offset:3px}
+#cpcClear[hidden],#directoryClear[hidden] {display:none}
+.cpc-summary button:focus-visible,#cpcClear:focus-visible,#directoryClear:focus-visible,.cpc-episode :is(button,a):focus-visible {
+  outline:2px solid var(--blue);
+  outline-offset:3px;
+}
+.cpc-episode {
+  display:grid;
+  grid-template-columns:minmax(160px,1fr) minmax(180px,1fr) minmax(210px,1.25fr);
+  gap:14px 24px;
+  padding:21px 10px;
+  border-top:1px solid var(--wf-card-line);
+  overflow-wrap:anywhere;
+  transition:background-color .15s;
+}
+.cpc-identity,.cpc-review,.cpc-figures {display:grid;align-content:start;justify-items:start;gap:7px;min-width:0}
+.cpc-review {gap:10px}
+.cpc-identity>strong {font-size:17px;line-height:1.3}
+.cpc-identity a {color:var(--ink);text-underline-offset:3px}
+.cpc-episode small,.cpc-review>span,.cpc-figures span,.cpc-identity a {font-size:12px;line-height:1.5}
+.cpc-episode small,.cpc-figures span,.cpc-review>span {color:var(--mute)}
+.cpc-episode .cpc-status {
+  gap:7px;
+  padding:5px 9px;
+  border-radius:10px;
+  background:color-mix(in srgb,var(--cpc-accent) 14%,var(--paper));
+  font-weight:600;
+  color:var(--ink);
+}
+.cpc-review>strong {font-size:14px;line-height:1.45}
+.cpc-figures>div {display:flex;align-items:baseline;justify-content:space-between;width:100%;flex-wrap:wrap;gap:3px 10px;font-variant-numeric:tabular-nums}
+.cpc-figures b {font-size:14px}
+.cpc-figures .cc-test-link {width:100%}
+.cpc-figures meter {display:block;width:100%;height:13px;margin-block:2px;border:0;background:transparent;appearance:none}
+.cpc-figures meter::-webkit-meter-bar {background:var(--line);border:0;height:6px;border-radius:6px}
+.cpc-figures meter::-webkit-meter-optimum-value {background:var(--blue);border-radius:6px}
+.cpc-figures meter::-moz-meter-bar {background:var(--blue);border-radius:6px}
+.cpc-review .home-link {padding:4px 0;font-size:13px;color:var(--blue);text-decoration:underline;text-underline-offset:3px}
+@media(hover:hover) {
+  .cpc-summary button:hover {box-shadow:0 12px 25px -18px #13171cb0}
+  .cpc-episode:hover {background-color:var(--wf-light)}
+  .cpc-identity a:hover {text-decoration:underline}
+}
+@media(hover:hover) and (prefers-reduced-motion:no-preference) {
+  .cpc-summary button:hover:not(:active) {transform:translateY(-3px)}
+}
+@media(max-width:1060px) {
+  .cpc-summary {grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:760px) {
+  .cpc-summary {gap:7px}
+  .cpc-summary button {padding:12px;gap:6px;min-height:84px}
+  .cpc-summary button span {font-size:12px}
+  .cpc-summary button b {font-size:22px}
+  .cpc-tools {gap:4px 8px}
+  #episodeSearch {font-size:16px}
+  #episodeSearch::placeholder {font-size:13px}
+  #cpcCount {padding-left:0}
+  .cpc-episode {grid-template-columns:1fr;gap:11px;padding:18px 0}
+  .cpc-review .home-link,.cpc-identity a {display:inline-flex;align-items:center;min-height:44px}
+  .cpc-identity,.cpc-review {gap:5px}
+  .cpc-review>strong {font-size:13px;font-weight:600}
+  .cpc-review {grid-row:2}
+  .cpc-figures {grid-row:3}
+}
+@media(max-width:380px) {
+  .cpc-summary button {padding:10px 8px}
+  .cpc-summary button span {gap:4px}
+}
+
 .wf-sheet{min-width:0;background:var(--wf-surface);border:1px solid var(--wf-card-line);border-radius:var(--studio-radius,23px);padding:clamp(17px,2.2vw,29px);box-shadow:0 8px 24px -20px #24272c33}
 .wf-sheet-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:17px;flex-wrap:wrap}
 .wf-sheet-head h2{margin:0;font-weight:660;letter-spacing:-.035em;font-size:clamp(19px,1.55vw,22px)}
@@ -1275,10 +1384,46 @@ body .folka-pop:popover-open {animation:none;opacity:1;transform:none}
 .so-panel {background:var(--so-paper);border:1px solid color-mix(in srgb,var(--so-border) 66%,transparent);padding:clamp(18px,1.6vw,26px);box-shadow:0 10px 24px -27px #202726}
 .so-panel-head {align-items:center;flex-wrap:wrap;row-gap:9px}
 .so-panel-head p {font-size:11.5px;color:var(--so-muted);margin-top:3px}
-.so-switch {display:flex;gap:2px;padding:3px;border-radius:999px;background:var(--soft,#f1f0ec);border:1px solid var(--so-border)}
-.so-switch button {min-height:31px;min-width:47px;border-radius:999px;padding:3px 10px;border:0;background:transparent;color:var(--so-muted);font-size:11.5px;font-weight:600;transition:background .16s,color .16s}
-.so-switch button:hover {color:var(--so-ink)}
-.so-switch button[aria-pressed=true] {background:#293035;color:#fffefa}
+.so-switch {
+  display:grid;
+  grid-template-columns:1.25fr 1fr 1.1fr .85fr;
+  margin:16px 0 6px;
+  padding:6px;
+  gap:4px;
+  background:var(--soft);
+  border-radius:15px;
+}
+.so-switch>* {
+  display:grid;
+  gap:4px;
+  align-content:center;
+  padding:9px 12px;
+  min-width:0;
+  min-height:82px;
+  text-align:left;
+  border-radius:11px;
+  background:transparent;
+  border:none;
+  color:var(--so-ink);
+  white-space:normal;
+  font:inherit;
+}
+.so-switch b {font-weight:660;font-size:clamp(15px,1.3vw,21px);line-height:1.25;letter-spacing:-.04em;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+.so-switch small {color:var(--so-muted);font-size:12px;line-height:1.35}
+.so-switch .so-missing {font-size:12px;line-height:1.4;font-weight:600;letter-spacing:normal}
+.so-switch button {transition:background-color .15s,box-shadow .15s}
+.so-switch button[aria-pressed=true] {background:var(--so-paper);box-shadow:0 0 0 1px var(--blue),0 3px 7px #24272c0e}
+.so-switch [aria-pressed=true] small {color:var(--blue);font-weight:700}
+.so-switch button:focus-visible {outline:2px solid var(--blue);outline-offset:3px}
+@media(hover:hover) {.so-switch button:hover {background:var(--so-paper)}}
+@media(max-width:1060px) {
+  .so-switch {grid-template-columns:repeat(2,minmax(0,1fr))}
+  .so-switch>* {padding:8px;min-height:71px}
+  .so-switch small {font-size:11.5px}
+}
+@media(max-width:400px) {
+  .so-switch>* {padding:6px;min-height:77px}
+}
 .so-chart {margin-top:18px;--so-series:#527ba1;--so-bars:#81a2bf;--so-select:#345f83;--so-grid:color-mix(in srgb,var(--so-ink) 12%,var(--so-paper))}
 .so-axis-name {font-size:12px;color:var(--so-muted);margin-bottom:4px}
 .so-chart-field {min-width:0;position:relative;height:clamp(172px,14vw,218px);border-radius:5px;touch-action:pan-y}
@@ -1337,13 +1482,13 @@ body .folka-pop:popover-open {animation:none;opacity:1;transform:none}
 .so-leader-result {font-size:15px;font-weight:650;letter-spacing:-.025em;display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
 :root[data-theme=dark] .so-kpi-paper {border-color:var(--line)}
 :root[data-theme=dark] .studio-hero {background:#1f2529;border:1px solid #3d4549}
-:root[data-theme=dark] .so-main-link,:root[data-theme=dark] .so-switch button[aria-pressed=true] {background:#eae6da;color:#262b2f}
+:root[data-theme=dark] .so-main-link {background:#eae6da;color:#262b2f}
 :root[data-theme=dark] .so-chart {--so-series:#a5c7e2;--so-bars:#88aeca;--so-select:#c9e8ff;--so-grid:color-mix(in srgb,var(--so-ink) 15%,var(--so-paper))}
 :root[data-theme=dark] .so-chart-tip {background:#e3edf4;color:#253340}
 :root[data-theme=dark] .so-chart-tip>b {color:#445967}
 @media(min-width:1600px){.studio-hero{min-height:305px}.so-kpi {min-height:143px}.so-format-split b {font-size:23px}}
 @media(max-width:1050px){.studio-hero {padding:21px;min-height:255px}.so-feature {grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.so-kpi {padding:16px;min-height:117px}.so-second {grid-template-columns:minmax(0,1.4fr) minmax(245px,1fr)}.so-hero-foot {font-size:12px}.so-kpi small {font-size:12px}.so-task {gap:8px;grid-template-columns:29px minmax(0,1fr) 11px}.so-task-icon {width:29px;height:29px}.so-panel {padding:17px}}
-@media(max-width:760px){.so-intro {align-items:flex-start}.so-feature {grid-template-columns:1fr}.studio-hero {min-height:0;padding:20px}.so-order-number {margin:12px 0}.so-format-split {margin:10px 0}.so-order-number strong {font-size:54px}.studio-metrics {grid-template-columns:repeat(4,minmax(0,1fr));grid-template-rows:auto}.so-kpi {min-height:107px;padding:13px}.so-kpi strong {font-size:21px}.so-kpi-label {font-size:11px}.so-kpi:has(.so-spark) small {max-width:none}.so-spark {display:none}.so-second {grid-template-columns:minmax(0,1.4fr) minmax(215px,1fr)}.so-panel-head {gap:9px}.so-switch button,.so-link,.so-values summary,.so-main-link,.so-period,.so-period select#range {min-height:44px}.so-switch {padding:1px}.so-switch button {padding:3px 8px;min-width:44px}.so-values summary {line-height:44px}.so-hero-foot {margin-top:0}}
+@media(max-width:760px){.so-intro {align-items:flex-start}.so-feature {grid-template-columns:1fr}.studio-hero {min-height:0;padding:20px}.so-order-number {margin:12px 0}.so-format-split {margin:10px 0}.so-order-number strong {font-size:54px}.studio-metrics {grid-template-columns:repeat(4,minmax(0,1fr));grid-template-rows:auto}.so-kpi {min-height:107px;padding:13px}.so-kpi strong {font-size:21px}.so-kpi-label {font-size:11px}.so-kpi:has(.so-spark) small {max-width:none}.so-spark {display:none}.so-second {grid-template-columns:minmax(0,1.4fr) minmax(215px,1fr)}.so-panel-head {gap:9px}.so-link,.so-values summary,.so-main-link,.so-period,.so-period select#range {min-height:44px}.so-values summary {line-height:44px}.so-hero-foot {margin-top:0}}
 @media(max-width:650px){.so-intro {flex-wrap:wrap;gap:12px}.so-intro p {font-size:12px}.so-actions {flex-wrap:wrap;gap:7px}.so-intro {margin-bottom:14px}.studio-metrics {grid-template-columns:repeat(2,minmax(0,1fr))}.so-kpi {min-height:110px;padding:15px}.so-kpi strong {font-size:25px}.so-kpi-label {font-size:12px}.so-kpi small {font-size:12px}.so-kpi:has(.so-spark) small {max-width:68%}.so-spark {display:block;width:23%;right:12px;bottom:13px;height:17px}.so-second {grid-template-columns:minmax(0,1fr)}.so-leader-grid {grid-template-columns:minmax(0,1fr);gap:6px}.so-leader-grid a {grid-template-columns:minmax(0,1fr) auto;gap:4px 8px}.so-leader-type {grid-column:1}.so-leader-grid b {grid-column:1}.so-leader-result {grid-column:2;grid-row:1/3;align-content:center;display:grid;gap:2px}.so-hero-foot {font-size:12px}.so-feature,.so-second {margin-bottom:12px}.so-kpi,.so-panel,.studio-hero {border-radius:18px}}
 @media(max-width:380px){.so-order-number strong {font-size:47px}.so-kpi {padding:12px;min-height:105px}.so-kpi-label {font-size:11.5px}.so-kpi strong {font-size:22px}.so-hero-foot {gap:3px 9px}.so-format-split a {padding-left:9px}.so-format-split a span {font-size:11px}.so-main-link,.so-period {font-size:12px;padding-inline:10px}.so-panel {padding:14px}}
 @media(prefers-reduced-motion:reduce){.studio-overview * {transition:none!important;animation:none!important}}
@@ -1351,7 +1496,7 @@ body .folka-pop:popover-open {animation:none;opacity:1;transform:none}
 .so-period:after {content:"";position:absolute;width:6px;height:6px;right:14px;top:50%;border-right:1.5px solid currentColor;border-bottom:1.5px solid currentColor;transform:translateY(-70%) rotate(45deg);pointer-events:none}
 .so-period select#range {appearance:none;background-image:none;padding-right:20px;cursor:pointer}
 @media(max-width:900px) {
-  .so-switch button,.so-link,.so-values summary,.so-main-link,.so-period,.so-period select#range,.so-format-split a {min-height:44px}
+  .so-link,.so-values summary,.so-main-link,.so-period,.so-period select#range,.so-format-split a {min-height:44px}
   .so-switch button,.so-link,.so-values summary {min-width:44px}
   .so-values summary {line-height:44px}
 }
@@ -1547,6 +1692,31 @@ body .folka-pop:popover-open {animation:none;opacity:1;transform:none}
   .cp-week{gap:3px}
   .cp-week>li{padding:8px 2px;border-radius:7px}
   .cp-week time{font-size:11px}
+}
+
+/* Only the campaign directory has the full set of filters. */
+.cd-controls:has(#directoryClear) {
+  display:grid;
+  grid-template-columns:minmax(0,1fr) 150px 180px 158px;
+  align-items:end;
+  grid-auto-rows:min-content;
+  gap:8px 12px;
+}
+.cd-controls:has(#directoryClear) .wf-tools {display:contents}
+.cd-controls:has(#directoryClear) input::placeholder {color:var(--mute);opacity:1}
+.cd-controls:has(#directoryClear) :is(select,.wf-search) {width:100%;height:44px;min-width:0;max-width:100%;font-size:13px}
+.cd-controls:has(#directoryClear) .cd-filter {min-width:0;align-self:end;font-size:12px}
+.cd-controls:has(#directoryClear) .wf-count {grid-column:1/-2;display:flex;align-items:center;min-height:44px;order:1}
+#directoryClear {grid-column:-2/-1;order:2;justify-self:end}
+@media(max-width:900px) {
+  .cd-controls:has(#directoryClear) {grid-template-columns:repeat(3,minmax(0,1fr))}
+  .cd-controls:has(#directoryClear) .wf-search {grid-column:1/-1}
+}
+@media(max-width:760px) {
+  .cd-controls:has(#directoryClear) {grid-template-columns:repeat(2,minmax(0,1fr))}
+  .cd-controls:has(#directoryClear) .cd-filter {grid-column:1/-1}
+  .cd-controls:has(#directoryClear) .wf-search input {font-size:16px}
+  .cd-controls:has(#directoryClear) .wf-search input::placeholder {font-size:13px}
 }
 
 .wd-tickets{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,255px),1fr));gap:12px;align-items:stretch}
@@ -5052,9 +5222,10 @@ function studioFlowEmpty(message){
 function studioFlowHeader(name,caption,tools=''){
   return '<div class="wf-heading"><div><h1>'+esc(name)+'</h1><p>'+esc(caption)+'</p></div><div class="wf-heading-tools">'+tools+'</div></div>';
 }
-function studioFlowSearch(value,placeholder,options,selected){
+function studioFlowSearch(value,placeholder,options,selected,directory=false){
+  const selector=options?'<select id="filter" aria-label="'+(directory?'Статус WB':'Фильтр списка')+'">'+options.map(([key,name])=>'<option value="'+key+'"'+(selected===key?' selected':'')+'>'+esc(name)+'</option>').join('')+'</select>':'';
   return '<div class="wf-tools"><label class="wf-search">'+icon('search')+'<input type="search" id="query" aria-label="'+esc(placeholder)+'" placeholder="'+esc(placeholder)+'" value="'+esc(value)+'"></label>'+
-    (options?'<select id="filter" aria-label="Фильтр списка">'+options.map(([key,name])=>'<option value="'+key+'"'+(selected===key?' selected':'')+'>'+esc(name)+'</option>').join('')+'</select>':'')+
+    (directory?'<label class="cd-filter">Статус WB'+selector+'</label>':selector)+
     '<span class="wf-count" id="resultCount" aria-live="polite"></span></div>';
 }
 function studioPaged(items){
@@ -5086,16 +5257,18 @@ function studioCampaignDirectory(){
   const source=data.registry?.registryCheckedAt;
   const fresh=source&&Number.isFinite(Date.parse(source))?'Сверка реестра WB · '+stamp(source)+' (Тбилиси)':'Время сверки реестра WB неизвестно';
   const range=data.registry?' · '+campaignPeriod()+' (МСК)':'';
-  const controls=studioFlowSearch(search,'Название, артикул или ID кампании',options,filter);
+  const controls=studioFlowSearch(search,special?'Название, артикул или ID кампании':'Товар, артикул или ID',options,filter,!special);
   const sorts=metricColumns.flatMap(col=>[true,false].map(desc=>'<option value="'+col.key+'-'+(desc?'down':'up')+'"'+(registrySort.key===col.key&&registrySort.descending===desc?' selected':'')+'>'+col.label+(desc?' ↓':' ↑')+'</option>')).join('');
   const sort='<label class="cd-filter">Сортировка<select data-wf-sort aria-label="Сортировка кампаний">'+sorts+'</select></label>';
   const results=Object.entries({all:'Все результаты',over:'ДРР выше цели',unpaid:'Расход без заказов'}).map(([k,t])=>'<option value="'+k+'"'+(campaignResultFilter===k?' selected':'')+'>'+t+'</option>').join('');
   return studioFlowHeader('Кампании',caption,'<a href="#analysis" class="btn">'+icon('overview')+'Разбор рекламы</a>'+(campaignType==='excluded'?'':rangeSelector()))+nav+
     (special?'':campaignFormatStrip())+'<section class="wf-sheet cd-directory"><div class="wf-sheet-head"><div><h2>'+titleText+'</h2><p class="wf-source-time">'+esc(fresh+range)+'</p></div><div class="wf-head-actions">'+settings+(special?'':functionButton(campaignType)+studioDirectoryButtons())+'</div></div>'+
-    '<div class="cd-controls">'+controls+(special?'':'<label class="cd-filter">Результат<select data-campaign-result aria-label="Результат кампании">'+results+'</select></label>'+sort)+'</div><div id="results"></div></section>';
+    '<div class="cd-controls">'+controls+(special?'':'<label class="cd-filter">Результат<select data-campaign-result aria-label="Результат кампании">'+results+'</select></label>'+sort+'<button type="button" id="directoryClear" hidden>Сбросить</button>')+'</div><div id="results"></div></section>';
 }
 function studioFillCampaigns(){
   const results=$('results');if(!results)return;
+  const clear=$('directoryClear');
+  if(clear)clear.hidden=!search && filter==='all' && campaignResultFilter==='all';
   const exclusions=Array.isArray(data.excludedCampaigns)&&data.excludedCampaigns.every(r=>r?.id!=null);
   if(campaignType==='excluded'&&!exclusions || campaignType!=='excluded'&&data.registry&&!campaignRegistryAvailable() ||
     campaignType==='parallel'&&data.registry&&(!studioAnalysisInputsReady()||!data.registry.preferences)){
@@ -5324,6 +5497,7 @@ function studioRenderWorkflow(){
   const html=page==='campaigns'?studioCampaignDirectory():page==='stock'?studioStockHome():page==='requests'?studioDecisionWorkspace():studioTestWorkspace();
   $('page').innerHTML='<div class="wf-workspace" data-workspace="'+page+'">'+html+'</div>';
   if(page==='tests'){
+    if(studioTestStage==='current')bindCpcList();
     const strip=$('page').querySelector('[data-cpc-tabs]'),selected=strip.querySelector('[aria-current]');
     if(tabScroll!=null)strip.scrollLeft=tabScroll;
     else if(strip.scrollWidth>strip.clientWidth){
@@ -5337,6 +5511,15 @@ function studioRenderWorkflow(){
   if(sort){sort.closest('label').classList.toggle('cards',folkaLayout==='cards');sort.onchange=()=>{const [key,dir]=sort.value.split('-');registrySort={key,descending:dir==='down'};studioDirectoryPage=1;studioFillCampaigns()}}
   const specialQuery=(page==='stock'&&routeKey==='#stock')||page==='tests';
   const updateFilters=page==='campaigns'?updateCampaignFilters:studioFillWorkflow;
+  const clear=$('directoryClear');
+  if(clear)clear.onclick=()=>{
+    q.value=search='';
+    f.value=filter='all';
+    $('page').querySelector('[data-campaign-result]').value=campaignResultFilter='all';
+    studioDirectoryPage=1;
+    updateFilters();
+    q.focus({preventScroll:true});
+  };
   if(q)q.oninput=e=>{if(specialQuery)studioWorkQuery=e.target.value;else search=e.target.value;studioDirectoryPage=1;updateFilters()};
   if(f)f.onchange=e=>{if(specialQuery)studioCoverFilter=e.target.value;else filter=e.target.value;studioDirectoryPage=1;updateFilters()};
   if(range)range.onchange=e=>{period=Number(e.target.value);studioDirectoryPage=1;studioRenderWorkflow()};
@@ -5477,10 +5660,11 @@ function studioOverviewChart(days, count) {
     Object.assign(studioChartState,{owner,day:null,pinned:false,expanded:false});
     studioOverviewMetric = 'orders';
   }
-  return '<section class="so-panel so-trend" id="studioDailyChart"><div class="so-panel-head"><div><h2>Динамика рекламы</h2><p>По закрытым дням Москвы</p></div>'+
-    '<div class="so-switch" aria-label="Показатель графика">'+Object.entries(studioOverviewMetrics).map(([k,v])=>
-      '<button type="button" data-studio-metric="'+k+'" aria-pressed="'+(studioOverviewMetric===k)+'">'+v.label+'</button>').join('')+'</div></div>'+
-    '<div class="so-chart">'+studioOverviewPlot(days)+'</div><div class="so-chart-source">Дневная статистика · кампаний с данными: '+num(count)+'</div></section>';
+  return '<section class="so-panel so-trend" id="studioDailyChart"><div class="so-panel-head"><div><h2>Динамика рекламы</h2><p>По закрытым дням Москвы</p></div></div>'+
+    '<div class="so-switch" role="group" aria-label="Показатели за день"><div class="so-day"><b></b><small></small></div>'+
+    Object.entries(studioOverviewMetrics).map(([k,v])=>
+      '<button type="button" id="so-metric-'+k+'" data-studio-metric="'+k+'" aria-pressed="'+(studioOverviewMetric===k)+'"><small>'+v.label+'</small><b></b></button>').join('')+'</div>'+
+    '<div class="so-chart">'+studioOverviewPlot(days)+'</div><div class="so-chart-source">Дневная статистика за период · кампаний в источнике: '+num(count)+'</div></section>';
 }
 
 function studioChartGeometry(field, days, key) {
@@ -5536,11 +5720,28 @@ function studioChartGeometry(field, days, key) {
 function studioOverviewChartEvents(host, days) {
   const chart = host.querySelector('.so-chart');
   if (!chart) return;
-  let field,geometry;
+  const metricSwitch=host.querySelector('.so-switch');
+  const metricButtons=metricSwitch.querySelectorAll('[data-studio-metric]');
+  let field,geometry,displayedDay;
   const selected=()=>days.findIndex(d=>d.day===studioChartState.day);
   if (selected()<0) {studioChartState.day=null;studioChartState.pinned=false;}
+  function showDay(index) {
+    const day = days[index<0 ? days.length-1 : index];
+    if (!day || day===displayedDay) return;
+    displayedDay=day;
+    metricSwitch.querySelector('.so-day b').textContent=date(day.day);
+    metricSwitch.querySelector('.so-day small').textContent=day.campaignCount
+      ? 'Кампаний с данными · '+num(day.campaignCount) : 'Нет дневных строк';
+    for (const button of metricButtons) {
+      const key=button.dataset.studioMetric;
+      const value=button.querySelector('b');
+      value.classList.toggle('so-missing',!Number.isFinite(day[key]));
+      value.textContent=studioChartValue(day[key],key);
+    }
+  }
   function point(i) {
     if (!field || !geometry) return;
+    showDay(i);
     studioChartState.day=days[i]?.day || null;
     const key=studioOverviewMetric, dot=field.querySelector('.so-chart-dot');
     const cross=field.querySelector('.so-chart-cross'), tip=field.querySelector('output');
@@ -5567,6 +5768,7 @@ function studioOverviewChartEvents(host, days) {
   }
   function bindField() {
     studioChartObserver?.disconnect();
+    showDay(selected());
     field=chart.querySelector('.so-chart-field');
     const details=chart.querySelector('.so-values');
     details.ontoggle=()=>{if(details.isConnected) studioChartState.expanded=details.open;};
@@ -5604,12 +5806,11 @@ function studioOverviewChartEvents(host, days) {
     };
   }
   bindField();
-  const metricSwitch=host.querySelector('.so-switch');
   function changeMetric(key) {
     if (key===studioOverviewMetric) return;
     studioChartState.expanded=chart.querySelector('.so-values').open;
     studioOverviewMetric=key;
-    metricSwitch.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.studioMetric===key)));
+    metricButtons.forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.studioMetric===key)));
     chart.innerHTML=studioOverviewPlot(days);
     chart.querySelector('.so-chart-field')?.classList.add('so-chart-metric-change');
     bindField();
@@ -5785,7 +5986,8 @@ function studioRenderOverview() {
   }
   const days=Array.from({length:period},(_,i)=>{
     const day=minus(end,period-1-i);
-    return {day,...aggregate(daily.get(day)||[])};
+    const entries=daily.get(day)||[];
+    return {day,campaignCount:new Set(entries.map(row=>row[1])).size,...aggregate(entries)};
   });
   const facts=rows.map(row=>({row,stats:registryStats(row)}));
   const formats=[['CPC','CPC','mint','cpc'],['CPM','Ручная CPM','apricot','cpm'],['unified','Единые','lilac','unified']].map(([key,label,color,route])=>{
@@ -7243,6 +7445,18 @@ const cpcEpisodeLabels={
   running_rule_hold:'Ставка сохраняется',
   running_ready:'Готов к рассмотрению',paused:'На паузе',unknown:'Статус не подтверждён'
 };
+const cpcFilterLabels = {
+  all:'В списке', running_wait:'Ждут срока', running_rule_hold:'Ставка сохраняется',
+  running_data_hold:'Ждут данных', running_ready:'К рассмотрению',
+  paused:'На паузе', unknown:'Статус неизвестен'
+};
+let cpcFilters = {group:'all', query:''};
+function cpcGroup(row) {
+  return Object.hasOwn(cpcEpisodeLabels,row.episode_status) ? row.episode_status : 'unknown';
+}
+function cpcProductName(row) {
+  return data.articles?.find(a=>String(a?.sku)===String(row.sku)&&a.name)?.name || 'Артикул WB '+row.sku;
+}
 function cpcEpisodeList(inbox){
   if(!Array.isArray(inbox?.active))return {status:'unknown',rows:[]};
   const seen=new Set(),rows=[];
@@ -7278,8 +7492,8 @@ function cpcReviewTime(r,historical){
 function cpcCurrentRow(r,listStatus){
   const historical=listStatus==='stale'||r.freshness==='stale';
   const uncertain=listStatus==='unknown'||r.episode_status==='unknown'||!['fresh','partial'].includes(r.freshness);
-  const status=cpcEpisodeLabels[r.episode_status]||cpcEpisodeLabels.unknown;
-  const title=data.articles?.find(a=>String(a?.sku)===String(r.sku)&&a.name)?.name||'Артикул WB '+r.sku;
+  const group=cpcGroup(r),status=cpcEpisodeLabels[group];
+  const title=cpcProductName(r);
   const reason=r.reason||'Причина не подтверждена';
   const address='Кампания '+r.campaign+' · WB '+r.sku;
   const at=wdSourceTime(r.last_step_at),bid=cpcStepBid(r.current_bid_kopecks);
@@ -7307,31 +7521,82 @@ function cpcCurrentRow(r,listStatus){
   const progress=spend!==null&&limit?'<meter aria-label="Расход всего теста в рублях" min="0" max="'+limit+'" value="'+Math.min(spend,limit)+'"></meter>':'';
   return '<article class="cpc-episode" data-cpc-episode="'+esc(r.episode_id)+'"><div class="cpc-identity"><strong>'+esc(title)+'</strong>'+
     '<a id="cpc-profile-'+esc(r.episode_id)+'" data-campaign-entry="'+esc(r.campaign)+'" data-sku="'+esc(r.sku)+'" href="'+campaignHref(r.campaign)+'">'+esc(address)+'</a>'+
-    '<small>'+esc((sourceLabel?sourceLabel+' · ':'')+(historical||uncertain?'по срезу · ':'')+status)+'</small></div>'+
+    '<small class="cpc-status" data-episode-status="'+group+'">'+esc((sourceLabel?sourceLabel+' · ':'')+(historical||uncertain?'по срезу · ':'')+status)+'</small></div>'+
     '<div class="cpc-figures"><div><span>'+(historical||uncertain?'Ставка по последней сверке':'Ставка за клик')+'</span><b>'+esc(bid)+'</b></div>'+
     '<div><span>Расход всего теста</span><b>'+esc(spendLabel)+'</b>'+progress+'</div>'+
     '<small>Последний шаг · '+esc(at)+'</small>'+campaignTestCtrLink(r)+'</div>'+
     '<div class="cpc-review"><strong>'+esc(reason)+'</strong>'+
     (next===reason?'':'<span>Ближайшее рассмотрение · '+esc(next)+'</span>')+
-    '<button type="button" class="home-link" data-wd-ticket="cpc-episode-'+esc(r.episode_id)+'" aria-haspopup="dialog"><strong>Подробности теста</strong></button>'+
+    '<button type="button" id="cpc-details-'+esc(r.episode_id)+'" class="home-link" data-wd-ticket="cpc-episode-'+esc(r.episode_id)+'" aria-haspopup="dialog"><strong>Подробности теста</strong></button>'+
     '<template class="wd-ticket-detail">'+detail+'</template></div></article>';
 }
-function cpcEpisodeSummary(rows,status){
-  const counts=new Map(),labels={running_wait:'Ожидание срока',running_data_hold:'Сверка данных',
-    running_rule_hold:cpcEpisodeLabels.running_rule_hold,
-    running_ready:'Готовы к рассмотрению',paused:'Пауза',unknown:'Неизвестно'};
-  for(const row of rows){
-    const key=Object.hasOwn(labels,row.episode_status)?row.episode_status:'unknown';
-    counts.set(key,(counts.get(key)||0)+1);
+function cpcEpisodeSummary(rows,status) {
+  const counts = new Map([['all', rows.length]]);
+  for (const row of rows) {
+    const key = cpcGroup(row);
+    counts.set(key, (counts.get(key) || 0) + 1);
   }
-  const n=rows.length,tail=n%10,teens=n%100>=11&&n%100<=14;
-  const subject=!teens&&tail===1?'открытый тест':!teens&&tail>=2&&tail<=4?'открытых теста':'открытых тестов';
-  const lead=!teens&&tail===1?'Показан ':'Показано ';
-  const breakdown=Object.entries(labels).filter(([key])=>counts.has(key)).map(([key,label])=>label+' — '+num(counts.get(key)));
-  return '<div class="cpc-summary"><strong>'+lead+num(n)+' '+subject+'</strong><small>'+
-    (status==='stale'||status==='unknown'?'В последнем срезе · ':'')+esc(breakdown.join(' · '))+'</small></div>';
+  const groups = Object.entries(cpcFilterLabels).map(([key,label])=>{
+    const selected = cpcFilters.group === key;
+    const count = counts.get(key) || 0;
+    if (!selected && !count) return '';
+    if (key==='all' && (status==='stale'||status==='unknown')) label='В последнем срезе';
+    return '<button type="button" id="cpc-group-'+key+'" data-episode-status="'+key+'" aria-controls="cpcList" aria-pressed="'+selected+'">'+
+      '<span>'+label+'</span><b>'+num(count)+'</b></button>';
+  }).join('');
+  return '<div class="cpc-summary" role="group" aria-label="Отбор полученных тестов по статусу">'+groups+'</div>'+
+    '<div class="cpc-tools"><label class="wf-search">'+icon('search')+
+    '<input type="search" id="episodeSearch" aria-label="Поиск по названию, кампании или артикулу" placeholder="Товар, кампания или артикул" value="'+esc(cpcFilters.query)+'"></label>'+
+    '<span id="cpcCount" role="status"></span><button type="button" id="cpcClear">Сбросить</button></div><div id="cpcList"></div>';
+}
+function bindCpcList() {
+  const list = $('cpcList');
+  if (!list) return;
+  const {rows,status} = cpcEpisodeList(data.cpcTestInbox);
+  const search = $('episodeSearch'), clear = $('cpcClear'), count = $('cpcCount');
+  const groups = $('page').querySelector('.cpc-summary');
+  function fillList() {
+    const query = cpcFilters.query.trim().toLowerCase();
+    const matches = rows.filter(row=>{
+      if (cpcFilters.group!=='all' && cpcFilters.group!==cpcGroup(row)) return false;
+      return !query || [cpcProductName(row),row.campaign,row.sku].join(' ').toLowerCase().includes(query);
+    });
+    const batch = studioPaged(matches);
+    list.innerHTML = matches.length ? '<div class="cpc-episodes">'+batch.rows.map(row=>cpcCurrentRow(row,status)).join('')+'</div>'+batch.controls :
+      studioFlowEmpty('В полученном списке совпадений нет.');
+    clear.hidden = !cpcFilters.query && cpcFilters.group==='all';
+    count.textContent = 'Найдено '+num(matches.length)+' из '+num(rows.length)+' в списке';
+  }
+  function update(group) {
+    cpcFilters.group = group;
+    cpcFilters.query = search.value;
+    studioDirectoryPage = 1;
+    for (const button of groups.children) {
+      button.setAttribute('aria-pressed',String(button.dataset.episodeStatus===group));
+    }
+    fillList();
+    if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      count.getAnimations().forEach(animation=>animation.cancel());
+      count.animate([{backgroundColor:'color-mix(in srgb,var(--studio-gold) 30%,var(--paper))'},{backgroundColor:'transparent'}],
+        {duration:900,easing:'ease-out'});
+    }
+  }
+  search.oninput=()=>update(cpcFilters.group);
+  groups.onclick=event=>{
+    const button = event.target.closest('button');
+    if (button) update(button.dataset.episodeStatus);
+  };
+  clear.onclick=()=>{
+    search.value='';
+    update('all');
+    search.focus({preventScroll:true});
+  };
+  fillList();
 }
 function studioCurrentTests(){
+  if (cpcFilters.owner!==data.panelSessionUser || cpcFilters.generation!==panelReadGeneration) {
+    cpcFilters = {owner:data.panelSessionUser,generation:panelReadGeneration,group:'all',query:''};
+  }
   const inbox=data.cpcTestInbox,{status,rows}=cpcEpisodeList(inbox);
   const head='<div class="wf-sheet-head"><h2>Открытые тесты</h2></div>';
   if(data.inboxLoading&&!inbox)return head;
@@ -7344,8 +7609,7 @@ function studioCurrentTests(){
   const notice=context.length?'<p class="wd-source">'+esc(context.join(' · '))+'</p>':'';
   if(!rows.length)return head+notice+(available&&status==='known'?studioFlowEmpty('Открытых тестов нет.'):
     studioFlowEmpty('Количество открытых тестов не подтверждено.'));
-  const list=studioPaged(rows);
-  return head+cpcEpisodeSummary(rows,status)+notice+'<div class="cpc-episodes">'+list.rows.map(r=>cpcCurrentRow(r,status)).join('')+'</div>'+list.controls;
+  return head+notice+cpcEpisodeSummary(rows,status);
 }
 
 /* Each scenario counts exactly the records it can open. */
