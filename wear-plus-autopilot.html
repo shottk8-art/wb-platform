@@ -3278,18 +3278,39 @@ function operationalEvidence(control,{empty,line,list,campaign,knownStatus}){
     (traffic.reason_code==='source_stale'?['Сверка за два дня недоступна']:
       [[extended?'Данные за оба дня · '+portion(traffic.observed_campaigns,eligible):'',
         'Сопоставимо · '+portion(traffic.checked_campaigns,eligible)].filter(Boolean).join(' / ')]);
+  // Only the server compares unrounded values. Never infer the verdict from a displayed percentage.
+  const tolerance=recon?.tolerance_pct===2;
+  const verdict=x=>[x.stats_rub,x.ledger_rub].every(v=>Number.isFinite(v)&&v>=0)&&
+    ['exact','within','above'].includes(x.comparison_status)?x.comparison_status:'unknown';
+  function deviation(x){
+    const status=verdict(x),pct=x.deviation_pct;
+    if(status==='unknown')return unknown;
+    const label={exact:'Совпали точно',within:'В пределах 2%',above:'Выше 2%'}[status];
+    if(x.stats_rub===0)return label+' · Статистика WB равна нулю';
+    if(!Number.isFinite(pct)||pct<0)return label+' · Процент не указан';
+    if((status==='above'&&pct===2)||(status==='within'&&pct===0))return label;
+    const digits=pct<0.01||Math.abs(pct-2)<0.01?6:2;
+    return pct.toLocaleString('ru-RU',{minimumFractionDigits:2,maximumFractionDigits:digits})+'% · '+label;
+  }
   function spendSummary(r){
     if(unavailable||spend.status==='stale')return [limited];
     if(!r)return [];
     const rows=safeRows(r.items);
     const lines=['Отчёты WB · '+portion(r.stats_campaigns,r.requested_campaigns)+
       ' / Сопоставлено · '+quantity(r.compared_campaigns)+' / Совпало · '+quantity(r.matched_campaigns)];
+    if(tolerance){
+      lines.unshift('По доступным суммам · статистика WB '+money(r.stats_rub)+' / История '+money(r.ledger_rub)+
+        ' / Отклонение от статистики WB · '+deviation(r));
+      lines.push('В пределах 2% без точных совпадений · '+quantity(r.within_tolerance_campaigns)+
+        ' / Выше 2% · '+quantity(r.above_tolerance_campaigns));
+    }
     // Count only explicit classifications from a complete, unique campaign list.
     const all=r.ledger_status==='known'&&rows.length>0&&rows.length===r.union_campaigns&&
       rows.every(x=>x.campaign!=null)&&new Set(rows.map(x=>String(x.campaign))).size===rows.length;
     if(all){
       const counts=new Map();
       for(const row of rows){
+        if(tolerance&&verdict(row)!=='unknown')continue;
         const label=({different:'Суммы различаются',stats_only:'Только статистика',ledger_only:'Только история'})[row.status]||
           (row.status==='matched'?'':row.status==='unknown'&&row.stats_rub===null&&row.ledger_rub===null?'Нет данных в обоих источниках':'Не сверено');
         if(label)counts.set(label,(counts.get(label)||0)+1);
@@ -3336,7 +3357,7 @@ function operationalEvidence(control,{empty,line,list,campaign,knownStatus}){
     const section=(title,subset)=>subset.length?'<details class="ops-detail"><summary>'+title+' · '+num(subset.length)+'</summary>'+
       list(subset,x=>'<strong>Кампания '+esc(x.campaign??'не указана')+' · '+esc(Object.hasOwn(labels,x.status)?labels[x.status]:unknown)+'</strong>'+
         '<span>Статистика · '+money(x.stats_rub)+' / История · '+money(x.ledger_rub)+'</span>'+
-        '<small>Разница · '+money(x.delta_rub,true)+'</small>')+'</details>':'';
+        '<small>Разница · '+money(x.delta_rub,true)+(tolerance?' · '+deviation(x):'')+'</small>')+'</details>':'';
     const when=value=>typeof value==='string'&&Number.isFinite(Date.parse(value))?stamp(value)+' · Тбилиси':unknown;
     const ledgerStatus=r.ledger_status==='known'?'Сверено':r.ledger_status==='partial'?'Частичная сверка':unknown;
     const ledgerTime=when(r.ledger_at);
@@ -3356,11 +3377,21 @@ function operationalEvidence(control,{empty,line,list,campaign,knownStatus}){
         ...(Object.hasOwn(r,'requested_campaigns')?[['Кампаний в запросе к WB',quantity(r.requested_campaigns)]]:[]),
         ['История затрат WB по дате записи',money(r.ledger_rub)],['Кампаний в истории',quantity(r.ledger_campaigns)],
         ['Сверка истории',ledgerStatus],['Время сверки истории',ledgerTime],
-        ['История минус статистика',money(r.delta_rub,true)],['Сопоставлено кампаний',portion(r.compared_campaigns,r.union_campaigns)],
-        ['Суммы совпали среди сопоставленных',portion(r.matched_campaigns,r.compared_campaigns)],['Требуют сверки',quantity(r.unresolved_campaigns)]])+
+        ['История минус статистика',money(r.delta_rub,true)],
+        ...(tolerance?[['Отклонение по модулю от статистики WB по доступным суммам',deviation(r)]]:[]),
+        ['Сопоставлено кампаний',portion(r.compared_campaigns,r.union_campaigns)],
+        ['Суммы совпали среди сопоставленных',portion(r.matched_campaigns,r.compared_campaigns)],
+        ...(tolerance?[['В пределах 2% без точных совпадений',quantity(r.within_tolerance_campaigns)],
+          ['Выше 2%',quantity(r.above_tolerance_campaigns)]]:[]),
+        ['Требуют сверки',quantity(r.unresolved_campaigns)]])+
       empty('Дата записи в истории может отличаться от даты расхода. Разница сама по себе не доказывает нарушение.')+
-      section('Различия и неполные данные',rows.filter(x=>x.status!=='matched'))+
-      section('Совпавшие суммы',rows.filter(x=>x.status==='matched'))+
+      (tolerance?
+        section('Совпали точно',rows.filter(x=>verdict(x)==='exact'))+
+        section('Разница в пределах 2%',rows.filter(x=>verdict(x)==='within'))+
+        section('Разница выше 2%',rows.filter(x=>verdict(x)==='above'))+
+        section('Нет пары',rows.filter(x=>verdict(x)==='unknown')):
+        section('Различия и неполные данные',rows.filter(x=>x.status!=='matched'))+
+        section('Совпавшие суммы',rows.filter(x=>x.status==='matched')))+
       '<h3>Переводы автопилота за период</h3>'+
       values([...(Object.hasOwn(r,'recorded_transfers')?[['Записано переводов',quantity(r.recorded_transfers)]]:[]),
         [Object.hasOwn(r,'recorded_transfers')?'Независимо подтверждена сумма':'Подтверждено переводов',quantity(r.transfers)],['Сумма переводов',money(r.transfers_rub)],
