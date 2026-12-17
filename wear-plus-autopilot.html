@@ -1055,6 +1055,20 @@ body .folka-pop:popover-open {animation:none;opacity:1;transform:none}
   .ss-cycle-cell,.ss-receipt-record>summary i {transition:none}
 }
 
+#operationalControl .ops-brief {
+  display:flex;
+  flex-wrap:wrap;
+  gap:1px 21px;
+  margin-top:5px;
+  color:var(--mute);
+  font-size:13px;
+  font-weight:500;
+  font-variant-numeric:tabular-nums;
+  line-height:1.5;
+  text-wrap:balance;
+  overflow-wrap:anywhere;
+}
+
 .wf-workspace{--wf-surface:var(--studio-paper,var(--paper));--wf-light:color-mix(in srgb,var(--studio-slate,var(--blue)) 6%,var(--wf-surface));--wf-card-line:color-mix(in srgb,var(--studio-ink,var(--ink)) 10%,transparent);display:grid;gap:18px;min-width:0}
 .wf-heading{display:flex;align-items:flex-end;justify-content:space-between;gap:18px;padding:6px 0 3px}
 .wf-heading h1{margin:0;font-weight:640;font-size:clamp(30px,2.55vw,41px);letter-spacing:-.056em;line-height:1.03}
@@ -3229,6 +3243,150 @@ function operationalTrendWarnings(){
     return [{campaign:String(r.id),sku:String(r.skus[0]),name:r.name,week,month:p.ratio,target:p.target}];
   });
 }
+// The server determines comparability, coverage and authorizations. Never derive
+// missing totals by adding partial lists or counting absent days as zero.
+function operationalEvidence(control,{empty,line,list,campaign,knownStatus}){
+  const traffic=control?.traffic_control||{},spend=control?.spend_control||{},recon=spend.recon;
+  const source=control?.sources?.status;
+  const stale=source==='stale'||control?.cache?.status==='stale';
+  const unavailable=stale||(control?.cache!==undefined&&control.cache?.status!=='fresh')||
+    !(knownStatus(source)||source==='partial');
+  const unknown='Не сверено';
+  const integer=x=>Number.isSafeInteger(x)&&x>=0;
+  const quantity=x=>integer(x)?num(x):unknown;
+  const portion=(n,total)=>integer(n)&&integer(total)&&n<=total?num(n)+' из '+num(total):unknown;
+  const money=(x,signed=false)=>Number.isFinite(x)&&(signed||x>=0)?
+    (signed&&x>0?'+':'')+x.toLocaleString('ru-RU',{minimumFractionDigits:2,maximumFractionDigits:2})+' ₽':unknown;
+  const validDay=x=>typeof x==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(x)&&Number.isFinite(Date.parse(x))&&new Date(x).toISOString().slice(0,10)===x;
+  const day=x=>x.split('-').reverse().join('.');
+  const period=(a,b)=>validDay(a)&&validDay(b)&&a<=b?day(a)+' — '+day(b)+' · Москва':'Период не подтверждён';
+  const values=rows=>'<dl class="ops-values">'+rows.map(([k,v])=>line(k,v)).join('')+'</dl>';
+  const safeRows=items=>Array.isArray(items)?items.filter(x=>x&&typeof x==='object'):[];
+  const note=text=>typeof text==='string'&&text?empty(text):'';
+  const staleNote=empty(stale?'Данные устарели. Нужна новая сверка.':'Актуальность источника не подтверждена.');
+  const trafficRows=safeRows(traffic.items),spendRows=safeRows(spend.items);
+  const extended=Object.hasOwn(traffic,'observed_campaigns')||trafficRows.some(x=>Object.hasOwn(x,'observed_days'));
+  const assessed=x=>x.status==='traffic'||x.status==='no_traffic';
+  const noTraffic=traffic.no_traffic_campaigns,eligible=traffic.eligible_campaigns;
+  const trafficKnown=!unavailable&&knownStatus(traffic.status)&&integer(noTraffic)&&
+    integer(eligible)&&eligible>0&&traffic.checked_campaigns===eligible&&trafficRows.length===eligible&&
+    trafficRows.every(assessed)&&trafficRows.filter(x=>x.status==='no_traffic').length===noTraffic;
+  const spendKnown=!unavailable&&knownStatus(spend.status)&&integer(spend.violations)&&
+    (!recon||recon.ledger_status==='known'&&recon.unresolved_campaigns===0&&recon.unresolved_transfers===0);
+  const limited=stale?'Срез устарел':'Актуальность не подтверждена';
+  const trafficBrief=unavailable||traffic.status==='stale'?[limited]:
+    (traffic.reason_code==='source_stale'?['Сверка за два дня недоступна']:
+      [[extended?'Данные за оба дня · '+portion(traffic.observed_campaigns,eligible):'',
+        'Сопоставимо · '+portion(traffic.checked_campaigns,eligible)].filter(Boolean).join(' / ')]);
+  function spendSummary(r){
+    if(unavailable||spend.status==='stale')return [limited];
+    if(!r)return [];
+    const rows=safeRows(r.items);
+    const lines=['Отчёты WB · '+portion(r.stats_campaigns,r.requested_campaigns)+
+      ' / Сопоставлено · '+quantity(r.compared_campaigns)+' / Совпало · '+quantity(r.matched_campaigns)];
+    // Count only explicit classifications from a complete, unique campaign list.
+    const all=r.ledger_status==='known'&&rows.length>0&&rows.length===r.union_campaigns&&
+      rows.every(x=>x.campaign!=null)&&new Set(rows.map(x=>String(x.campaign))).size===rows.length;
+    if(all){
+      const counts=new Map();
+      for(const row of rows){
+        const label=({different:'Суммы различаются',stats_only:'Только статистика',ledger_only:'Только история'})[row.status]||
+          (row.status==='matched'?'':row.status==='unknown'&&row.stats_rub===null&&row.ledger_rub===null?'Нет данных в обоих источниках':'Не сверено');
+        if(label)counts.set(label,(counts.get(label)||0)+1);
+      }
+      if(counts.size)lines.push([...counts].map(([label,n])=>label+' · '+num(n)).join(' / '));
+    }
+    if(Object.hasOwn(r,'recorded_transfers')){
+      const recorded=r.recorded_transfers;
+      // Unresolved includes operations not yet recorded as verified. Do not mix the denominators.
+      const sameSet=integer(recorded)&&Array.isArray(r.transfer_items)&&r.transfer_items.length===recorded&&
+        integer(r.verified_transfers)&&integer(r.unresolved_transfers)&&r.verified_transfers+r.unresolved_transfers===recorded;
+      lines.push('Переводы · записано '+quantity(recorded)+' / Суммы подтверждены · '+quantity(r.transfers)+
+        ' / Адрес и согласие · '+portion(r.verified_transfers,r.transfers)+
+        ' / Требуют сверки · '+(sameSet?portion(r.unresolved_transfers,recorded):quantity(r.unresolved_transfers)));
+    }
+    return lines;
+  }
+  function trafficRow(x){
+    const comparison=x.status==='traffic'?'Сопоставимо · есть показы':
+      x.status==='no_traffic'?'Сопоставимо · нет показов':'Сопоставимость не подтверждена';
+    const facts=(v,k)=>'Показы · '+quantity(v)+' / Клики · '+quantity(k);
+    let observed='';
+    if(extended){
+      const dates=Array.isArray(x.observed_dates)?[...new Set(x.observed_dates.filter(validDay))].sort():[];
+      const n=x.observed_days;
+      const dated=integer(n)&&n<=2&&dates.length===n;
+      const both=dated&&n===2&&dates[0]===traffic.observed_from&&dates[1]===traffic.observed_to;
+      observed='<span>Подтверждённые дни · '+(dated?portion(n,2):unknown)+
+        (dated&&n?' · '+dates.map(day).join(', '):'')+'</span>'+
+        (both?'<span>'+facts(x.observed_views,x.observed_clicks)+'</span>':'<span>Итог за два дня не подтверждён</span>');
+    }else if(assessed(x))observed='<span>'+facts(x.views,x.clicks)+'</span>';
+    return '<strong>'+esc(campaign(x))+'</strong>'+observed+'<span>'+comparison+'</span>'+
+      '<small>'+esc(x.reason||(!assessed(x)?'Причина не уточнена':''))+'</small>';
+  }
+  const trafficDetails=unavailable||traffic.status==='stale'?staleNote+note(traffic.reason):
+    values([...(extended?[['Данные за оба дня',portion(traffic.observed_campaigns,eligible)],
+      ['Даты наблюдений',period(traffic.observed_from,traffic.observed_to)]]:[]),
+      ['Сопоставимые кампании',portion(traffic.checked_campaigns,eligible)],['Период сравнения',period(traffic.from,traffic.to)]])+
+    note(traffic.reason)+(trafficRows.length?list(trafficRows,trafficRow):empty('Нет строк для проверки трафика.'));
+  function reconciliation(r){
+    if(!r||typeof r!=='object')return '';
+    const labels={matched:'Суммы совпали',different:'Суммы различаются',stats_only:'Только статистика WB',ledger_only:'Только история затрат WB'};
+    const rows=safeRows(r.items);
+    const section=(title,subset)=>subset.length?'<details class="ops-detail"><summary>'+title+' · '+num(subset.length)+'</summary>'+
+      list(subset,x=>'<strong>Кампания '+esc(x.campaign??'не указана')+' · '+esc(Object.hasOwn(labels,x.status)?labels[x.status]:unknown)+'</strong>'+
+        '<span>Статистика · '+money(x.stats_rub)+' / История · '+money(x.ledger_rub)+'</span>'+
+        '<small>Разница · '+money(x.delta_rub,true)+'</small>')+'</details>':'';
+    const when=value=>typeof value==='string'&&Number.isFinite(Date.parse(value))?stamp(value)+' · Тбилиси':unknown;
+    const ledgerStatus=r.ledger_status==='known'?'Сверено':r.ledger_status==='partial'?'Частичная сверка':unknown;
+    const ledgerTime=when(r.ledger_at);
+    const transfers=safeRows(r.transfer_items);
+    const evidence=transfers.length?'<details class="ops-detail" data-transfer-evidence><summary>Сверка отдельных переводов · '+num(transfers.length)+'</summary>'+
+      list(transfers,x=>'<strong>'+esc(campaign(x))+'</strong>'+
+        '<span>Сумма · '+money(x.amount_rub)+' / Время · '+esc(when(x.occurred_at))+'</span>'+
+        '<span>'+(x.status==='verified'?'Адрес и согласие подтверждены':'Требуется сверка')+'</span>'+
+        (x.reason?'<small>'+esc(x.reason)+'</small>':''))+'</details>':'';
+    const account=Object.hasOwn(r,'account_ledger_rub')||Object.hasOwn(r,'excluded_ledger_rub')||Object.hasOwn(r,'excluded_campaigns');
+    return '<h3>Расход WB за 28 закрытых дней</h3>'+empty(period(r.from,r.to))+
+      (account?'<h4>История затрат по дате записи</h4>'+
+        values([['Весь кабинет WB',money(r.account_ledger_rub)],['Из них по исключённым кампаниям',money(r.excluded_ledger_rub)],
+          ['Исключённых кампаний в истории',quantity(r.excluded_campaigns)]])+
+        '<h4>В охвате автопилота · без исключённых</h4>':'')+
+      values([['Статистика WB',money(r.stats_rub)],['Кампаний с отчётом WB',quantity(r.stats_campaigns)],
+        ...(Object.hasOwn(r,'requested_campaigns')?[['Кампаний в запросе к WB',quantity(r.requested_campaigns)]]:[]),
+        ['История затрат WB по дате записи',money(r.ledger_rub)],['Кампаний в истории',quantity(r.ledger_campaigns)],
+        ['Сверка истории',ledgerStatus],['Время сверки истории',ledgerTime],
+        ['История минус статистика',money(r.delta_rub,true)],['Сопоставлено кампаний',portion(r.compared_campaigns,r.union_campaigns)],
+        ['Суммы совпали среди сопоставленных',portion(r.matched_campaigns,r.compared_campaigns)],['Требуют сверки',quantity(r.unresolved_campaigns)]])+
+      empty('Дата записи в истории может отличаться от даты расхода. Разница сама по себе не доказывает нарушение.')+
+      section('Различия и неполные данные',rows.filter(x=>x.status!=='matched'))+
+      section('Совпавшие суммы',rows.filter(x=>x.status==='matched'))+
+      '<h3>Переводы автопилота за период</h3>'+
+      values([...(Object.hasOwn(r,'recorded_transfers')?[['Записано переводов',quantity(r.recorded_transfers)]]:[]),
+        [Object.hasOwn(r,'recorded_transfers')?'Независимо подтверждена сумма':'Подтверждено переводов',quantity(r.transfers)],['Сумма переводов',money(r.transfers_rub)],
+        ['Подтверждены адрес и согласие владельца',portion(r.verified_transfers,r.transfers)],
+        ['Требуют сверки, включая неизвестные операции',quantity(r.unresolved_transfers)]])+
+      empty('Встроенное автопополнение WB сюда не входит.')+
+      (transfers.some(x=>x.status!=='verified')?empty('Если связь с согласием владельца не установлена, перевод требует сверки. Это не доказывает нарушение.'):'')+
+      evidence;
+  }
+  function spendRow(x){
+    const test=x.scope==='cpc_episode';
+    const message=x.status==='violation'?'Требуется разбор превышения':
+      x.status==='limit_reached'?'Расход теста достиг лимита':
+      x.status==='within_test_limit'?'Расход теста ниже лимита':'Расход не сверён';
+    return '<strong>'+esc(x.campaign?campaign(x):'Область '+(x.scope||'не указана'))+'</strong>'+
+      (test?'<span>Расход теста · '+money(x.spent_rub)+' / Лимит · '+money(x.limit_rub)+'</span>':'')+
+      '<span>'+message+'</span><small>'+esc(x.reason||'')+'</small>';
+  }
+  const spending=unavailable||spend.status==='stale'?staleNote+note(spend.reason):
+    note(spend.reason)+reconciliation(recon)+'<h3>Расход за весь CPC-тест</h3>'+
+    (recon?empty('Сверено тестов · '+portion(recon.episodes_checked,recon.episodes_total)):'')+
+    (spendRows.length?list(spendRows,spendRow):empty('Нет строк для сверки расхода по тестам.'));
+  return {trafficDetails,spending,trafficBrief,spendBrief:spendSummary(recon),stale,complete:trafficKnown&&spendKnown,
+    trafficValue:trafficKnown?quantity(noTraffic):unknown,spendValue:spendKnown?quantity(spend.violations):unknown};
+}
+
 function operationalControlSection(){
   const c=data.operationalControl,ready=c?.version===1,source=c?.sources;
   const statusNames={fresh:'Сверено',ready:'Сверено',complete:'Сверено',known:'Сверено',ok:'Сверено',partial:'Частичная сверка',degraded:'Частичная сверка',unknown:'Нет полной оценки',stale:'Данные устарели',unavailable:'Недоступно'};
@@ -3238,20 +3396,21 @@ function operationalControlSection(){
   const since=time=>time?' · '+stamp(time):'';
   const campaign=(item)=>'Кампания '+String(item.campaign??'не указана')+((item.skus||[item.sku]).filter(Boolean).length?' · WB '+(item.skus||[item.sku]).filter(Boolean).join(', '):'');
   const list=(items,render)=>'<ul class="ops-list">'+items.map(item=>'<li>'+render(item)+'</li>').join('')+'</ul>';
-  const details=(name,body)=>'<details class="ops-detail"><summary>'+esc(name)+'</summary>'+body+'</details>';
+  const details=(name,body,brief=[])=>'<details class="ops-detail"><summary>'+esc(name)+brief.map(text=>'<span class="ops-brief">'+text.split(' / ').map(item=>'<span>'+esc(item)+'</span>').join('')+'</span>').join('')+'</summary>'+body+'</details>';
   const warnings=operationalTrendWarnings();
   const lowCover=(c?.stock_cover?.items||[]).filter(x=>['pause_required','hold_for_cover'].includes(x.status));
   const stockAlert=lowCover.length?'<div class="ops-trends"><h3>Запас ограничивает рекламу</h3>'+list(lowCover,x=>'<strong>'+esc(campaign(x))+'</strong><span>'+('Запас · '+esc(wdCoverDays(x)))+' · '+esc(x.paused_for_cover?'Пауза по запасу подтверждена; возврат от 10 дней':x.status==='hold_for_cover'?'Возврат ожидает запаса от 10 дней':'Требуется проверить паузу по правилу запаса')+'</span>')+'</div>':'';
   const trends=warnings.length?'<div class="ops-trends"><h3>Рост ДРР · наблюдение</h3>'+list(warnings,x=>'<strong>'+esc(x.name||campaign(x))+'</strong><span>WB '+esc(x.sku)+' · кампания '+esc(x.campaign)+'</span><span>7 дней: '+pct(x.week)+' · 28 дней: '+pct(x.month)+' · цель: '+pct(x.target)+'</span>')+empty('Защита по 28 дням сохраняется. Сигнал за 7 закрытых дней по Москве, по '+date(data.registry.asOfDay)+'.')+'</div>':'';
   const knownStatus=value=>['fresh','ready','complete','known','ok','measured'].includes(value);
-  const fullyChecked=ready&&knownStatus(source?.status)&&[c.effective_pauses,c.owner_wait,c.execution_latency,c.spend_control,c.traffic_control].every(x=>knownStatus(x?.status));
-  const checkLabel=!ready?'Контроль недоступен':fullyChecked?'Сверено':knownStatus(source?.status)?'Частичная сверка':statusNames[source?.status]||'Сверка с ограничениями';
+  const evidence=operationalEvidence(c,{empty,line,list,campaign,knownStatus});
+  const fullyChecked=ready&&evidence.complete&&knownStatus(source?.status)&&[c.effective_pauses,c.owner_wait,c.execution_latency,c.spend_control,c.traffic_control].every(x=>knownStatus(x?.status));
+  const checkLabel=!ready?'Контроль недоступен':evidence.stale?'Данные устарели':fullyChecked?'Сверено':knownStatus(source?.status)?'Частичная сверка':statusNames[source?.status]||'Сверка с ограничениями';
   const head=section('Контроль работы автопилота',ready?'Данные источников'+since(source?.finished_at)+' · время Тбилиси':'Паузы, ожидание решения и результат исполнения',pill(checkLabel,fullyChecked?'ok':'bad'));
   if(!ready)return '<section class="box ops-control" id="operationalControl">'+head+empty('Не удалось получить показатели контроля. Нажмите «Обновить». Отсутствие данных не означает отсутствие проблем.')+trends+'</section>';
   const pauses=c.effective_pauses||{},pauseItems=Array.isArray(pauses.items)?pauses.items:[];
   const requests=Array.isArray(c.owner_wait?.items)?c.owner_wait.items:[];
   const executions=Array.isArray(c.execution_latency?.items)?c.execution_latency.items:[];
-  const spend=c.spend_control||{},traffic=c.traffic_control||{},inventory=c.inventory||{};
+  const inventory=c.inventory||{};
   const confirmedPauses=pauses.confirmed_effective_count??pauseItems.filter(x=>x.efficiency_status==='effective').length;
   const unknownPauses=pauses.unknown_efficiency_count??pauseItems.filter(x=>x.efficiency_status!=='effective').length;
   const pauseCount=['unknown','unavailable'].includes(pauses.status)||!pauses.status?'Не сверено':num(confirmedPauses)+(unknownPauses?' · ещё '+num(unknownPauses)+' без оценки':'');
@@ -3260,16 +3419,13 @@ function operationalControlSection(){
   const pauseList=(proven.length?list(proven,pauseRow):empty(pauses.status==='unknown'?'Недостаточно данных для сверки эффективных пауз.':'В проверенной области эффективных пауз не обнаружено.'))+(unknown.length?details('Паузы без подтверждённой оценки · '+num(unknown.length),list(unknown,pauseRow)):'');
   const waits=requests.length?list(requests,x=>'<strong>'+esc(campaign(x))+'</strong><span>'+(x.requested_amount_rub!=null?rub(x.requested_amount_rub)+' · ':'')+esc(x.mode==='review_only'?'Проверка в WB; перевод не разрешён':'Ожидает адресного решения')+'</span><small>'+(c.owner_wait?.delivery_logged&&x.first_visible_at?'С первого показа в активном пульте: '+operationalDuration(x.waiting_seconds):'С регистрации запроса: '+operationalDuration(x.recorded_wait_seconds)+'; доставка владельцу не подтверждена')+'</small>'):empty(c.owner_wait?.status==='unknown'?'Ожидание решения не рассчитано.':'В доступных данных нет запросов без решения.');
   const latency=empty('Охват: первичное пополнение по адресному разрешению. Одобрения проверки в WB сюда не входят.')+(executions.length?list(executions,x=>'<strong>'+esc(campaign(x))+'</strong><span>'+esc(({start:'Запуск',pause:'Пауза',bid:'Изменение ставки',deposit:'Пополнение'})[x.op]||'Действие')+' · '+(x.seconds!=null?'До подтверждения WB: '+operationalDuration(x.seconds):'Нет подтверждённой длительности')+'</span><small>'+esc(x.reason||'')+(x.verified_at?' · подтверждено '+stamp(x.verified_at):'')+'</small>'):empty('Нет адресно связанных разрешений и подтверждённых операций для расчёта.'));
-  const trafficItems=Array.isArray(traffic.items)?traffic.items:[];
-  const trafficDetails=empty('Проверено '+count(traffic.checked_campaigns)+' из '+count(traffic.eligible_campaigns)+' кампаний'+(traffic.from&&traffic.to?' · '+date(traffic.from)+' — '+date(traffic.to)+' · Москва':'')+'.')+(trafficItems.length?list(trafficItems,x=>'<strong>'+esc(campaign(x))+'</strong><span>'+esc(x.status==='no_traffic'?'Подтверждено отсутствие показов':x.status==='traffic'?'Есть показы':'Трафик не сверён')+'</span><small>'+esc(x.reason||'')+'</small>'):'');
-  const spendItems=Array.isArray(spend.items)?spend.items:[];
-  const spending=empty(spend.reason||'Сверка явных разрешений, лимитов и подтверждённого расхода.')+(spendItems.length?list(spendItems,x=>'<strong>'+esc(x.campaign?campaign(x):'Область '+(x.scope||'не указана'))+'</strong><span>'+esc(x.status==='unknown'?'Расход не сверён':x.status==='violation'?'Требуется разбор превышения':({limit_reached:'Расход теста достиг лимита',within_test_limit:'Расход теста ниже лимита'})[x.status]||'Требуется разбор расхода')+'</span><small>'+esc(x.reason||'')+'</small>'):'');
+  const {trafficDetails,spending}=evidence;
   const inv=source?.registry_at?inventory.campaigns||{}:{},skus=source?.registry_at?inventory.skus||{}:{};
   const coverage='<dl class="ops-values">'+line('Кампании · наблюдаются / управляются',count(inv.observed)+' / '+count(inv.managed))+line('Наблюдаемые кампании · исключены / вне управления',count(inv.excluded)+' / '+count(inv.uncovered))+line('Исключены в настройках',count(inventory.coverage?.configured_excluded_campaigns))+line('Артикулы · наблюдаются / управляются',count(skus.observed)+' / '+count(skus.managed))+line('Артикулы · исключены / вне охвата',count(skus.excluded)+' / '+count(skus.uncovered))+'</dl>';
   const sourceRows='<dl class="ops-values">'+[['Реестр',source?.registry_at],['Рекламная статистика',source?.stats_at],['Остатки',source?.stock_at],['Бюджеты',source?.budget_at]].map(([k,v])=>line(k,v?stamp(v):'Нет подтверждения')).join('')+'</dl>';
   return '<section class="box ops-control" id="operationalControl">'+head+
-    '<dl class="ops-values ops-summary">'+line('Эффективные кампании на паузе',pauseCount)+line('Запросы без решения',c.owner_wait?.status==='unknown'?'Не сверено':num(requests.length))+line('Активные без показов',count(traffic.no_traffic_campaigns))+line('Нарушения расхода',count(spend.violations))+'</dl>'+pauseList+stockAlert+trends+
-    details('Запросы без решения · '+num(requests.length),waits)+details('Исполнение после разрешения',latency)+details('Расход и разрешения',spending)+details('Проверка трафика активных кампаний',trafficDetails)+operationalStockCover(c.stock_cover)+details('Охват и время источников',coverage+sourceRows+empty(source?.reason||'Время формирования панели не подменяет время данных WB.'))+
+    '<dl class="ops-values ops-summary">'+line('Эффективные кампании на паузе',pauseCount)+line('Запросы без решения',c.owner_wait?.status==='unknown'?'Не сверено':num(requests.length))+line('Активные без показов',evidence.trafficValue)+line('Нарушения расхода',evidence.spendValue)+'</dl>'+pauseList+stockAlert+trends+
+    details('Запросы без решения · '+num(requests.length),waits)+details('Исполнение после разрешения',latency)+details('Расход и разрешения',spending,evidence.spendBrief)+details('Проверка трафика активных кампаний',trafficDetails,evidence.trafficBrief)+operationalStockCover(c.stock_cover)+details('Охват и время источников',coverage+sourceRows+empty(source?.reason||'Время формирования панели не подменяет время данных WB.'))+
     (Array.isArray(c.limitations)&&c.limitations.length?details('Ограничения сверки',list(c.limitations,x=>esc(typeof x==='string'?x:x.reason||'Нет описания'))):'')+'</section>';
 }
 function operationalStockCover(cover){
