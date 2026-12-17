@@ -1,5 +1,5 @@
 const assert=require('node:assert/strict');
-const {allowed,compare,link}=require('../assets/price-monitor.js');
+const {allowed,compare,link,ranks,historyFor}=require('../assets/price-monitor.js');
 const shop={id:'853b81a0-e0e2-4195-bc80-1cdc362af946'};
 global.WBAccess={allowed:(uid,section)=>uid==='member'&&section==='overview'};
 assert(allowed(shop,'member'));
@@ -22,4 +22,22 @@ assert.equal(item(q(0,100),q(2,100)).gap,0);
 assert.equal(item(q(0,123.45),q(2,123.55)).gap,0.10);
 assert.equal(link({...offers[3],slug:'../fake'}),'');
 assert.equal(link({...offers[1],listing:'javascript:123'}),'');
-console.log('PASS price monitor: exact shop, entitlement, multiple listings, daily prices, missing values, rounding and links');
+const tied=item(q(0,200),q(1,90),q(2,90),q(3,180));
+const partial=item(q(0,300),q(2,150),q(3,10,'unverified'));
+const single=item(q(0,10),q(1,110));
+const items=[tied,partial,single];
+assert.deepEqual(ranks(items,'min'),[
+  {market:'wb',count:1,share:50},
+  {market:'ozon',count:2,share:100},
+  {market:'market',count:0,share:0}
+],'count both tied markets without counting duplicate listings or single-market products');
+assert.deepEqual(ranks(items,'max').map(r=>r.count),[1,0,1]);
+assert.deepEqual(ranks([single],'min').map(r=>r.share),[0,0,0]);
+const data={offers,quotes:[
+  q(0,100),q(1,90),q(2,77,'region'),q(3,0),
+  q(0,44,'ok',prev),q(2,50,'ok',prev),q(3,70,'ok',prev)
+]};
+const history=historyFor(data,row,day);
+assert.deepEqual(history,[{day,prices:[90,null,null]},{day:prev,prices:[44,50,70]}]);
+assert.deepEqual(historyFor(data,row,prev),history.slice(1),'historical view must not show later prices');
+console.log('PASS price monitor: access, daily comparisons, ties, marketplace filters, historical prices and links');
