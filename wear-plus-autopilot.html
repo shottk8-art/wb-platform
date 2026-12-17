@@ -2706,11 +2706,29 @@ function ownerNativeStep(r){
   return r.mode==='native_setup'?'Проверьте настройку пополнения в кабинете WB. Она должна соответствовать правилу: каждое пополнение требует отдельного решения владельца. Отметка проверки сама по себе не разрешает перевод.':
     'Проверьте в кабинете WB остаток, источник и настройку пополнения. Разрешена только проверка; каждое пополнение требует отдельного решения владельца.';
 }
-function ownerRequestFresh(request,globalFresh){return request?.fresh===true||(request?.fresh==null&&globalFresh===true)}
+function ownerRequestFresh(request,globalFresh){
+  const age=Date.now()-Date.parse(request?.observed_at);
+  if(!Number.isFinite(age)||age<0)return false;
+  // Never extend a scoped receipt locally. A later inbox read may prove a different scope.
+  if(request.fresh_scope==='decision_budget_receipt')return request.fresh===true&&age<=20*60000;
+  if(request.fresh_scope==='published_monitor')return request.fresh===true&&globalFresh===true&&age<=120*60000;
+  // Older inbox responses only supplied a global flag.
+  return request.fresh_scope==null&&request.fresh==null&&globalFresh===true&&age<=120*60000;
+}
+function ownerRequestProof(r){
+  return JSON.stringify([r.id,r.campaign,r.sku,r.skus,r.mode,r.observed_at,r.fresh_scope,r.budget_rub,r.requested_amount_rub]);
+}
+function ownerDisplayedRequest(button){
+  const inbox=data?.ownerInbox;
+  const matches=inbox?.requests?.filter(r=>r.id===button.dataset.request);
+  if(matches?.length!==1)return;
+  const request=matches[0];
+  if(ownerRequestFresh(request,inbox.fresh)&&button.dataset.ownerProof===ownerRequestProof(request))return request;
+}
 function ownerBudgetRequest(r,fresh){
   const balance=typeof r.budget_rub==='number'&&Number.isFinite(r.budget_rub)?budgetAmount(r.budget_rub):'ожидает сверки';
   const itemFresh=ownerRequestFresh(r,fresh);
-  const attrs=' data-request="'+esc(r.id)+'"'+(ownerReplyBusy||!itemFresh?' disabled':'');
+  const attrs=' data-owner-proof="'+esc(ownerRequestProof(r))+'" data-request="'+esc(r.id)+'"'+(ownerReplyBusy||!itemFresh?' disabled':'');
   const title=r.requested_amount_rub>0?'Пополнение эффективной кампании':r.mode==='native_setup'?'Проверить настройки пополнения WB':'Проверить автопополнение WB';
   const requestDetail=r.requested_amount_rub>0?'<small><b>Требуется '+esc(budgetAmount(r.requested_amount_rub))+'</b></small>'+(r.reason?'<p class="owner-note">'+esc(r.reason)+'</p>':''):'';
   return '<article data-owner-request-display="'+esc(r.id)+'"><div class="owner-task-line"><b>'+title+'</b><span class="owner-balance">Остаток '+esc(balance)+'</span></div>'+ownerCampaign(r)+requestDetail+
@@ -2780,7 +2798,7 @@ function ownerInboxSections(owner,funds,skuButton){
     funds.map(({g,t})=>'<article>'+skuButton(g)+'<b>Запрос на первичное финансирование</b><small>'+esc(t.task)+'</small><small>Кампания '+esc(t.campaign)+' · очередь '+stamp(g.queueAt)+'</small>'+fundingControls(g,t)+'</article>').join('')+
     (requests.length?'<p class="owner-note">Одобрение открывает задачу на проверку в кабинете WB.</p>':'')+
     queuedCards;
-  const unavailable=(!inbox?'<p class="owner-note">Запросы по автопополнению недоступны. Обновите данные.</p>':!fresh?'<p class="owner-note">'+(requests.some(r=>r.fresh===true)?'Общий итог ещё не обновлён. Доступные запросы подтверждены отдельной свежей сверкой бюджета.':'Сверка автопополнения устарела или неполна. Новые решения по бюджету будут доступны после полной сверки WB.')+(manual.length?' Уже одобренные проверки можно отметить ниже.':'')+'</p>':'')+
+  const unavailable=(!inbox?'<p class="owner-note">Запросы по автопополнению недоступны. Обновите данные.</p>':!fresh?'<p class="owner-note">'+(requests.some(r=>ownerRequestFresh(r,fresh))?'Общий итог ещё не обновлён. Доступные запросы подтверждены отдельной свежей сверкой бюджета.':'Сверка автопополнения устарела или неполна. Новые решения по бюджету будут доступны после полной сверки WB.')+(manual.length?' Уже одобренные проверки можно отметить ниже.':'')+'</p>':'')+
     (!funding?'<p class="owner-note">Решения по первичному финансированию недоступны. Обновите данные.</p>':'')+
     (!alerts?'<p class="owner-note">Запросы по тестам ставок недоступны. Обновите данные.</p>':'');
   const history=(funding?.decisions||[]).map(d=>({at:d.at,html:'<article><b>Первичное финансирование · '+(d.choice==='approve'?'одобрено':'отклонено')+'</b><small>Кампания '+esc(d.campaign)+' · WB '+esc(d.sku)+' · '+stamp(d.at)+'</small><small>'+esc(fundingStatus(d))+'</small>'+
@@ -2806,7 +2824,7 @@ async function decideOwnerRequest(button){
   const {ownerChoice:choice,request:id}=button.dataset;
   const inbox=data?.ownerInbox;
   const request=inbox?.requests.find(r=>String(r.id)===id);
-  const fresh=ownerRequestFresh(request,inbox?.fresh);
+  const fresh=ownerDisplayedRequest(button)===request&&!!request;
   if(!inbox||(choice!=='checked_in_wb'&&!fresh))return;
   const found=choice==='checked_in_wb'?inbox.decisions.some(d=>String(d.id)===id&&d.choice==='approve'&&d.outcome==='manual_required'):
     ['approve','reject'].includes(choice)&&inbox.requests.some(r=>String(r.id)===id);
@@ -3048,7 +3066,7 @@ function operationalControlSection(){
   const details=(name,body)=>'<details class="ops-detail"><summary>'+esc(name)+'</summary>'+body+'</details>';
   const warnings=operationalTrendWarnings();
   const lowCover=(c?.stock_cover?.items||[]).filter(x=>['pause_required','hold_for_cover'].includes(x.status));
-  const stockAlert=lowCover.length?'<div class="ops-trends"><h3>Запас ограничивает рекламу</h3>'+list(lowCover,x=>'<strong>'+esc(campaign(x))+'</strong><span>'+(Number.isFinite(x.cover_days)?num(x.cover_days,1)+' дней запаса':'Запас не рассчитан')+' · '+esc(x.paused_for_cover?'Пауза по запасу подтверждена; возврат от 10 дней':x.status==='hold_for_cover'?'Возврат ожидает запаса от 10 дней':'Требуется проверить паузу по правилу запаса')+'</span>')+'</div>':'';
+  const stockAlert=lowCover.length?'<div class="ops-trends"><h3>Запас ограничивает рекламу</h3>'+list(lowCover,x=>'<strong>'+esc(campaign(x))+'</strong><span>'+('Запас · '+esc(wdCoverDays(x)))+' · '+esc(x.paused_for_cover?'Пауза по запасу подтверждена; возврат от 10 дней':x.status==='hold_for_cover'?'Возврат ожидает запаса от 10 дней':'Требуется проверить паузу по правилу запаса')+'</span>')+'</div>':'';
   const trends=warnings.length?'<div class="ops-trends"><h3>Рост ДРР · наблюдение</h3>'+list(warnings,x=>'<strong>'+esc(x.name||campaign(x))+'</strong><span>WB '+esc(x.sku)+' · кампания '+esc(x.campaign)+'</span><span>7 дней: '+pct(x.week)+' · 28 дней: '+pct(x.month)+' · цель: '+pct(x.target)+'</span>')+empty('Защита по 28 дням сохраняется. Сигнал за 7 закрытых дней по Москве, по '+date(data.registry.asOfDay)+'.')+'</div>':'';
   const knownStatus=value=>['fresh','ready','complete','known','ok','measured'].includes(value);
   const fullyChecked=ready&&knownStatus(source?.status)&&[c.effective_pauses,c.owner_wait,c.execution_latency,c.spend_control,c.traffic_control].every(x=>knownStatus(x?.status));
@@ -3084,7 +3102,7 @@ function operationalStockCover(cover){
   const states={pause:'Запас меньше недели',pause_required:'Запас меньше недели',hold:'Ожидается запас от 10 дней',wait_restock:'Ожидается запас от 10 дней',resume:'Запас допускает возврат',resume_allowed:'Запас допускает возврат',sufficient:'Запас достаточен',keep:'Сохранять работу',zero_stock:'Нет доступного товара',hold_for_cover:'Ожидается запас от 10 дней',resume_ready:'Запас допускает проверку возврата',running_ok:'Запас допускает продолжение работы',unknown:'Не рассчитано'};
   return '<details class="ops-detail"><summary>Запас для рекламы · пороги 7 / 10 дней</summary><p class="note">Пауза при запасе меньше 7 дней; после такой паузы возврат при запасе от 10 дней. Расчёт по доступному ФБО + ФБС и всем товарным заказам артикула за 28 полных дней.</p>'+
     (cover?.reason?'<p class="note">'+esc(cover.reason)+'</p>':'')+
-    (items.length?'<ul class="ops-list">'+items.map(x=>'<li><strong>WB '+esc((x.skus||[x.sku]).filter(Boolean).join(', ')||'не указан')+'</strong><span>'+(Number.isFinite(x.cover_days)?num(x.cover_days,1)+' дн.':'Не рассчитано')+' · '+esc(states[x.status]||'Требуется сверка')+'</span><span>Доступно: '+(Number.isFinite(x.stock)?num(x.stock)+' шт.':'нет сверки')+' · Все заказы за 28 дней: '+(Number.isFinite(x.orders28)?num(x.orders28):'нет сверки')+'</span><small>'+esc(x.reason||'')+(x.checked_at?' · '+stamp(x.checked_at):'')+'</small></li>').join('')+'</ul>':'<p class="note">Нет подтверждённых расчётов запаса в днях. Неполные данные не являются основанием для автоматической паузы.</p>')+'</details>';
+    (items.length?'<ul class="ops-list">'+items.map(x=>'<li><strong>WB '+esc((x.skus||[x.sku]).filter(Boolean).join(', ')||'не указан')+'</strong><span>'+esc(wdCoverDays(x))+(x.status==='unknown'?'':' · '+esc(states[x.status]||'Требуется сверка'))+'</span><span>Доступно: '+(Number.isFinite(x.stock)?num(x.stock)+' шт.':'нет сверки')+' · Все заказы за 28 дней: '+(Number.isFinite(x.orders28)?num(x.orders28):'нет сверки')+'</span><small>'+esc(x.reason||'')+(x.checked_at?' · '+stamp(x.checked_at):'')+'</small></li>').join('')+'</ul>':'<p class="note">Нет подтверждённых расчётов запаса в днях. Неполные данные не являются основанием для автоматической паузы.</p>')+'</details>';
 }
 function boardPage(){
   return title('Автопилот рекламы','WEAR PLUS · Wildberries',modeBadge()+'<button type="button" class="btn" id="showOperationalControl">Контроль работы</button><a class="btn" href="#rules">Настройки автопилота</a>')+'<div id="decisionBoard" aria-live="polite"></div><details class="box home-details"><summary>Расписание проверок</summary><div id="homeSchedule"></div></details>';
@@ -3963,7 +3981,7 @@ function runtimeWarning(health){
   return '';
 }
 async function refreshPanel(){setRefreshBusy(true);try{const [state,inbox,health,ownerInbox,cpcTestInbox,operationalControl]=await Promise.all([call('/api/state'),readFundingInbox(),readFunctionHealth(),readOwnerInbox(),readCpcTestInbox(),readOperationalControl()]);data={...state,funding:inbox,functionHealth:health,ownerInbox,cpcTestInbox,operationalControl};$('offline').textContent=runtimeWarning(health);render();return true}catch(e){$('offline').textContent='Не удалось обновить данные. '+e.message+'. Нажмите «Обновить данные».';if(e.login||e.forbidden){data=null;closeRouteMenu();$('routeMenuButton').hidden=true;$('nav').innerHTML='';$('offline').textContent='';$('page').innerHTML='<div class="title"><h1>Рекламный автопилот</h1></div><section class="box"><h2>'+esc(e.message)+'</h2><p>Откройте кабинет под учётной записью администратора. Вернитесь на эту вкладку и обновите данные.</p><a class="btn primary" href="/index.html" target="_blank" rel="noopener">Открыть вход в кабинет</a></section>'}else if(!data)$('page').innerHTML='<h1>Обзор рекламы</h1>'}finally{setRefreshBusy(false)}}
-document.addEventListener('click',e=>{const c=e.target.closest('[data-camp]'),b=e.target.closest('[data-chart]');if(c)detail(c.dataset.camp);if(b){chartType=b.dataset.chart;drawChart();for(const btn of b.parentElement.querySelectorAll('[data-chart]')){btn.classList.toggle('sel',btn===b);btn.setAttribute('aria-pressed',String(btn===b))}}});setupRouteMenu();window.addEventListener('hashchange',event=>studioRouteChanged(event));let resize;window.addEventListener('resize',()=>{clearTimeout(resize);resize=setTimeout(drawChart,100)});$('refresh').onclick=async()=>{if(await refresh())say('Данные панели обновлены')};/* Initial read starts after the Folka layer is installed. */function refreshVisiblePanel(){if(data&&!panelInteractionActive())void refresh(true)}
+document.addEventListener('click',e=>{const c=e.target.closest('[data-camp]'),b=e.target.closest('[data-chart]');if(c)detail(c.dataset.camp);if(b){chartType=b.dataset.chart;drawChart();for(const btn of b.parentElement.querySelectorAll('[data-chart]')){btn.classList.toggle('sel',btn===b);btn.setAttribute('aria-pressed',String(btn===b))}}});setupRouteMenu();window.addEventListener('hashchange',event=>studioRouteChanged(event));let resize;window.addEventListener('resize',()=>{clearTimeout(resize);resize=setTimeout(drawChart,100)});$('refresh').onclick=async()=>{if(await refresh())say('Данные панели обновлены')};/* Initial read starts after the Folka layer is installed. */function refreshVisiblePanel(){syncOwnerReview();if(data&&!panelInteractionActive())void refresh(true)}
 setInterval(refreshVisiblePanel,60000);
 document.addEventListener('visibilitychange',()=>{refreshVisiblePanel();if(document.visibilityState==='visible')watchOwnerRequestDisplays();else ownerDisplayObserver?.disconnect()});
 </script><script>// Only these read operations share the tab's two transport slots.
@@ -6697,7 +6715,8 @@ function campaignOverview(row){
   const funds=(data.funding?.requests||[]).filter(x=>String(x.campaign)===String(row.id));
   const tests=(data.cpcTestInbox?.pending||[]).filter(x=>String(x.campaign)===String(row.id));
   const tasks=[...native.map(x=>['Проверка в кабинете WB',ownerRequestFresh(x,data.ownerInbox?.fresh)?'Требуется решение владельца. Проверка не разрешает перевод.':'Свежесть запроса не подтверждена.','#requests']),
-    ...funds.map(x=>['Первичное финансирование','Адресный запрос на однократный перевод 1 000 ₽.','#requests']),
+    ...funds.map(x=>['Первичное финансирование',!fundingTermsMatch(x)?'Сумма и источник требуют сверки.':
+      fundingRequestFresh(x)?'Адресный запрос на однократный перевод 1 000 ₽.':'По последней сверке запрошено 1 000 ₽. Обновите данные.','#requests']),
     ...tests.map(x=>['Тест ставки CPC','Требуется рассмотреть результат теста.','#tests-pending'])];
   const work=tasks.length?'<ul class="cp-requests">'+tasks.map(([title,desc,href])=>'<li><a href="'+href+'"><span><b>'+title+'</b><small>'+desc+'</small></span><span aria-hidden="true">→</span></a></li>').join('')+'</ul>':'<p class="cp-empty">'+(folkaPendingComplete()?'По этой кампании в сверенных очередях открытых запросов нет.':'Полнота списка запросов не подтверждена.')+'</p>';
   return campaignChartsHost(row,'overview')+'<div class="cp-columns">'+constraint+campaignPanel('Решения владельца',work,'<a class="cp-text-link" href="#requests">К решениям →</a>')+'</div>'+campaignPanel('Последние события',campaignEvents(events.slice(0,3)),campaignTabLink(row.id,'history','Вся история'));
@@ -6821,13 +6840,31 @@ function wdEntry(key,kind,heading,context,value,label,content,stockNote='',summa
     (stockNote?'<span class="wd-stock-note">'+esc(stockNote)+'</span>':'')+summary+
     '</button><template class="wd-ticket-detail">'+content+'</template></article>';
 }
+let ownerExpiryTimer;
+function syncOwnerReview(){
+  clearTimeout(ownerExpiryTimer);
+  const card=document.querySelector('#modal[open] [data-owner-request-display]');
+  const approve=card?.querySelector('[data-owner-choice="approve"]');
+  if(!approve)return;
+  const request=ownerDisplayedRequest(approve);
+  if(request){
+    const limit=request.fresh_scope==='decision_budget_receipt'?20:120;
+    const remaining=Date.parse(request.observed_at)+limit*60000-Date.now();
+    ownerExpiryTimer=setTimeout(syncOwnerReview,Math.max(1,remaining+1));
+    return;
+  }
+  card.querySelectorAll('[data-owner-choice]').forEach(button=>button.disabled=true);
+  const notice=card.querySelector('.wd-source');
+  if(notice)notice.textContent='Сверка запроса недействительна. Закройте карточку, обновите данные и выберите запрос заново.';
+}
+$('modal').addEventListener('close',()=>clearTimeout(ownerExpiryTimer));
 function wdOpen(title,content,opener){
   studioShowDrawer(title,'<section class="wd-detail" data-wd-open-key="'+esc(opener.dataset.wdTicket||'')+'">'+content+'<p class="wd-notice" role="status"></p></section>',opener);
   const fill=$('modal').querySelector('.wd-spend-fill');
   if(fill&&!matchMedia('(prefers-reduced-motion:reduce)').matches){
     fill.animate([{strokeDashoffset:'100'},{strokeDashoffset:fill.getAttribute('stroke-dashoffset')}],{duration:480,easing:'cubic-bezier(.18,.8,.25,1)'});
   }
-  if($('modal').querySelector('[data-owner-request-display]'))watchOwnerRequestDisplays();
+  if($('modal').querySelector('[data-owner-request-display]')){syncOwnerReview();watchOwnerRequestDisplays()}
 }
 function wdOperationalSource(control){
   if(control?.version!==1)return 'unknown';
@@ -6889,7 +6926,7 @@ function wdRequestTickets(cards,stage){
         if(line.textContent.startsWith('Сверка бюджета'))line.remove();
       }
       const facts=[['Остаток бюджета',value],['Время сверки WB',native.observed_at?stamp(native.observed_at)+' (Тбилиси)':'Не сверено']];
-      const evidence=wdFacts(facts)+'<p class="wd-source">'+(ownerRequestFresh(native,data.ownerInbox?.fresh)?'Запрос подтверждён свежей сверкой.':'Актуальность запроса требует сверки.')+'</p>'+
+      const evidence=wdFacts(facts)+'<p class="wd-source" role="status">'+(ownerRequestFresh(native,data.ownerInbox?.fresh)?'Запрос подтверждён свежей сверкой.':'Актуальность запроса требует сверки.')+'</p>'+
         '<p class="wf-request-scope">Проверка не разрешает перевод. Каждое пополнение требует отдельного решения владельца.</p>';
       card.querySelector('.fund-actions')?.insertAdjacentHTML('beforebegin',evidence);
     }else if(funding){
@@ -7171,6 +7208,7 @@ document.addEventListener('click',async event=>{
     event.stopPropagation();
     const user=data?.panelSessionUser;
     if(!user||fundingBusy||ownerReplyBusy)return;
+    if(button.dataset.ownerProof&&!ownerDisplayedRequest(button)){syncOwnerReview();return}
     button.closest('.wd-detail').querySelector('.wd-notice').textContent='Сохраняем решение…';
     await action(button);
     const layer=button.closest('.wd-detail');
@@ -7185,6 +7223,7 @@ document.addEventListener('click',async event=>{
       const phase=layer.querySelector('.wd-phase');
       if(phase)phase.textContent='Ответ на решение';
     }
+    syncOwnerReview();
     layer.querySelector('.wd-notice').textContent=message;
     $('x')?.focus({preventScroll:true});
   }else if(button.hasAttribute('data-board-sku')&&studioBoardAvailable()){
