@@ -2023,6 +2023,194 @@ body:has(#studioFirstLoad) .folka-header #desktopRoutes #nav:empty{
 .cc-other-steps li{padding:4px 0}
 .cc-other-steps summary{width:fit-content;cursor:pointer}
 
+/* A single working surface, with one active report. */
+.oc,.oc-drawer {font-variant-numeric:tabular-nums;overflow-wrap:anywhere;line-height:1.45;color:var(--ink)}
+.oc :is(p,h1,h2,dl,dd,ul),.oc-drawer :is(dl,dd) {margin:0}
+.oc button,.oc a {color:inherit;font:inherit;cursor:pointer;text-decoration:none}
+.oc button {border:0;background:none;text-align:left;padding:0}
+.oc-head {display:grid;grid-template-columns:1fr auto;align-items:center;gap:4px 16px}
+.oc-head>div {display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.oc-head>div:last-child {grid-column:2;grid-row:1/3}
+.oc-head h1 {font-size:clamp(26px,2.4vw,36px);line-height:1.15;letter-spacing:-.045em}
+.oc-state {font-size:12px;padding:4px 10px;background:var(--soft);border-radius:24px}
+.oc-head p,.oc-heading p,.oc small,.oc-note,.oc-facts dt,.oc-metrics dt,.oc-tools>span {color:var(--mute);font-size:12px}
+.oc .btn {font-size:13px;font-weight:600;display:inline-flex}
+.oc-cards {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:13px;margin:18px 0 12px}
+.oc .oc-card {display:flex;flex-direction:column;justify-content:space-between;align-items:flex-start;gap:4px;padding:16px 19px;border-radius:20px;background:var(--paper);box-shadow:var(--studio-shadow);transition:transform 180ms ease,background-color 150ms}
+.oc-card>span {display:flex;align-items:center;gap:8px;font-size:14px;font-weight:650}
+.oc-card .ico {width:18px;height:18px;flex:none}
+.oc-card>b {font-size:clamp(23px,2.1vw,32px);letter-spacing:-.045em;line-height:1.3}
+.oc-card>b.oc-muted {font-size:19px}
+.oc-card em {font-size:14px;letter-spacing:-.01em;font-weight:550;font-style:normal}
+.oc .oc-card[aria-pressed=true] {background:var(--ink);color:var(--bg)}
+.oc-card[aria-pressed=true] small {color:inherit}
+.oc-card[aria-pressed=true] .ico {color:var(--studio-gold)}
+[data-theme=dark] .oc-card[aria-pressed=true] .ico {color:#32634a}
+.oc-options,.oc-groups,.oc-tools,.oc-heading,.oc-pager {display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.oc-options {margin:0 0 12px}
+.oc-options button,.oc-groups button,.oc-heading a,.oc-heading button,.oc-pager button {display:inline-flex;align-items:center;gap:7px;min-height:36px;border-radius:22px;padding:6px 12px;color:var(--ink);font-size:13px;font-weight:600;transition:background-color .15s ease}
+.oc-options b {background:var(--studio-gold);color:#322913;font-size:12px;border-radius:20px;padding:1px 6px}
+.oc-options button[aria-pressed=true] {background:var(--ink);color:var(--bg)}
+#oc-panel {background:var(--paper);border-radius:var(--studio-radius);box-shadow:var(--studio-shadow);padding:clamp(16px,1.8vw,28px);scroll-margin-top:14px}
+.oc-heading {gap:6px 14px}
+.oc-heading>div {margin-right:auto}
+.oc-heading h2 {font-size:clamp(19px,1.7vw,23px);font-weight:690;letter-spacing:-.035em}
+.oc-heading a,.oc-heading button,.oc-pager button {background:var(--soft)}
+.oc .oc-metrics {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:18px 0 15px}
+.oc-metrics dd {font-size:clamp(16px,1.4vw,21px);line-height:1.5;font-weight:650;letter-spacing:-.03em}
+.oc-bar {margin:14px 0 10px;display:flex;gap:3px;height:9px;border-radius:10px;overflow:hidden}
+.oc-bar i {border-radius:2px;min-width:2px}
+.oc-sage {background:#74a58b}
+.oc-blue {background:#719bbf}
+.oc-rose {background:#d78c70}
+.oc-gold {background:#dfb249}
+.oc-gray {background:#b3b9b5}
+.oc-groups i,.oc-sign i {display:inline-block;width:9px;height:9px;flex:none;border-radius:50%}
+.oc-groups button {border:1px solid var(--line);font-size:12px}
+.oc-groups button[aria-pressed=true] {background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.oc-groups b {font-weight:700}
+.oc .oc-insight {font-size:13px;color:var(--mute)}
+.oc-tools {margin:14px 0 8px;gap:10px}
+.oc-tools>label {display:flex;align-items:center;position:relative;width:min(340px,100%);min-width:0}
+.oc-tools .ico {position:absolute;left:12px;width:16px;color:var(--mute)}
+.oc-tools input,.oc-tools select {background:var(--paper);border:1px solid var(--line);border-radius:12px;color:var(--ink);font:inherit;font-size:13px;min-height:40px;padding:8px 12px;max-width:100%;min-width:0}
+.oc-tools input {width:100%;padding-left:37px}
+.oc-tools input::placeholder {color:var(--mute)}
+.oc-tools>span {margin-left:auto}
+#oc-list {scroll-margin-top:16px}
+#oc-list ul {padding:0;list-style:none}
+#oc-list li {display:flex;align-items:center;border-top:1px solid var(--line);transition:background-color .15s}
+#oc-list li button {display:grid;align-items:center;grid-template-columns:minmax(0,1.05fr) minmax(0,.82fr) minmax(0,1.6fr);gap:18px;padding:14px 12px 14px 5px;flex:1;min-width:0}
+.oc-identity>* {display:block}
+.oc-identity strong {font-size:14px;font-weight:650}
+.oc-sign {display:flex;gap:7px;font-size:13px;align-items:center}
+.oc-fields {display:flex;align-items:baseline;gap:8px;justify-content:space-between}
+.oc-fields>span {flex:1;text-align:right}
+.oc-fields small,.oc-fields b {display:block}
+.oc-fields b {font-size:14px;font-weight:600}
+#oc-list li a {display:grid;place-items:center;flex:none;font-size:17px;width:38px;height:38px;border-radius:50%;background:var(--soft)}
+.oc-pager {justify-content:center;gap:16px;font-size:13px;margin-top:8px}
+.oc-pager button:disabled {background:none;cursor:default;color:var(--mute)}
+.oc .oc-note,.oc .oc-blank {margin-top:15px}
+.oc-blank button {text-decoration:underline}
+.oc-facts>div {display:flex;justify-content:space-between;align-items:baseline;padding:12px 0;gap:12px;border-bottom:1px solid var(--line)}
+.oc-facts dd {font-weight:600;text-align:right;font-size:13px;max-width:62%}
+.oc-drawer p {font-size:14px}
+.oc-drawer a {margin:6px 8px 4px 0}
+.oc :is(button,input,select,a):focus-visible,.oc-drawer a:focus-visible {outline:2px solid var(--blue);outline-offset:2px}
+@media(hover:hover) {
+  .oc .oc-card:hover {transform:translateY(-4px)}
+  .oc-options button:not([aria-pressed=true]):hover,.oc-groups button:not([aria-pressed=true]):hover,#oc-list li:hover {background:var(--soft)}
+  #oc-list li a:hover,.oc-heading :is(a,button):hover,.oc-pager button:enabled:hover {background:var(--ink);color:var(--bg)}
+}
+@media(max-width:1020px) {
+  .oc-cards {gap:8px}
+  .oc .oc-card {padding:12px}
+  .oc-card>span {font-size:13px;gap:4px}
+  .oc-card em {font-size:12px}
+  #oc-list li button {grid-template-columns:1fr 1.25fr;gap:4px 12px}
+  .oc-sign {grid-row:2}
+  .oc-fields {grid-column:2;grid-row:1/3}
+  .oc-options {gap:3px}
+  .oc-options button {padding:6px 9px}
+}
+@media(max-width:740px) {
+  .oc-head {display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px}
+  .oc-head>div {gap:6px}
+  .oc-head p {order:3;flex:1 0 100%}
+  .oc-head .btn {font-size:12px;min-height:32px;padding:4px 8px}
+  .oc-head .ico {display:none}
+  .oc-cards {grid-template-columns:repeat(2,minmax(0,1fr));margin:12px 0 8px}
+  .oc .oc-card {gap:1px;border-radius:14px}
+  .oc-card small {font-size:12px;line-height:1.25}
+  .oc-options button,.oc-groups button {min-height:36px;padding:5px 9px;font-size:12px;gap:5px}
+  .oc-options {margin-bottom:8px}
+  .oc .oc-metrics {grid-template-columns:repeat(2,minmax(0,1fr));margin:10px 0;gap:8px}
+  .oc-heading a,.oc-heading button {font-size:12px;min-height:34px}
+  .oc-tools {margin-top:10px;gap:6px}
+  .oc-tools label {flex:1 1 190px}
+  .oc-tools input,.oc-tools select {min-height:44px}
+  #oc-list li {position:relative}
+  #oc-list li button {grid-template-columns:1fr;padding:12px 0;gap:6px}
+  .oc-identity,.oc-sign {padding-right:44px}
+  .oc-fields,.oc-sign {grid-column:1;grid-row:auto}
+  .oc-fields>span {text-align:left}
+  .oc-fields b {font-size:13px}
+  #oc-list li a {position:absolute;right:0;top:10px;width:40px;height:40px}
+}
+@media(max-width:430px) {
+  .oc .oc-card {padding:9px 10px}
+  .oc-card .ico {display:none}
+  .oc-card>b {font-size:20px}
+  .oc-card>b.oc-muted {font-size:16px}
+  .oc-head .btn {background:none;border:none;box-shadow:none;padding:0 3px}
+  .oc-head>div:last-child {gap:8px}
+  .oc-head h1 {font-size:23px}
+  .oc-state {padding:3px 6px}
+  .oc .oc-metrics dd {font-size:15px}
+  #oc-panel {padding:12px;border-radius:16px}
+}
+@media(prefers-reduced-motion:reduce) {
+  .oc .oc-card,.oc-options button,.oc-groups button,#oc-list li {transition:none!important}
+  .oc .oc-card:hover {transform:none}
+}
+.oc-mobile,#oc-filter {display:none}
+@media(max-width:740px) {
+  .oc-mobile,#oc-filter {display:block}
+  .oc-options,.oc-groups,.oc-tools>span {display:none}
+  .oc-more {display:flex;align-items:center;justify-content:space-between;margin-bottom:6px;gap:6px}
+  .oc-more button,.oc-more select {border:0;border-radius:8px;min-height:38px;color:var(--ink);font:inherit;font-size:13px;font-weight:600;background:none;padding:4px 8px;max-width:70%}
+  .oc-tools #oc-filter {width:46%;padding:5px;font-weight:600;font-size:12px}
+  .oc-tools label {flex:1}
+  .oc-tools #oc-select {width:100%}
+  .oc-tools input {text-overflow:ellipsis}
+  .oc [data-area=cost] :is(.oc-metrics,.oc-insight,.oc-heading p) {display:none}
+  .oc-compact {font-size:13px;line-height:1.55;padding:6px 0}
+  .oc-bar {margin:6px 0;height:7px}
+  .oc-head {gap:4px}
+  .oc-head .btn {padding:2px;min-height:36px}
+  .oc-card>span {font-size:13px}
+  .oc-card em {font-size:12px}
+  .oc-head p {line-height:1.35}
+  .oc .oc-tools {margin:7px 0}
+  .oc .oc-pager {min-height:42px}
+  #oc-panel .oc-heading {gap:5px}
+  #oc-panel .oc-heading button {padding:5px 7px}
+}
+@media(max-width:430px) {
+  .oc-card>b {font-size:18px}
+  .oc-card small {font-size:12px}
+  .oc-head>div:last-child {width:auto}
+  .oc-state {font-size:12px}
+}
+.oc-head h1 a,.oc-head h1 em {font-size:14px;letter-spacing:0;font-weight:600;color:var(--mute);vertical-align:middle;font-style:normal}
+.oc-head h1 a:hover {text-decoration:underline}
+.oc-scope {font-size:13px;font-weight:600;line-height:1.55}
+.oc .oc-scope {margin-top:10px}
+.oc .oc-metrics {margin-top:9px}
+.oc .oc-tools select,.oc-more select {appearance:auto}
+@media(max-width:740px) {
+  .oc-head {display:grid;grid-template-columns:1fr auto;gap:4px}
+  .oc-head>div:last-child {grid-column:2;grid-row:1}
+  .oc-head p {grid-column:1/-1}
+  .oc-head h1 {line-height:1}
+  .oc-head h1 a,.oc-head h1 em {font-size:12px}
+  .oc-head .btn {padding:2px 6px}
+  .oc .oc-scope {font-size:12px;margin:2px 0}
+  .oc-compact {padding:2px 0}
+  .oc-more select {min-width:145px}
+  .oc .oc-tools select {max-width:100%}
+}
+@media(max-width:365px) {
+  .oc .oc-card {padding:8px}
+  .oc-card>b {font-size:17px}
+  .oc-card small {font-size:12px}
+  .oc .oc-cards {margin:8px 0;gap:6px}
+  .oc .oc-scope {line-height:1.28}
+  .oc .oc-compact {font-size:12px;line-height:1.32}
+  .oc .oc-more {margin-bottom:4px}
+}
+
 </style></head><body>
 <a class="folka-skip" href="#page">Перейти к содержимому</a>
 <header class="folka-header"><a class="folka-brand" href="/app.html" aria-label="Панель продавца — на главную"><img class="brand-mark" src="/assets/autopilot/stvor-v1.svg" width="40" height="40" alt=""><span>Панель продавца<small>РЕКЛАМНЫЙ АВТОПИЛОТ</small></span></a>
@@ -3245,7 +3433,7 @@ function operationalTrendWarnings(){
 }
 // The server determines comparability, coverage and authorizations. Never derive
 // missing totals by adding partial lists or counting absent days as zero.
-function operationalEvidence(control,{empty,line,list,campaign,knownStatus}){
+function operationalEvidence(control,{empty,line,list,campaign,knownStatus,modelOnly=false}){
   const traffic=control?.traffic_control||{},spend=control?.spend_control||{},recon=spend.recon;
   const source=control?.sources?.status;
   const stale=source==='stale'||control?.cache?.status==='stale';
@@ -3292,6 +3480,9 @@ function operationalEvidence(control,{empty,line,list,campaign,knownStatus}){
     const digits=pct<0.01||Math.abs(pct-2)<0.01?6:2;
     return pct.toLocaleString('ru-RU',{minimumFractionDigits:2,maximumFractionDigits:digits})+'% · '+label;
   }
+  if(modelOnly)return {unknown,integer,quantity,portion,money,period,safeRows,unavailable,stale,tolerance,verdict,deviation,
+    trafficKnown,spendKnown,extended,assessed,trafficValue:trafficKnown?quantity(noTraffic):unknown,
+    spendValue:spendKnown?quantity(spend.violations):unknown};
   function spendSummary(r){
     if(unavailable||spend.status==='stale')return [limited];
     if(!r)return [];
@@ -4605,6 +4796,7 @@ function folkaPaintShell(){
 }
 function folkaClearPrivateView(){
   clearCampaignCharts();
+  controlView=null;
   data=null;ownerDisplayObserver?.disconnect();closeRouteMenu();
   $('routeMenuButton').hidden=true;$('nav').replaceChildren();
   for(const id of ['modal','folkaFinder'])if($(id).open)$(id).close();
@@ -5051,32 +5243,6 @@ function studioRenderRules(key) {
   if(observation){const settings=document.createElement('section');settings.className='box studio-observation-settings';settings.append(observation);content.append(settings)}
   $('changeMode').onclick=modeDialog;
   wireManagement();
-}
-function studioRenderControl(){
-  const content=studioSettingsFrame('control','Контроль работы','Паузы, исполнение решений и достоверность данных','<a class="btn" href="#journal">'+icon('journal')+'Журнал</a>');
-  content.innerHTML=operationalControlSection();
-  // Jump directly from a summary to the corresponding evidence already delivered by the source.
-  const targets=[null,'Запросы без решения','Проверка трафика активных кампаний','Расход и разрешения'];
-  const details=[...content.querySelectorAll(':scope .ops-detail')];
-  content.querySelectorAll('.ops-summary>div').forEach((item,i)=>{
-    const detail=i===0?item.closest('.ops-summary').nextElementSibling:details.find(d=>d.querySelector('summary')?.textContent.startsWith(targets[i]));
-    if(!detail || (i===0 && !detail.matches('.ops-list,.note')))return;
-    const target='ss-check-'+i;detail.id=target;
-    const button=document.createElement('button');
-    button.type='button';button.className='ss-evidence-link';button.setAttribute('aria-controls',target);
-    button.setAttribute('aria-label','Подробнее · '+item.querySelector('dt').textContent);
-    button.innerHTML='<span>Подробнее</span>'+icon('arrow');
-    button.onclick=()=>{
-      if(detail.matches('details')){
-        detail.open=true;detail.dataset.readerDisclosure='';
-        detail.querySelector('summary').focus({preventScroll:true});
-      }else{
-        detail.tabIndex=-1;detail.focus({preventScroll:true});
-      }
-      detail.scrollIntoView({block:'start',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});
-    };
-    item.querySelector('dd').append(button);
-  });
 }
 function studioAnalysisGroups(groups) {
   const counts=new Map();
@@ -6034,7 +6200,7 @@ function studioControlStatus(control) {
 
 function studioOverviewQueue() {
   const row = (href, iconName, tone, title, description, detail='') =>
-    '<a class="so-task" href="'+href+'"><span class="so-task-icon so-'+tone+'">'+icon(iconName)+'</span><span class="so-task-copy"><b>'+esc(title)+'</b>'+
+    '<a class="so-task" '+(href==='#control'?'data-control-jump="'+iconName+'" ':'')+'href="'+href+'"><span class="so-task-icon so-'+tone+'">'+icon(iconName)+'</span><span class="so-task-copy"><b>'+esc(title)+'</b>'+
     '<small>'+esc(description)+'</small>'+(detail?'<small>'+esc(detail)+'</small>':'')+'</span><span class="so-chevron" aria-hidden="true">›</span></a>';
   const groups = [];
   const owner = data.ownerInbox?.requests, funds = data.funding?.requests, tests = data.cpcTestInbox?.pending;
@@ -7999,6 +8165,396 @@ function studioPendingSources(name){
 window.addEventListener('hashchange',()=>{
   if(!data && document.querySelector('#studioFirstLoad'))studioSetLoadingRoute();
 });
+
+// One read-only workspace. Keep only the user's view choices across a same-seller refresh.
+let controlView=null;
+function controlModel(c){
+  const knownStatus=s=>['known','ok','complete','fresh','measured','ready'].includes(s);
+  const proof=operationalEvidence(c,{knownStatus,empty:()=>'',modelOnly:true});
+  const {unknown,integer,quantity:q,portion:part,money:cash,period:span,safeRows:rows,unavailable,stale,
+    tolerance,verdict,deviation,trafficKnown,spendKnown,trafficValue,spendValue,extended,assessed}=proof;
+  const source=c.sources||{},inventory=c.inventory||{},wait=c.owner_wait||{},latency=c.execution_latency||{};
+  const traffic=c.traffic_control||{},spend=c.spend_control||{},pause=c.effective_pauses||{},stock=c.stock_cover||{};
+  const current=x=>!unavailable&&x.status!=='stale';
+  const readable=x=>current(x)&&(knownStatus(x.status)||x.status==='partial');
+  const r=current(spend)?spend.recon||{}:{};
+  const when=t=>t&&Number.isFinite(Date.parse(t))?stamp(t):unknown;
+  const ratio=n=>Number.isFinite(n)&&n>=0?pct(n):unknown;
+  const dates=x=>x?.from&&x?.to?span(x.from,x.to):'Даты не сверены';
+  const pairs=(...a)=>a.filter(Boolean);
+  const count=(arr,test)=>arr.filter(test).length;
+  const registry=campaignRegistryAvailable()?new Map(data.registry.rows.map(raw=>[String(raw.id),campaignRecord(raw)])):new Map();
+  const record=(x,key,label,fields,details=[],flag='')=>{
+    const id=String(x.campaign??''),row=registry.get(id),name=row?.name||x.name||'Кампания '+(id||'без номера');
+    const sku=(Array.isArray(x.skus)&&x.skus.length?x.skus:x.sku?[x.sku]:row?.skus||[]).filter(Boolean).join(', ');
+    return {id,name,sku,key,label,fields,details:details.filter(Boolean),flag,
+      profile:!!row&&/^\d+$/.test(id),search:[id,name,sku,label,...(row?.skus||[]),x.reason].join(' ').toLocaleLowerCase('ru')};
+  };
+  const views={};
+  const bySize=key=>(a,b)=>(Number.isFinite(b[key])?Math.abs(b[key]):-1)-(Number.isFinite(a[key])?Math.abs(a[key]):-1);
+  const costRows=rows(r.items).sort(bySize('delta_rub'));
+  const spendingGroups=tolerance?[['above','Выше 2%','gold'],['within','В пределах 2%','sage'],['exact','Точно','blue'],['unknown','Без пары','gray']]:
+    [['different','Различаются','rose'],['matched','Совпали','sage'],['unknown','Без пары','gray']];
+  const costKey=x=>tolerance?verdict(x):['matched','different'].includes(x.status)?x.status:'unknown';
+  const missingLabel=x=>x.status==='stats_only'?'Только статистика WB':x.status==='ledger_only'?'Только история WB':
+    x.stats_rub===null&&x.ledger_rub===null&&r.ledger_status==='known'?'Нет обеих сумм':'Нет сверки';
+  const costLabel=x=>costKey(x)==='unknown'?missingLabel(x):tolerance?deviation(x):x.status==='matched'?'Совпали':'Различаются';
+  const total=tolerance?deviation(r):cash(r.delta_rub,true);
+  const funds=rows(r.transfer_items),sameFunds=integer(r.recorded_transfers)&&funds.length===r.recorded_transfers&&
+    integer(r.verified_transfers)&&integer(r.unresolved_transfers)&&r.verified_transfers+r.unresolved_transfers===r.recorded_transfers;
+  const tests=current(spend)?rows(spend.items):[];
+  views.cost={
+    title:'Расходы WB',caption:dates(r)+' · Без исключённых кампаний',
+    metrics:[['Статистика WB',cash(r.stats_rub),'Отчёты · '+part(r.stats_campaigns,r.requested_campaigns)],
+      ['История затрат WB',cash(r.ledger_rub),'Кампаний · '+q(r.ledger_campaigns)],
+      ['История минус статистика',cash(r.delta_rub,true),tolerance?total:'Допуск не указан'],
+      ['Сопоставлено',part(r.compared_campaigns,r.union_campaigns),'Нарушения · '+spendValue]],
+    groups:spendingGroups,
+    notice:'По доступным суммам. Даты записи затрат и статистики могут различаться.'+(spendKnown?'':' Полная сверка нарушений недоступна.'),
+    facts:[['Весь кабинет WB',cash(r.account_ledger_rub)],['Из истории исключено',cash(r.excluded_ledger_rub)+' · кампаний '+q(r.excluded_campaigns)],
+      ['Сверка истории',({known:'Известна',partial:'Частичная'})[r.ledger_status]||unknown],['Время истории',when(r.ledger_at)],
+      ['Точно совпали',q(r.matched_campaigns)],...(tolerance?[['В пределах 2% без точных совпадений',q(r.within_tolerance_campaigns)],['Выше 2%',q(r.above_tolerance_campaigns)]]:[]),
+      ['Требуют сверки',q(r.unresolved_campaigns)],['Отклонение по модулю от статистики WB',tolerance?total:unknown],['Ограничения',spend.reason||unknown]],
+    items:costRows.map(x=>record(x,costKey(x),costLabel(x),[['Статистика',cash(x.stats_rub)],['История',cash(x.ledger_rub)],['Разница',cash(x.delta_rub,true)]]))
+  };
+  views.transfers={
+    title:'Переводы автопилота',caption:dates(r),link:['requests','Решения'],
+    metrics:[['Записано',q(r.recorded_transfers)],['Подтверждена сумма',q(r.transfers),cash(r.transfers_rub)],
+      ['Адрес и согласие',part(r.verified_transfers,r.transfers)],['Требуют сверки',sameFunds?part(r.unresolved_transfers,r.recorded_transfers):q(r.unresolved_transfers)]],
+    notice:'Штатное автопополнение WB сюда не входит. Отсутствие связи с согласием требует проверки и само по себе не доказывает нарушение.',
+    groups:[['unknown','Проверить','gold'],['verified','Согласие подтверждено','sage']],
+    items:funds.map(x=>record(x,x.status==='verified'?'verified':'unknown',x.status==='verified'?'Адрес и согласие подтверждены':'Требуется сверка',
+      [['Сумма',cash(x.amount_rub)],['Время · Тбилиси',when(x.occurred_at)]],[x.reason]))
+  };
+  views.tests={
+    title:'Расход за весь CPC-тест',caption:'Сверено тестов · '+part(r.episodes_checked,r.episodes_total),link:['tests','Все тесты CPC'],
+    notice:'От 1 000 ₽ изменения ставки прекращаются до решения владельца. Сама кампания может продолжать работу.',
+    groups:[['violation','Нарушение','rose'],['limit_reached','Достигнут лимит','gold'],['within_test_limit','Ниже лимита','sage'],['unknown','Без оценки','gray']],
+    items:tests.sort(bySize('spent_rub')).map(x=>{
+      const labels={limit_reached:'Достигнут лимит',violation:'Требуется разбор',within_test_limit:'Ниже лимита'};
+      const key=x.scope==='cpc_episode'&&Object.hasOwn(labels,x.status)?x.status:'unknown';
+      return record(x,key,labels[key]||unknown,x.scope==='cpc_episode'?[['Расход',cash(x.spent_rub)],['Лимит',cash(x.limit_rub)]]:[['Область',x.scope||unknown]],[x.reason]);
+    })
+  };
+  const noShow=trafficKnown?trafficValue:unknown;
+  const cases={operation_in_window:'Были изменения',settings_changed:'Настройки менялись',not_active:'Была неактивна',days_missing:'Нет двух дней',source_stale:'Срез устарел'};
+  const trafficRows=current(traffic)&&traffic.reason_code!=='source_stale'?rows(traffic.items):[];
+  const eligible=traffic.eligible_campaigns,comparable=current(traffic)&&traffic.reason_code!=='source_stale'?part(traffic.checked_campaigns,eligible):unknown;
+  const trafficItems=trafficRows.map(x=>{
+    const key=traffic.reason_code!=='source_stale'&&assessed(x)?x.status:'unknown';
+    const label=key==='traffic'?'Есть показы':key==='no_traffic'?'Без показов':cases[x.reason_code]||'Не сопоставлено';
+    const days=Array.isArray(x.observed_dates)?[...new Set(x.observed_dates)].sort():[];
+    const valid=days.length===x.observed_days&&days.length<=2&&days.every(d=>/^\d{4}-\d{2}-\d{2}$/.test(d)&&Number.isFinite(Date.parse(d)));
+    const both=valid&&days.length===2&&days[0]===traffic.observed_from&&days[1]===traffic.observed_to;
+    const fact=k=>extended?both?q(x['observed_'+k]):unknown:assessed(x)?q(x[k]):unknown;
+    return record(x,key,label,[['Дней',extended&&valid?part(x.observed_days,2):unknown],['Показы',fact('views')],['Клики',fact('clicks')]],
+      [key==='unknown'?'Сопоставимость не подтверждена':'Сопоставимые дни',x.reason,valid&&days.length?'Даты · '+days.map(date).join(', '):''],key==='unknown'?x.reason_code||'other':'');
+  }).sort((a,b)=>['no_traffic','unknown','traffic'].indexOf(a.key)-['no_traffic','unknown','traffic'].indexOf(b.key));
+  views.traffic={
+    title:'Трафик активных кампаний',caption:dates(traffic),
+    metrics:[['Активные',current(traffic)?q(eligible):unknown],['Есть оба дня',current(traffic)?part(traffic.observed_campaigns,eligible):unknown],
+      ['Сопоставимы',comparable],['Без показов',noShow]],
+    groups:[['no_traffic','Без показов','rose'],['unknown','Не сопоставлены','gold'],['traffic','Есть показы','sage']],
+    notice:traffic.reason||'Наличие двух дней статистики не гарантирует сопоставимость условий.',
+    flags:trafficItems.filter(x=>x.flag).map(x=>[x.flag,x.label]),
+    items:trafficItems
+  };
+  // Waiting metadata is separate from pending permissions. A displayed amount never authorizes payment.
+  const waits=current(wait)?rows(wait.items):[];
+  const ownerKnown=knownStatus(wait.status)&&current(wait)&&Array.isArray(wait.items);
+  const duration=n=>Number.isFinite(n)&&n>=0?operationalDuration(n):unknown;
+  const waitCount=ownerKnown?q(waits.length):waits.length?'≥ '+q(waits.length):unknown;
+  const pending=folkaPendingCount(),fullInbox=folkaPendingComplete();
+  const openItems=[
+    ...rows(data.ownerInbox?.requests).map(x=>record(x,'native',x.mode==='native_setup'?'Настройка WB':'Проверка WB',
+      [['Бюджет на момент сверки',cash(x.budget_rub)],['Сверка WB',when(x.observed_at)]],
+      ['Штатное автопополнение WB учитывается отдельно. Проверка не разрешает перевод автопилота.'])),
+    ...rows(data.funding?.requests).map(x=>record(x,'fund',x.renewal_of?'Повторный запрос':'Первичное финансирование',
+      [['Запрошено',fundingTermsMatch(x)?cash(x.amount):unknown],['Сверка WB',when(x.observed_at)]],
+      ['Нужно отдельное решение по этому переводу и свежая сверка бюджета перед исполнением.'])),
+    ...rows(data.cpcTestInbox?.pending).map(x=>record(x,'cpc','Результат теста CPC',[['За весь тест',cash(x.spent_rub)]],[x.reason]))
+  ];
+  views.inbox={
+    title:'Открытые запросы',caption:fullInbox?'По данным входящих':'Полнота списка не подтверждена',link:['requests','Решения'],
+    notice:'Доступность действий проверяется при открытии запроса в соответствующем разделе.',
+    groups:[['native','Проверка WB','blue'],['fund','Финансирование','gold'],['cpc','Тесты CPC','sage']],
+    items:openItems,empty:fullInbox?'На момент сверки открытых запросов нет.':'Нет подтверждённого полного списка запросов.'
+  };
+  views.owner={
+    title:'Ожидание решения',caption:'Запросы WB · '+waitCount+' · '+when(wait.as_of||c.as_of),link:['requests','Открыть решения'],
+    notice:'Первый показ в пульте не подтверждает прочтение. Проверка настроек WB не разрешает перевод.',
+    groups:[['waiting','Показ не подтверждён','gold'],['shown','Был показ','blue']],
+    items:waits.map(x=>{
+      const visible=wait.delivery_logged&&x.first_visible_at;
+      return record(x,visible?'shown':'waiting',x.mode==='native_setup'?'Проверить настройки WB':'Проверить автопополнение WB',
+        [[visible?'С первого показа':'С регистрации',duration(visible?x.waiting_seconds:x.recorded_wait_seconds)],['Справочно',cash(x.requested_amount_rub)]],
+        ['Запрос зарегистрирован · '+when(x.first_recorded_at),visible?'Первый показ · '+when(x.first_visible_at):'Показ владельцу не подтверждён',
+          'Наблюдение · '+when(x.observed_at),'Перевод не разрешён. Штатное автопополнение WB учитывается отдельно.']);
+    }),
+    empty:ownerKnown?'Нет открытых запросов на проверку в WB.':'Список ожидающих запросов не подтверждён.'
+  };
+  views.execution={
+    title:'Исполнение после разрешения',caption:'Первичное финансирование · время Тбилиси',link:['journal','Журнал'],
+    notice:'Проверки настроек WB исключены. Ожидание решения владельца в эти интервалы не входит.',
+    groups:[['unknown','Не подтверждено','gold'],['verified','Подтверждено WB','sage']],
+    items:(current(latency)?rows(latency.items):[]).map(x=>record(x,x.status==='verified'?'verified':'unknown',
+      (x.status==='verified'?'Подтверждено · ':'Требует сверки · ')+({deposit:'Пополнение',bid:'Ставка',start:'Запуск',pause:'Пауза'}[x.op]||'Действие'),
+      [['Очередь',duration(x.system_queue_seconds)],['Исполнение',duration(x.execution_seconds)],['До ответа WB',duration(x.seconds)]],
+      ['Разрешение · '+when(x.approved_at),'Подтверждение WB · '+when(x.verified_at),x.reason]))
+  };
+  const stocks=readable(stock)?rows(stock.items):[],byId=new Map(stocks.map(x=>[String(x.campaign),x]));
+  const stockNames={pause_required:'Проверить паузу',zero_stock:'Нет доступного остатка',hold_for_cover:'Ожидается запас от 10 дней',
+    resume_ready:'Запас допускает проверку возврата',running_ok:'Запас допускает продолжение работы'};
+  const stockGroup=x=>['pause_required','pause','zero_stock'].includes(x.status)?'stop':
+    ['hold_for_cover','hold','wait_restock'].includes(x.status)?'hold':['resume_ready','resume_allowed','resume'].includes(x.status)?'resume':
+    ['running_ok','keep','sufficient'].includes(x.status)?'running':'unknown';
+  const stockItems=stocks.map(x=>record(x,stockGroup(x),Number(x.wb_status)===11&&x.status==='zero_stock'?'Нет остатка · уже на паузе':stockNames[x.status]||wdCoverStatus(x,'known'),
+    [['Запас',wdCoverDays(x)],['ФБО + ФБС',Number.isFinite(x.stock)?num(x.stock)+' шт.':unknown],['Заказы · 28 дн.',q(x.orders28)]],
+    [x.paused_for_cover?'Пауза по запасу подтверждена. Возврат от 10 дней после проверки остальных допусков.':'',x.reason,
+      'Остаток · '+when(x.stock_checked_at),'Спрос · '+when(x.checked_at),'Статус WB · '+when(x.status_checked_at)]));
+  const stockPriority=['stop','hold','resume','unknown','running'];
+  views.stock={
+    title:'Ограничения по запасу',caption:'Все товарные заказы за 28 закрытых дней',link:['stock','Товары и запас'],
+    notice:'Пауза при запасе меньше 7 дней. После такой паузы возврат возможен от 10 дней при остальных допусках.',
+    groups:[['stop','Низкий запас','rose'],['hold','Ждут запаса','gold'],['resume','Проверить возврат','blue'],['running','Достаточно','sage'],['unknown','Не рассчитано','gray']],
+    items:stockItems.sort((a,b)=>stockPriority.indexOf(a.key)-stockPriority.indexOf(b.key))
+  };
+  const pauses=readable(pause)?rows(pause.items):[];
+  const managed=x=>x.ownership==='managed',effective=x=>x.efficiency_status==='effective';
+  const good=readable(pause)?pause.confirmed_effective_count:null,unrated=readable(pause)?pause.unknown_efficiency_count:null;
+  const proven=count(pauses,effective),unratedManaged=count(pauses,x=>!effective(x)&&managed(x));
+  const ownership={managed:'Под управлением',uncovered:'Вне управления',excluded:'Исключена'};
+  views.pauses={
+    title:'Кампании на паузе',caption:'Эффективность за 28 полных дней',link:['campaigns','Кампании'],
+    notice:'Наблюдения WB не определяют точный момент остановки. Неизвестная эффективность требует отдельной сверки.',
+    groups:[['effective','Эффективны','sage'],['unknown','Без оценки','gray']],
+    flags:Object.entries(ownership),
+    items:pauses.sort((a,b)=>Number(effective(b))-Number(effective(a))||Number(managed(b))-Number(managed(a))).map(x=>{
+      const cover=byId.get(String(x.campaign)),kind=ownership[x.ownership]||'Управление не сверено';
+      const target=registry.has(String(x.campaign))?campaignKnownTarget(registry.get(String(x.campaign))):null;
+      return record(x,effective(x)?'effective':'unknown',(effective(x)?'Эффективна':'Без оценки')+' · '+kind,
+        [['Наблюдаем',duration(x.observed_seconds)],['ДРР · 28 дн.',ratio(x.drr28)],['Цель',ratio(target)]],
+        [x.reason,x.expected_action,cover?'Запас · '+wdCoverDays(cover)+' · '+(stockNames[cover.status]||wdCoverStatus(cover,'known')):'',
+          'Заказы · '+q(x.orders28)+' · Расход · '+cash(x.spend28)+' · Бюджет · '+cash(x.budget),
+          'ДРР за неделю · '+ratio(x.drr7)+(x.short_term_warning?' · Предупреждение':''),
+          'Наблюдаем с '+when(x.observed_since)+' по '+when(x.observed_until)+(x.observation_gaps?' · Есть разрывы наблюдений':'')],x.ownership);
+    })
+  };
+  const trend=studioTrendReview(),warnings=new Map((trend?.warnings||[]).map(x=>[x.campaign,x]));
+  const drr=trend?rowsForBoardPeriod().filter(x=>Number(x.status)===9&&x.skus?.length===1).map(raw=>{
+    const row=campaignRecord(raw),id=String(row.id),target=campaignKnownTarget(row),x=warnings.get(id);
+    const valid=target!=null&&['spend','orders','revenue'].every(k=>Number.isFinite(row.stats28?.[k])&&row.stats28[k]>=0);
+    const month=valid?moneyRatio(row.stats28):null;
+    const week=valid?moneyRatio(assessCampaign(row,data.registry,target).week):null;
+    const key=x?'week':month==null||!row.stats28.orders?'unknown':month>target||(row.unified&&month>=10)?'above':'within';
+    return record({campaign:id},key,{week:'Рост за неделю · защита сохраняется',above:'Выше цели за 28 дней',within:'В пределах цели',unknown:'Недостаточно данных'}[key],
+      [['7 дней',ratio(week)],['28 дней',ratio(month)],['Цель',ratio(target)]],['Заказы за 28 дней · '+q(row.stats28?.orders),'Расход · '+cash(row.stats28?.spend)]);
+  }):[];
+  const drrOrder=['week','above','within','unknown'];
+  views.drr={
+    title:'Доля рекламных расходов',caption:'Активные кампании с одним артикулом · по '+date(campaignReportEnd()),link:['analysis','Разбор'],
+    notice:'Сигнал за неделю не отменяет защиту эффективной кампании по 28 полным дням.',
+    groups:[['week','Сигнал за неделю','gold'],['above','Выше цели','rose'],['within','В пределах цели','sage'],['unknown','Нет оценки','gray']],
+    items:drr.sort((a,b)=>drrOrder.indexOf(a.key)-drrOrder.indexOf(b.key))
+  };
+  const inv=source.registry_at?inventory.campaigns||{}:{},sku=source.registry_at?inventory.skus||{}:{};
+  views.sources={title:'Охват и источники',caption:'Время сверки WB · Тбилиси',items:[],groups:[],
+    facts:[['Реестр',when(source.registry_at)],['Рекламная статистика',when(source.stats_at)],['Остатки',when(source.stock_at)],
+      ['Бюджеты',when(source.budget_at)],['Завершение сбора',when(source.finished_at)],['Расчёт контроля',when(c.as_of)],
+      ['Кампании · под управлением',part(inv.managed,inv.observed)],['Исключены / вне управления',q(inv.excluded)+' / '+q(inv.uncovered)],
+      ['Исключено в настройках',q(inventory.coverage?.configured_excluded_campaigns)],['Артикулы · под управлением',part(sku.managed,sku.observed)],
+      ['Артикулы · исключены / вне охвата',q(sku.excluded)+' / '+q(sku.uncovered)],['Заказы',c.period?.orders_basis||unknown]],
+    notes:pairs(source.reason,stock.reason,wait.reason,...(Array.isArray(c.limitations)?c.limitations:[]))
+  };
+  const stockAlerts=count(stockItems,x=>['stop','hold','resume'].includes(x.key));
+  const missing=count(costRows,x=>costKey(x)==='unknown'),above=tolerance?r.above_tolerance_campaigns:count(costRows,x=>x.status==='different');
+  const completeCosts=integer(r.union_campaigns)&&costRows.length===r.union_campaigns&&costRows.length>0&&
+    costRows.every(x=>x.campaign!=null)&&new Set(costRows.map(x=>String(x.campaign))).size===costRows.length&&r.ledger_status==='known';
+  const complete=spendKnown&&trafficKnown&&studioControlStatus(c)==='Контроль сверён';
+  const status=stale?'Данные устарели':unavailable?'Актуальность не подтверждена':complete?'Сверено':'Частичная сверка';
+  const noEstimate=unrated>0&&!(good>0);
+  const differentScope=integer(r.stats_campaigns)&&integer(r.ledger_campaigns)&&
+    (r.stats_campaigns!==r.ledger_campaigns||integer(r.compared_campaigns)&&r.compared_campaigns<r.stats_campaigns);
+  views.cost.scope='Итоги по доступным данным'+(differentScope?', охват различается':'');
+  if(completeCosts&&missing){
+    const alone=count(costRows,x=>x.status==='stats_only'),neither=count(costRows,x=>x.stats_rub===null&&x.ledger_rub===null&&x.status==='unknown');
+    views.cost.unpaired=[alone?'Только статистика · '+q(alone):'',neither?'Нет обеих сумм · '+q(neither):''].filter(Boolean).join(' · ');
+  }
+  const cards=[
+    ['inbox','requests','Нужно решение',fullInbox?q(pending):pending?'≥ '+q(pending):unknown,'',fullInbox?'Открытые запросы':'Охват неполный'],
+    ['pauses','clock','Паузы',good>0?q(good):unrated>0?q(unrated):knownStatus(pause.status)&&good===0?q(good):unknown,
+      good>0?'эффективных':unrated>0?'без оценки':'эффективных',good>0?'Без оценки · '+q(unrated):unratedManaged?'Управляется · '+q(unratedManaged):noEstimate?'Нужна сверка':knownStatus(pause.status)?'По данным WB':'Охват неполный'],
+    ['cost','money','Расход WB',above>0||completeCosts?q(above):unknown,tolerance?'выше 2%':'различий',completeCosts?'Без пары · '+q(missing):'Сверка неполная'],
+    ['traffic','campaigns','Трафик',comparable,'сверено',current(traffic)&&integer(traffic.observed_campaigns)?'Оба дня · '+q(traffic.observed_campaigns):'Оба дня · '+unknown]
+  ];
+  const tiny=completeCosts&&tolerance&&above===count(costRows,x=>costKey(x)==='above')?
+    count(costRows,x=>costKey(x)==='above'&&Number.isFinite(x.delta_rub)&&Math.abs(x.delta_rub)<1):0;
+  if(tiny)views.cost.small='У '+q(tiny)+' из '+q(above)+' кампаний с отклонением выше 2% разница меньше 1 ₽.';
+  const auto=openItems.length?'inbox':proven?'pauses':above||missing?'cost':stockAlerts?'stock':trafficItems.length?'traffic':'cost';
+  return {views,cards,auto,status,spendValue,stale,unavailable,when,dates,stockAlerts,warningCount:warnings.size};
+}
+const controlExtras={stock:'Запас',drr:'ДРР',tests:'Тесты CPC',transfers:'Переводы',owner:'Ожидание',execution:'Исполнение',sources:'Источники'};
+function controlChoice(key=''){
+  return {seller:data.panelSessionUser,key,group:'all',flag:'',query:'',index:0};
+}
+document.addEventListener('click',event=>{
+  const jump=event.target.closest('a[href="#control"]');
+  if(!jump||event.defaultPrevented||jump.hasAttribute('data-campaign-back')||!data||event.button!==0||event.metaKey||event.ctrlKey||event.shiftKey||event.altKey)return;
+  controlView=controlChoice(({stock:'stock',ratio:'drr',clock:'pauses'})[jump.dataset.controlJump]);
+});
+function controlFacts(facts){
+  return '<dl class="oc-facts">'+facts.map(([name,value])=>'<div><dt>'+esc(name)+'</dt><dd>'+esc(value)+'</dd></div>').join('')+'</dl>';
+}
+function controlScroll(node){
+  node.scrollIntoView({block:'start',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});
+}
+function studioRenderControl(){
+  if($('modal').open&&$('modal').querySelector('.oc-drawer'))$('modal').close();
+  const c=data.operationalControl,host=$('page');
+  const links='<a class="btn" href="#rules">'+icon('rules')+'Управление</a><a class="btn" href="#journal">'+icon('journal')+'Журнал</a>';
+  if(data.operationalLoading||c?.version!==1){
+    host.innerHTML=title('Контроль','Проверки автопилота',links)+operationalControlSection();return;
+  }
+  if(!controlView||controlView.seller!==data.panelSessionUser)controlView=controlChoice();
+  const m=controlModel(c),state=controlView;
+  const key=state.key||m.auto,v=m.views[key];
+  const period=c.period||c.spend_control?.recon;
+  const caption=(m.stale?'Последняя сверка':'Данные WB')+' · '+m.when(c.sources?.finished_at)+' · Тбилиси'+
+    (period?.from&&period?.to?' · '+m.dates(period):'');
+  const mobileSections='<select id="oc-extra" aria-label="Другие проверки"><option disabled value="">Другие проверки</option>'+
+    Object.entries(controlExtras).map(([k,label])=>'<option value="'+k+'" '+(key===k?'selected':'')+'>'+label+'</option>').join('')+'</select>';
+  const cards=m.cards.map(([k,image,label,value,suffix,hint])=>
+    '<button type="button" class="oc-card" id="oc-tab-'+k+'" data-oc-tab="'+k+'" aria-pressed="'+(k===key)+'" aria-controls="oc-panel">'+
+    '<span>'+icon(image)+esc(label)+'</span><b'+(value==='Не сверено'?' class="oc-muted"':'')+'>'+esc(value)+
+    (suffix&&value!=='Не сверено'?' <em>'+esc(suffix)+'</em>':'')+'</b><small>'+esc(hint)+'</small></button>').join('');
+  const extras=Object.entries(controlExtras).map(([k,label])=>{
+    const n=k==='stock'?m.stockAlerts:k==='drr'?m.warningCount:null;
+    return '<button type="button" id="oc-tab-'+k+'" data-oc-tab="'+k+'" aria-pressed="'+(key===k)+'" aria-controls="oc-panel">'+label+(n?' <b>'+num(n)+'</b>':'')+'</button>';
+  }).join('');
+  host.innerHTML='<div id="operationalControl" class="oc">'+
+    '<div class="oc-head"><div><h1><a href="#rules">Управление</a> <em>›</em> Контроль</h1><span class="oc-state">'+esc(m.status)+'</span></div><p>'+esc(caption)+'</p><div><a class="btn" href="#journal">'+icon('journal')+'Журнал</a></div></div>'+
+    '<div class="oc-cards" role="group" aria-label="Основные проверки">'+cards+'</div>'+
+    '<div class="oc-options" role="group" aria-label="Другие проверки">'+extras+'</div>'+
+    '<div class="oc-mobile oc-more">'+mobileSections+'<button type="button" data-oc-tab="stock">Запас'+(m.stockAlerts?' · '+num(m.stockAlerts):'')+'</button></div>'+
+    '<section id="oc-panel" tabindex="-1" aria-labelledby="oc-heading"></section></div>';
+  const root=$('operationalControl'),panel=$('oc-panel');
+  const unavailable=m.unavailable&& !['inbox','sources','drr'].includes(key);
+  const localSource=({cost:c.spend_control,tests:c.spend_control,transfers:c.spend_control,traffic:c.traffic_control,stock:c.stock_cover,pauses:c.effective_pauses,owner:c.owner_wait,execution:c.execution_latency})[key];
+  const stale=unavailable||localSource?.status==='stale';
+  const unavailableText=(m.stale||localSource?.status==='stale'?'Срез устарел. ':'Актуальность не подтверждена. ')+'Обновите данные для проверки.';
+  const scope=v.scope?'<p class="oc-scope">'+esc(v.scope)+'</p>':'';
+  const compact=key==='cost'?'<p class="oc-mobile oc-compact">'+esc(v.metrics[2][1])+' · '+esc(v.metrics[2][2])+'<br>Сопоставлено '+esc(v.metrics[3][1])+' · Нарушения · '+esc(m.spendValue)+'</p>':'';
+  const metrics=v.metrics?'<dl class="oc-metrics">'+v.metrics.map(([label,value,hint])=>
+    '<div><dt>'+esc(label)+'</dt><dd>'+esc(value)+'</dd>'+(hint?'<small>'+esc(hint)+'</small>':'')+'</div>').join('')+'</dl>':'';
+  const partial=localSource&&['partial','unknown','degraded'].includes(localSource.status);
+  const count=group=>v.items.filter(x=>x.key===group).length;
+  const groupSelect='<select id="oc-filter" aria-label="Группа проверки">'+[['all','Все'],...v.groups].map(([group,label])=>{
+    const n=group==='all'?v.items.length:count(group);
+    return !n&&partial&&state.group!==group?'':'<option value="'+group+'" '+(state.group===group?'selected':'')+'>'+esc(label)+' · '+(n||!partial?num(n):'—')+'</option>';
+  }).join('')+'</select>';
+  const groupButtons=[['all','Все','ink'],...(v.groups||[])].map(([group,label,color])=>{
+    const n=group==='all'?v.items.length:count(group);
+    if(!n&&partial&&state.group!==group)return '';
+    return '<button type="button" data-oc-group="'+group+'" id="oc-group-'+group+'" aria-pressed="'+(group===state.group)+'">'+
+      (group==='all'?'':'<i class="oc-'+color+'" aria-hidden="true"></i>')+esc(label)+' <b>'+(n||!partial?num(n):'—')+'</b></button>';
+  }).join('');
+  const bar='<div class="oc-bar" aria-hidden="true">'+v.groups.map(([k,label,color])=>count(k)?
+    '<i class="oc-'+color+'" style="flex:'+count(k)+'"></i>':'').join('')+'</div>';
+  const flags=[...new Map(v.flags||[])].filter(([flag])=>v.items.some(x=>x.flag===flag));
+  const select=flags.length?'<select id="oc-select" aria-label="'+(key==='pauses'?'Охват':'Причина несопоставимости')+'"><option value="">'+
+    (key==='pauses'?'Любое управление':'Все причины')+'</option>'+flags.map(([flag,name])=>'<option value="'+esc(flag)+'"'+(state.flag===flag?' selected':'')+'>'+esc(name)+' · '+num(v.items.filter(x=>x.flag===flag).length)+'</option>').join('')+'</select>':'';
+  const facts=v.facts?controlFacts(v.facts):'';
+  const actions=(v.link?'<a href="#'+v.link[0]+'">'+esc(v.link[1])+' ↗</a>':'')+(facts&&key!=='sources'?'<button type="button" data-oc-facts aria-haspopup="dialog">Суммы и охват ↗</button>':'');
+  const list=v.items.length?bar+'<div class="oc-groups" role="group" aria-label="Фильтр по группе">'+groupButtons+'</div>'+
+    '<div class="oc-tools">'+groupSelect+'<label>'+icon('search')+'<input type="search" id="oc-search" aria-label="Поиск по названию, кампании или артикулу" placeholder="Поиск" value="'+esc(state.query)+'"></label>'+select+
+    '<span id="oc-count" aria-live="polite"></span></div><div id="oc-list"></div>':
+    key==='sources'?facts+v.notes.map(x=>'<p class="oc-note">'+esc(x)+'</p>').join(''):
+    '<p class="oc-blank">'+esc(v.empty||'Нет подтверждённых строк для проверки.')+'</p>';
+  panel.dataset.area=key;
+  panel.innerHTML='<div class="oc-heading"><div><h2 id="oc-heading">'+esc(v.title)+'</h2><p>'+esc(v.caption)+(partial?' · Частичная сверка':'')+'</p></div>'+actions+'</div>'+
+    (stale?'<p class="oc-blank">'+esc(unavailableText)+'</p>':scope+compact+metrics+
+      (v.small?'<p class="oc-insight">'+esc(v.small)+'</p>':'')+list+(v.notice?'<p class="oc-note">'+esc(v.notice)+'</p>':''));
+  function draw(){
+    const query=state.query.toLocaleLowerCase('ru').trim();
+    const matches=v.items.filter(x=>(state.group==='all'||x.key===state.group)&&(!state.flag||x.flag===state.flag)&&x.search.includes(query));
+    const size=8;
+    state.index=Math.min(state.index,Math.max(0,Math.ceil(matches.length/size)-1));
+    const offset=state.index*size;
+    $('oc-count').textContent=matches.length?(partial?'Показано ':'')+num(offset+1)+'–'+num(Math.min(offset+size,matches.length))+' из '+num(matches.length):'Нет совпадений';
+    const pageRows=matches.slice(offset,offset+size);
+    const unpaired=state.group==='unknown'&&v.unpaired&&!query?'<p class="oc-note">'+esc(v.unpaired)+'</p>':'';
+    const list=pageRows.map((x,i)=>{
+      const dest=x.profile?'<a data-campaign-entry="'+esc(x.id)+'" id="oc-profile-'+esc(x.id)+'-'+i+'" href="'+campaignHref(x.id)+'" aria-label="Профиль кампании '+esc(x.id)+'">↗</a>':'';
+      const fields=x.fields.map(([label,value])=>'<span><small>'+esc(label)+'</small><b>'+esc(value)+'</b></span>').join('');
+      const color=v.groups.find(g=>g[0]===x.key)?.[2]||'gray';
+      return '<li><button type="button" id="oc-row-'+i+'" data-oc-row="'+i+'" aria-haspopup="dialog"><span class="oc-identity"><strong>'+esc(x.name)+'</strong><small>'+
+        esc([x.id?'ID '+x.id:'',x.sku?'WB '+x.sku:''].filter(Boolean).join(' · '))+'</small></span><span class="oc-sign"><i class="oc-'+color+'"></i>'+esc(x.label)+'</span><span class="oc-fields">'+fields+'</span></button>'+dest+'</li>';
+    }).join('');
+    $('oc-list').innerHTML=list?unpaired+'<ul>'+list+'</ul>'+(matches.length>size?'<div class="oc-pager"><button type="button" data-oc-step="-1" '+(!offset?'disabled':'')+'>← Назад</button><span>'+num(state.index+1)+' / '+num(Math.ceil(matches.length/size))+'</span><button type="button" data-oc-step="1" '+(offset+size>=matches.length?'disabled':'')+'>Далее →</button></div>':''):
+      '<p class="oc-blank">Нет совпадений. <button type="button" data-oc-group="all" data-oc-clear>Сбросить фильтры</button></p>';
+    $('oc-list').onclick=event=>{
+      const opener=event.target.closest('[data-oc-row]');
+      if(!opener)return;
+      const x=pageRows[Number(opener.dataset.ocRow)];
+      state.key=key;
+      const target=key==='inbox'?[''+(x.key==='cpc'?'tests-pending':'requests'),'Открыть список решений']:v.link;
+      studioShowDrawer(x.name,'<div class="oc-drawer"><p>'+esc(x.label)+'</p>'+controlFacts([['Кампания',x.id||'Не сверено'],['Артикул WB',x.sku||'Не сверено'],...x.fields])+
+        x.details.map(t=>'<p>'+esc(t)+'</p>').join('')+'<p>'+esc(v.caption)+' · '+esc(m.status)+'</p>'+
+        (x.profile?'<a class="btn" data-campaign-entry="'+esc(x.id)+'" href="'+campaignHref(x.id)+'">Профиль кампании ↗</a>':'')+
+        (target?'<a class="btn" href="#'+target[0]+'">'+esc(target[1])+' ↗</a>':'')+'</div>',opener);
+      const link=$('modal').querySelector('.oc-drawer a[data-campaign-entry]');
+      if(link)link.onclick=()=>{state.back={id:opener.id,x:scrollX,y:scrollY}};
+    };
+  }
+  if($('oc-search')){
+    if(state.flag&&!flags.some(([flag])=>flag===state.flag))state.flag='';
+    draw();
+    $('oc-filter').onchange=e=>{state.group=e.target.value;state.index=0;state.key=key;state.flag='';if($('oc-select'))$('oc-select').value='';updateGroups();draw()};
+    $('oc-search').oninput=e=>{state.query=e.target.value;state.index=0;state.key=key;draw()};
+    if($('oc-select'))$('oc-select').onchange=e=>{state.flag=e.target.value;state.group='all';state.index=0;state.key=key;updateGroups();draw()};
+  }
+  function updateGroups(){
+    $('oc-filter').value=state.group;
+    for(const b of root.querySelectorAll('[data-oc-group]'))b.setAttribute('aria-pressed',String(b.dataset.ocGroup===state.group));
+  }
+  const choose=tab=>{
+    controlView=controlChoice(tab);studioRenderControl();
+    $('oc-panel').focus({preventScroll:true});
+    if($('oc-panel').getBoundingClientRect().top>innerHeight*.34)controlScroll($('oc-panel'));
+  };
+  $('oc-extra').value=Object.hasOwn(controlExtras,key)?key:'';
+  $('oc-extra').onchange=e=>choose(e.target.value);
+  const back=state.back;
+  if(back&&campaignReturn?.origin==='#control'&&history.state?.wpCampaignReturn===campaignReturn.token){
+    state.back=null;
+    requestAnimationFrame(()=>{
+      if(!root.isConnected)return;
+      ($(back.id)||$('oc-tab-'+key))?.focus({preventScroll:true});
+      window.scrollTo({left:back.x,top:back.y,behavior:'instant'});
+    });
+  }
+  root.onclick=event=>{
+    const entry=event.target.closest('a[data-campaign-entry]');
+    if(entry&&event.button===0&&!event.ctrlKey&&!event.metaKey&&!event.shiftKey&&!event.altKey){
+      state.key=key;state.back={id:entry.id,x:scrollX,y:scrollY};
+    }
+    const button=event.target.closest('button');
+    if(!button)return;
+    const d=button.dataset;
+    if(d.ocTab){
+      choose(d.ocTab);
+    }else if(d.ocGroup){
+      state.key=key;state.group=d.ocGroup;state.index=0;state.flag='';
+      if($('oc-select'))$('oc-select').value='';
+      if(button.hasAttribute('data-oc-clear')){state.query='';$('oc-search').value='';$('oc-search').focus()}
+      updateGroups();draw();
+    }else if(d.ocStep){
+      state.key=key;state.index+=Number(d.ocStep);draw();$('oc-row-0')?.focus({preventScroll:true});controlScroll($('oc-list'));
+    }else if(button.hasAttribute('data-oc-facts')){
+      studioShowDrawer('Суммы и охват','<div class="oc-drawer"><p>'+esc(v.caption)+'</p>'+scope+controlFacts(v.metrics.map(([label,value,hint])=>[label,value+(hint?' · '+hint:'')]))+(v.small?'<p>'+esc(v.small)+'</p>':'')+facts+'</div>',button);
+    }
+  };
+}
 
 const studioPageNames={...pages,analysis:'Разбор рекламы',control:'Контроль работы'};
 const studioShellNav=renderPanelNavigation;
