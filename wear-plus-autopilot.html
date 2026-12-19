@@ -1526,6 +1526,60 @@ body .folka-pop:popover-open {animation:none;opacity:1;transform:none}
 .so-registry-time {display:block;margin-top:3px;font-size:12px;line-height:1.35}
 .so-panel-head p.so-control-status {font-size:12px}
 
+/* Keep the reporting window separate from live campaign status and requests. */
+.so-report-count {display:inline-block;max-width:100%;overflow-wrap:anywhere}
+.studio-hero .so-report-scope {font-size:13px;line-height:1.45;margin:0 0 17px;color:#d9ddda}
+.studio-hero .so-report-scope b {color:#faf8f1}
+.so-previous .so-report-scope {margin-top:12px}
+.so-previous .so-report-scope b {color:var(--ink)}
+.so-reconciling {
+  display:grid;
+  grid-template-columns:minmax(0,1.65fr) minmax(290px,1fr);
+  gap:var(--so-gap);
+  align-items:start;
+  font-variant-numeric:tabular-nums;
+}
+.so-reconciling>div {display:grid;min-width:0;gap:var(--so-gap)}
+.so-checking {
+  min-width:0;
+  padding:clamp(22px,2vw,32px);
+  border-radius:22px;
+  background:#242a2d;
+  color:#faf8f1;
+}
+:root[data-theme=dark] .so-checking {background:#1f2529;border:1px solid #3d4549}
+.so-checking-date {display:flex;align-items:center;gap:8px;font-size:13px;font-weight:600;color:#f1d174}
+.so-checking-date .ico {width:17px;height:17px;flex:none}
+.so-checking h2 {margin-top:16px;font-size:clamp(22px,2vw,32px);letter-spacing:-.04em}
+.so-checking p {margin-top:8px;max-width:62ch;font-size:14px;line-height:1.55;color:#d9ddda}
+.so-reconciling dl {display:grid;margin:19px 0 0;gap:16px}
+.so-reconciling dt,.so-previous p,.so-previous small {font-size:13px;line-height:1.45;color:var(--so-muted)}
+.so-reconciling dd {margin:4px 0 0;font-size:clamp(20px,1.8vw,28px);font-weight:640;letter-spacing:-.04em;line-height:1.25;overflow-wrap:anywhere}
+.so-checking dl {grid-template-columns:repeat(3,minmax(0,1fr));border-top:1px solid #485052;padding-top:16px}
+.so-checking dt {color:#d9ddda}
+.so-checking dd {color:#f1d174}
+.so-checking .btn {margin-top:20px;min-height:44px;background:#fffefb;color:#252b2e;border:0}
+.so-checking .btn:focus-visible {outline-color:#f1d174}
+.so-previous dl {grid-template-columns:repeat(2,minmax(0,1fr))}
+.so-previous p {margin-top:5px}
+.so-previous small {display:block;border-top:1px solid var(--so-border);margin-top:18px;padding-top:13px}
+@media(max-width:980px) {
+  .so-checking dl {grid-template-columns:1fr;gap:7px}
+  .so-checking dl>div {display:flex;align-items:baseline;justify-content:space-between;gap:10px}
+  .so-checking dd {font-size:17px;margin:0}
+}
+@media(max-width:760px) {
+  .so-reconciling {grid-template-columns:1fr}
+  .so-checking {padding:18px}
+  .so-checking-date,.so-previous p {font-size:12px}
+  .so-previous dd {font-size:18px}
+}
+@media(max-width:480px) {
+  .so-previous dl {grid-template-columns:1fr;gap:12px}
+  .so-previous dl>div {display:flex;align-items:baseline;justify-content:space-between;gap:3px 10px;flex-wrap:wrap}
+  .so-previous dd {margin:0;font-size:16px}
+}
+
 .so-leader-grid a {text-decoration:none;transition:transform .18s ease,background-color .15s ease,border-color .15s ease}
 @media (hover:hover) and (prefers-reduced-motion:no-preference) {
   .so-leader-grid a:hover {transform:translateY(-3px)}
@@ -5948,7 +6002,19 @@ function studioOverviewSpark(days, key) {
   return '<svg class="so-spark" viewBox="-2 0 156 34" preserveAspectRatio="none" aria-hidden="true"><path d="'+path+'"/></svg>';
 }
 
-function studioOverviewHero(report, formats, end, totalCampaigns) {
+function studioOverviewScope(c) {
+  const missing=c.requested-c.accepted;
+  const one=studioReportPlural.select(missing)==='one';
+  return '<p class="so-report-scope"><b>В расчёте '+num(c.accepted)+' из '+num(c.requested)+' запрошенных отчётов.</b> '+
+    'Ещё по '+num(missing)+(one?' кампании':' кампаниям')+' WB не вернул статистику, поэтому '+
+    (one?'она не учтена.':'они не учтены.')+'</p>';
+}
+
+function studioOverviewReportCount(c) {
+  return 'Отчёты WB · <span class="so-report-count">'+num(c.accepted)+' из '+num(c.requested)+'</span>';
+}
+
+function studioOverviewHero(report, formats, end, totalCampaigns, limited) {
   const total = report.total.orders;
   const value = studioOverviewValue(total, num);
   const measure = Number.isFinite(total);
@@ -5957,13 +6023,15 @@ function studioOverviewHero(report, formats, end, totalCampaigns) {
   return '<section class="studio-hero" aria-label="Рекламные заказы">'+
     '<div class="so-hero-head"><h2>Рекламные заказы</h2><span class="so-asof">По '+esc(date(end))+'</span></div>'+
     '<div class="so-order-number"><strong'+(measure?'':' class="so-unavailable"')+'>'+esc(value)+'</strong><span>за '+period+' дней</span></div>'+
+    (limited?studioOverviewScope(limited):'')+
     '<div class="so-format-bar" aria-hidden="true">'+pieces+'</div>'+
     '<div class="so-format-split">'+formats.map(f =>
       '<a href="'+f.href+'"><span><i class="so-'+f.color+'"></i>'+f.label+'</span><b>'+esc(studioOverviewValue(f.orders,num))+'</b></a>').join('')+'</div>'+
-    '<div class="so-hero-foot"><span>Включая ассоциированные</span><span>Статистика '+num(report.count)+' из '+num(totalCampaigns)+' кампаний</span></div></section>';
+    '<div class="so-hero-foot"><span>Включая ассоциированные</span>'+
+    (limited?'':'<span>Статистика '+num(report.count)+' из '+num(totalCampaigns)+' кампаний</span>')+'</div></section>';
 }
 
-function studioOverviewKpis(total, rows, days) {
+function studioOverviewKpis(total, rows, days, limited) {
   const active = rows.filter(r => Number(r.status) === 9).length;
   const paused = rows.filter(r => Number(r.status) === 11).length;
   const missing = rows.filter(r => !Number.isInteger(r.status)).length;
@@ -5971,19 +6039,22 @@ function studioOverviewKpis(total, rows, days) {
   const registryTime = typeof checked === 'string' && Number.isFinite(Date.parse(checked))
     ? 'Сверка реестра WB · '+stamp(checked)+' (Тбилиси)'
     : 'Время сверки реестра WB не подтверждено';
-  const cards = [
-    {text:'Сумма заказов', value:total.revenue, format:short, detail:'По рекламе WB', metric:'revenue', color:'paper'},
-    {text:'Расход на рекламу', value:total.spend, format:short, detail:'За выбранный период', metric:'spend', color:'paper'},
-    {text:'Кампании в работе', value:active||!missing?active:null, format:n=>(missing?'≥ ':'')+num(n), detail:num(paused)+' на паузе · '+num(rows.length)+' в реестре'+(missing?' · без подтверждённого статуса: '+num(missing):''), source:registryTime, href:'#campaigns', color:'gold'},
-    {text:'Доля рекламных расходов', value:total.ratio, format:pct, detail:'Расход / сумма заказов', metric:'ratio', color:'slate'}
+  const activity = {text:'Кампании в работе', value:active||!missing?active:null, format:n=>(missing?'≥ ':'')+num(n), detail:num(paused)+' на паузе · '+num(rows.length)+' в реестре'+(missing?' · без подтверждённого статуса: '+num(missing):''), source:registryTime, href:'#campaigns', color:'gold'};
+  const scope=limited?studioOverviewReportCount(limited):'';
+  const cards = total===null ? [activity] : [
+    {text:'Сумма заказов', value:total.revenue, format:short, detail:scope||'По рекламе WB', metric:'revenue', color:'paper'},
+    {text:'Расход на рекламу', value:total.spend, format:short, detail:scope||'За выбранный период', metric:'spend', color:'paper'},
+    activity,
+    {text:'Доля рекламных расходов', value:total.ratio, format:pct, detail:limited?'По полученным отчётам WB':'Расход / сумма заказов', metric:'ratio', color:'slate'}
   ];
-  return '<div class="studio-metrics" aria-label="Показатели рекламы">'+cards.map(c => {
+  const html=cards.map(c => {
     const tag = c.href ? 'a' : 'article';
     const shown = studioOverviewValue(c.value,c.format);
     return '<'+tag+(c.href?' href="'+c.href+'"':'')+' class="so-kpi so-kpi-'+c.color+'"><div class="so-kpi-label">'+c.text+
       (c.href?'<span class="so-diagonal" aria-hidden="true">↗</span>':'')+'</div><strong'+(Number.isFinite(c.value)?'':' class="so-unavailable"')+'>'+shown+'</strong>'+
       (c.metric?studioOverviewSpark(days,c.metric):'')+'<small>'+c.detail+(c.source?'<span class="so-registry-time">'+esc(c.source)+'</span>':'')+'</small></'+tag+'>';
-  }).join('')+'</div>';
+  }).join('');
+  return total===null ? html : '<div class="studio-metrics" aria-label="Показатели рекламы">'+html+'</div>';
 }
 
 const studioChartState = {owner:null, day:null, pinned:false, expanded:false};
@@ -6011,13 +6082,14 @@ function studioOverviewPlot(days) {
     days.map(d => '<tr><th scope="row">'+studioChartDate.format(new Date(d.day))+'</th><td'+(Number.isFinite(d[key])?' title="'+esc(d[key])+'"':'')+'>'+studioChartValue(d[key],key)+'</td></tr>').reverse().join('')+'</tbody></table></div></details>';
 }
 
-function studioOverviewChart(days, count) {
+function studioOverviewChart(days, count, limited) {
   const owner = data?.panelSessionUser;
   if(studioChartState.owner !== owner) {
     Object.assign(studioChartState,{owner,day:null,pinned:false,expanded:false});
     studioOverviewMetric = 'orders';
   }
-  return '<section class="so-panel so-trend" id="studioDailyChart"><div class="so-panel-head"><div><h2>Динамика рекламы</h2><p>По закрытым дням Москвы</p></div></div>'+
+  const scope=limited?' · '+studioOverviewReportCount(limited):'';
+  return '<section class="so-panel so-trend" id="studioDailyChart"><div class="so-panel-head"><div><h2>Динамика рекламы</h2><p>По закрытым дням Москвы'+scope+'</p></div></div>'+
     '<div class="so-switch" role="group" aria-label="Показатели за день"><div class="so-day"><b></b><small></small></div>'+
     Object.entries(studioOverviewMetrics).map(([k,v])=>
       '<button type="button" id="so-metric-'+k+'" data-studio-metric="'+k+'" aria-pressed="'+(studioOverviewMetric===k)+'"><small>'+v.label+'</small><b></b></button>').join('')+'</div>'+
@@ -6202,7 +6274,7 @@ function studioControlStatus(control) {
   return sections.some(section => [...known,'partial','degraded'].includes(section?.status)) ? 'Частичная сверка контроля' : 'Нет полной оценки контроля';
 }
 
-function studioOverviewQueue() {
+function studioOverviewQueue(showTrends=true) {
   const row = (href, iconName, tone, title, description, detail='') =>
     '<a class="so-task" '+(href==='#control'?'data-control-jump="'+iconName+'" ':'')+'href="'+href+'"><span class="so-task-icon so-'+tone+'">'+icon(iconName)+'</span><span class="so-task-copy"><b>'+esc(title)+'</b>'+
     '<small>'+esc(description)+'</small>'+(detail?'<small>'+esc(detail)+'</small>':'')+'</span><span class="so-chevron" aria-hidden="true">›</span></a>';
@@ -6228,7 +6300,7 @@ function studioOverviewQueue() {
     const instruction=item.paused_for_cover?'Пауза подтверждена. Возврат от 10 дней':item.status==='hold_for_cover'?'Для возврата нужно 10 дней запаса':'Проверить паузу по запасу';
     groups.push(row('#control','stock','peach','Запас ограничивает рекламу'+(stock.length>1?' · '+num(stock.length):''),(sku?'WB '+sku+' · ':'')+cover,instruction));
   }
-  const warnings = data.registry ? operationalTrendWarnings() : [];
+  const warnings = showTrends && data.registry ? operationalTrendWarnings() : [];
   if (warnings.length) {
     const w=warnings[0];
     groups.push(row('#control','ratio','gold','Рост ДРР за неделю'+(warnings.length>1?' · '+num(warnings.length):''),
@@ -6237,7 +6309,7 @@ function studioOverviewQueue() {
   const pauses=control?.effective_pauses?.confirmed_effective_count;
   if (current&&['known','partial'].includes(control?.effective_pauses?.status)&&Number.isFinite(pauses)&&pauses>0) groups.push(row('#control','clock','sage','Эффективные кампании на паузе','Подтверждено · '+num(pauses)));
   const completeness=studioControlStatus(control);
-  const empty=completeness==='Контроль сверён'?'В проверенных данных нет открытых запросов и предупреждений.':'Полный список предупреждений пока не подтверждён.';
+  const empty=showTrends && completeness==='Контроль сверён'?'В проверенных данных нет открытых запросов и предупреждений.':'Полный список предупреждений пока не подтверждён.';
   return '<section class="so-panel so-work"><div class="so-panel-head"><div><h2>Требуют внимания</h2><p class="so-control-status">'+completeness+'</p></div><a class="so-link" href="#control">Контроль <span aria-hidden="true">↗</span></a></div>'+
     (groups.length?'<div class="so-tasks">'+groups.join('')+'</div>':'<p class="so-empty">'+empty+'</p>')+'</section>';
 }
@@ -6314,28 +6386,118 @@ function studioObserveComparison(host) {
   studioFormatObserver.observe(panel);
 }
 
+// An omitted coverage field is the legacy response. Once supplied, only an
+// internally consistent report for the latest closed Moscow day may go live.
+function studioOverviewHold(reg,end,rows) {
+  if (!Object.hasOwn(reg,'statsCoverage')) return null;
+  const c=reg.statsCoverage, expected=minus(campaignSeriesMoscowDate.format(Date.now()),1);
+  const invalid={state:'invalid',expected};
+  const count=n=>Number.isSafeInteger(n)&&n>=0;
+  if (!end || !c || typeof c!=='object' || Array.isArray(c) || c.asOfDay!==end ||
+      !['pending','conflict','ready','reported'].includes(c.status) ||
+      ![c.requested,c.received,c.accepted,c.conflicts].every(count) ||
+      c.received>c.requested || c.accepted>c.received || c.conflicts>c.received-c.accepted) return invalid;
+  if (end!==expected) return end<expected ? {state:'stale',expected,end} : invalid;
+  const matchesScope=v=>count(v.requested) && v.accepted>0 &&
+    ((v.status==='ready' && v.requested===v.accepted) || (v.status==='reported' && v.requested>v.accepted));
+  const prior=c.previous;
+  const verified=prior && !Array.isArray(prior) && prior.asOfDay===minus(end,1) &&
+    count(prior.accepted) && prior.accepted>0 && count(prior.orders) &&
+    [prior.spend,prior.revenue].every(n=>Number.isFinite(n)&&n>=0) &&
+    ((!Object.hasOwn(prior,'requested')&&!Object.hasOwn(prior,'status')) || matchesScope(prior));
+  if (c.status==='pending'||c.status==='conflict') {
+    return {state:c.status,expected,counts:c,previous:verified?prior:null};
+  }
+  if (!matchesScope(c) || c.accepted!==c.received || c.conflicts!==0 || (prior!==null&&!verified)) return invalid;
+  // Reports requested from WB can outnumber those returned. Match accepted
+  // reports to the actual input of dashboardReport, never to the full catalog.
+  const reports=rows.filter(r=>r.stats28!=null);
+  const start=minus(end,27);
+  if (reports.length!==c.accepted || new Set(reports.map(r=>String(r.id))).size!==reports.length ||
+      reports.some(r=>!r.days?.length || !campaignRegistryReceipt28(r,start,end))) return invalid;
+  return null;
+}
+
+function studioOverviewWindow(end,length) {
+  const label=day=>day.split('-').reverse().join('.');
+  return label(minus(end,length-1))+' — '+label(end)+' · Москва';
+}
+
+function studioOverviewPrevious(previous) {
+  if (period!==28 || !previous) return '';
+  const title=previous.status==='ready'?'Последние сверенные 28 дней':'Предыдущие 28 дней по доступным отчётам WB';
+  const facts=[
+    ['Заказы',num(previous.orders)],
+    ['Сумма заказов',num(previous.revenue,2)+' ₽'],
+    ['Расход на рекламу',num(previous.spend,2)+' ₽'],
+    ['ДРР',studioChartValue(moneyRatio(previous),'ratio')]
+  ];
+  return '<section class="so-panel so-previous" aria-labelledby="soPreviousTitle">'+
+    '<h2 id="soPreviousTitle">'+title+'</h2>'+
+    '<p>'+studioOverviewWindow(previous.asOfDay,28)+'</p>'+
+    (previous.status==='reported'?studioOverviewScope(previous):'')+
+    '<dl>'+facts.map(([name,value])=>'<div><dt>'+name+'</dt><dd>'+value+'</dd></div>').join('')+'</dl>'+
+    '<small>'+(previous.status==='reported'?'':'Отчёты WB · '+num(previous.accepted)+' · ')+
+    'ДРР по суммарному расходу и сумме заказов</small></section>';
+}
+
+function studioOverviewNotice(hold) {
+  const c=hold.counts;
+  const message=hold.state==='stale'?'Последний отчёт WB закончился '+hold.end.split('-').reverse().join('.')+'.':
+    hold.state==='invalid'?'Не удалось подтвердить период или полноту отчёта WB.':
+    c.received?'Сверено '+num(c.accepted)+' из '+num(c.received)+' отчётов WB.':'Пока нет подтверждённых отчётов WB.';
+  const details=c?'<dl><div><dt>Кампаний в запросе</dt><dd>'+num(c.requested)+'</dd></div>'+
+    '<div><dt>Получено отчётов</dt><dd>'+num(c.received)+'</dd></div>'+
+    '<div><dt>С расхождениями</dt><dd>'+num(c.conflicts)+'</dd></div></dl>':'';
+  return '<section class="so-checking" data-coverage="'+hold.state+'" aria-labelledby="soCheckingTitle">'+
+    '<div class="so-checking-date">'+icon('clock')+studioOverviewWindow(hold.expected,period)+'</div>'+
+    '<h2 id="soCheckingTitle">'+(hold.state==='invalid'?'Итоги пока недоступны':'WB ещё уточняет статистику')+'</h2>'+
+    '<p role="status">'+message+' Заказы, суммы, ДРР и графики за выбранный период появятся после сверки.</p>'+
+    details+'<button type="button" class="btn" data-folka-refresh>'+icon('refresh')+'Обновить обзор</button></section>';
+}
+
+function studioBindOverviewPeriod() {
+  $('range').onchange=e=>{period=Number(e.target.value);studioRenderOverview();$('range')?.focus({preventScroll:true});};
+}
+
 function studioRenderOverview() {
   if (!data) return;
   const host=$('page');
-  const reg=data.registry,end=campaignReportEnd(),valid=campaignRegistryAvailable()&&end;
-  const range=end?date(minus(end,period-1))+' — '+date(end):'';
+  const reg=data.registry,end=campaignReportEnd(),available=campaignRegistryAvailable();
+  const rows=available?rowsForBoardPeriod().map(campaignRecord):[];
+  const hold=available?studioOverviewHold(reg,end,rows):null;
+  const valid=available&&(end||hold);
+  const range=!hold&&end?date(minus(end,period-1))+' — '+date(end):'';
   const mode = data.paused===false?'':'<a class="so-mode" href="#rules">'+(data.paused===true?'Изменения на паузе':'Режим не сверён')+'</a>';
   const heading='<div class="so-intro"><div><div class="so-title-line"><h1>Обзор рекламы</h1>'+mode+'</div><p>WEAR PLUS · Wildberries'+(range?' <span> / </span> '+esc(range):'')+'</p></div>'+
     '<div class="so-actions">'+(valid?'<label class="so-period"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><rect x="3.5" y="5.5" width="17" height="15" rx="3"/><path d="M7.5 3.5v4m9-4v4m-13 4h17"/></svg>'+rangeSelector()+'</label>':'')+'<a class="so-main-link" href="#requests">'+icon('requests')+'Решения владельца</a></div></div>';
+  if (hold || !valid) {
+    studioChartObserver?.disconnect();
+    studioFormatObserver?.disconnect();
+    homeSeries=[];
+  }
+  if (hold) {
+    host.innerHTML='<div class="studio-overview">'+heading+'<div class="so-reconciling">'+
+      '<div>'+studioOverviewNotice(hold)+studioOverviewPrevious(hold.previous)+'</div>'+
+      '<div>'+studioOverviewKpis(null,rows,[])+studioOverviewQueue(false)+'</div></div></div>';
+    studioBindOverviewPeriod();
+    return;
+  }
   if (!valid) {
     const error=data.registryError||(!reg?'Загружаем реестр WB…':'Для показателей нужны подтверждённые реестр, исключения и отчётный период.');
     if(!reg&&!data.registryError){
       const feature=studioLoadingPart('.sk-feature',error);
       const chart=studioLoadingPart('.sk-chart','Получаем дневную статистику WB');
-      host.innerHTML='<div class="studio-overview">'+heading+feature+'<div class="so-second">'+chart+studioOverviewQueue()+'</div></div>';
+      host.innerHTML='<div class="studio-overview">'+heading+feature+'<div class="so-second">'+chart+studioOverviewQueue(false)+'</div></div>';
       if(!data.registryLoading)void loadRegistry();
       return;
     }
     host.innerHTML='<div class="studio-overview">'+heading+'<div class="so-second"><section class="so-panel so-pending"><h2>Результаты рекламы</h2><p>'+esc(error)+'</p>'+
-      (data.registryError?'<button class="btn" type="button" data-folka-refresh>Повторить загрузку</button>':'')+'</section>'+studioOverviewQueue()+'</div></div>';
+      (data.registryError?'<button class="btn" type="button" data-folka-refresh>Повторить загрузку</button>':'')+'</section>'+studioOverviewQueue(false)+'</div></div>';
     return;
   }
-  const rows=rowsForBoardPeriod().map(campaignRecord), report=dashboardReport(rows,end);
+  const limited=reg.statsCoverage?.status==='reported'?reg.statsCoverage:null;
+  const report=dashboardReport(rows,end);
   const daily=new Map();
   for (const entry of homeSeries) {
     if (!daily.has(entry[0])) daily.set(entry[0],[]);
@@ -6353,10 +6515,10 @@ function studioRenderOverview() {
     return {label,color,orders,href:'#campaigns-'+route};
   });
   host.innerHTML='<div class="studio-overview">'+heading+
-    '<div class="so-feature">'+studioOverviewHero(report,formats,end,rows.length)+studioOverviewKpis(report.total,rows,days)+'</div>'+
-    '<div class="so-second">'+studioOverviewChart(days,report.dailyCount)+studioOverviewQueue()+'</div>'+
+    '<div class="so-feature">'+studioOverviewHero(report,formats,end,rows.length,limited)+studioOverviewKpis(report.total,rows,days,limited)+'</div>'+
+    '<div class="so-second">'+studioOverviewChart(days,report.dailyCount,limited)+studioOverviewQueue()+'</div>'+
     '<div class="so-second so-analysis-row">'+studioFormatComparison(facts)+studioDailyReports(days,report.dailyCount)+'</div>'+studioOverviewLeaders(facts)+'</div>';
-  $('range').onchange=e=>{period=Number(e.target.value);studioRenderOverview();$('range')?.focus({preventScroll:true});};
+  studioBindOverviewPeriod();
   studioOverviewChartEvents(host,days);
   studioObserveComparison(host);
 }
