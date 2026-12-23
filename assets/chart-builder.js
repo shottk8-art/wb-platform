@@ -24,7 +24,7 @@
   const box=$('Plot'),dialog=$('Dialog'),search=$('Search'),from=$('From'),to=$('To');
   const cache=new Map();
   let active=false,identity='',generation=0,article='',articles=[],reports=[],hasStocks=false;
-  let ids=presets['Прибыль'].slice(),step='day',draft=[],mode='',selected=0,series=null,focusIndex=-1;
+  let ids=presets['Прибыль'].slice(),step='day',mode='',selected=0,series=null,focusIndex=-1,geom=null;
   let manualDates=false;
   const picker=window.WBDateRange.create({prefix:'chartsRange',from,to,trigger:$('RangeToggle'),onApply:()=>{manualDates=true;load();}});
   const refreshDates=()=>{
@@ -47,11 +47,15 @@
     if(on&&!active){active=true;load();}
   }
   function clear(){
-    $('Legend').replaceChildren();$('Selected').replaceChildren();$('Count').textContent='';
+    $('Selected').replaceChildren();$('Count').textContent='';
     $('Choose').disabled=$('Article').disabled=true;
-    series=null;$('Pane').querySelector('.cb-panel').hidden=true;hideTip();box.replaceChildren();$('Cards').replaceChildren();$('Note').replaceChildren();
-    $('Table').hidden=true;$('Table').querySelector('div').replaceChildren();$('Compared').textContent='';
-    $('Tip').replaceChildren();$('Presets').replaceChildren();
+    series=null;clearGraph();$('Cards').replaceChildren();$('Compared').textContent='';
+    $('Presets').replaceChildren();
+  }
+  function clearGraph(){
+    $('Pane').querySelector('.cb-panel').hidden=true;hideTip();geom=null;
+    box.replaceChildren();$('Note').replaceChildren();$('Legend').replaceChildren();
+    $('Table').hidden=true;$('Table').querySelector('div').replaceChildren();$('Tip').replaceChildren();
   }
   async function load(){
     if(!active)return;
@@ -103,7 +107,7 @@
   }
   function choose(kind){
     if(!active||(!series&&kind!=='sku'))return;
-    mode=kind;draft=ids.slice();search.value='';
+    mode=kind;search.value='';
     $('Title').textContent=mode==='sku'?'Выберите товар':'Выберите до 4 показателей';
     search.placeholder=mode==='sku'?'Найти артикул':'Поиск по названию или формуле';
     $('Footer').hidden=mode==='sku';
@@ -122,39 +126,46 @@
       for(const m of Object.values(metrics)){
         if(!validMetric(m)||!norm([m.label,m.hint,m.group,m.unit].join(' ')).includes(q))continue;
         if(current!==m.group){current=m.group;html+='<h4>'+current+'</h4>';}
-        const checked=draft.includes(m.id);
+        const checked=ids.includes(m.id);
         html+='<label><input type="checkbox" value="'+m.id+'" '+(checked?'checked':'')+'><span>'+esc(m.label)+
           (m.hint?'<small>'+esc(m.hint)+'</small>':'')+'</span><b>'+m.unit+'</b></label>';
       }
-      list.innerHTML=html;count();
+      list.innerHTML=html;syncChoices();
     }
     if(!list.children.length)list.textContent='Ничего не найдено';
     list.scrollTop=0;
   }
-  function count(){
-    $('Selected').innerHTML=draft.map((id,i)=>'<button type="button" data-drop="'+id+'" style="--series:'+colors[i]+'" aria-label="Убрать '+esc(metrics[id].label)+'"><i></i>'+esc(metrics[id].label)+cross+'</button>').join('');
-    $('Counter').textContent='Выбрано '+draft.length+' из 4';
-    $('Apply').disabled=!draft.length;
-    for(const input of $('Choices').querySelectorAll('input'))input.disabled=draft.length>=4&&!input.checked;
+  function syncChoices(){
+    $('Selected').innerHTML=ids.map((id,i)=>'<button type="button" data-drop="'+id+'" style="--series:'+colors[i]+'" aria-label="Убрать '+esc(metrics[id].label)+'"><i></i>'+esc(metrics[id].label)+cross+'</button>').join('');
+    $('Counter').textContent='Выбрано '+ids.length+' из 4';
+    for(const input of $('Choices').querySelectorAll('input')){
+      input.checked=ids.includes(input.value);
+      input.disabled=ids.length>=4&&!input.checked;
+    }
+  }
+  // The dialog, cards and plotted series share one live selection, even during search.
+  function setMetric(id,enabled){
+    const highlighted=ids[selected];
+    if(!enabled)ids=ids.filter(key=>key!==id);
+    else if(ids.length<4&&!ids.includes(id)&&validMetric(metrics[id]))ids.push(id);
+    selected=Math.max(0,ids.indexOf(highlighted));
+    render();
+    if(dialog.open)syncChoices();
   }
   $('Selected').onclick=e=>{
     const item=e.target.closest('[data-drop]');if(!item)return;
-    const key=item.dataset.drop;
-    draft=draft.filter(id=>id!==key);
-    for(const input of $('Choices').querySelectorAll('input'))if(input.value===key)input.checked=false;
-    count();search.focus();
+    const index=ids.indexOf(item.dataset.drop);
+    setMetric(item.dataset.drop,false);
+    if(e.detail===0)($('Selected').children[index]||$('Selected').lastElementChild||search).focus({preventScroll:true});
   };
   $('Choices').onchange=e=>{
-    const id=e.target.value;
-    if(e.target.checked&&draft.length<4)draft.push(id);else draft=draft.filter(x=>x!==id);
-    count();
+    if(e.target.type==='checkbox')setMetric(e.target.value,e.target.checked);
   };
   $('Choices').onclick=e=>{
     const item=e.target.closest('[data-article]');if(!item)return;
     article=['',...articles][Number(item.dataset.article)];dialog.close();selected=0;load();
   };
-  $('Apply').onclick=()=>{ids=draft.slice();selected=0;dialog.close();render();};
-  $('Close').onclick=()=>dialog.close();
+  $('Apply').onclick=$('Close').onclick=()=>dialog.close();
   search.oninput=choices;
   $('Article').onclick=()=>choose('sku');
   $('Choose').onclick=()=>choose('metrics');
@@ -170,7 +181,7 @@
   $('Cards').onclick=e=>{
     const btn=e.target.closest('[data-id]');if(!btn)return;
     const i=Number(btn.dataset.id);
-    if(e.target.closest('[data-remove]')){ids.splice(i,1);selected=0;render();}
+    if(e.target.closest('[data-remove]'))setMetric(ids[i],false);
     else{selected=i;cards();plot();$('Cards').children[i].querySelector('button').focus({preventScroll:true});}
   };
   function delta(a,b,u){
@@ -244,16 +255,17 @@
         '<button type="button" aria-pressed="'+(i===selected)+'" title="'+esc(hint)+'">'+
         '<span class="cb-key"><i></i>'+m.label+'</span><strong title="'+fmt(v,m.unit)+'">'+value+'</strong><span class="cb-detail">'+text+period+
         '</span>'+spark(xs,i)+'</button>'+
-        (ids.length>1?'<button type="button" data-remove aria-label="Убрать '+esc(m.label)+'">'+cross+'</button>':'')+'</div>';
+        '<button type="button" data-remove aria-label="Убрать '+esc(m.label)+'">'+cross+'</button></div>';
     }).join('');
     $('Legend').innerHTML=ids.map((id,i)=>'<span style="--series:'+colors[i]+'"><i></i>'+esc(metrics[id].label)+', '+metrics[id].unit+'</span>').join('')+
       (series.before?'<span class="cb-prior">Предыдущий период · '+comparison+'</span>':'');
   }
   function render(){
     hideTip();
+    const hadSelection=ids.length>0;
     ids=ids.filter(id=>validMetric(metrics[id]));
-    if(!ids.length)ids=presets['Прибыль'].slice();
-    selected=Math.min(ids.length-1,selected);
+    if(hadSelection&&!ids.length)ids=presets['Прибыль'].slice();
+    selected=Math.max(0,Math.min(ids.length-1,selected));
     const prev=D.previous(from.value,to.value),compare=$('Compare').checked&&prev.dateFrom>=from.min;
     series=M.series(M.prepare(reports),from.value,to.value,step,ids,compare);
     $('Compared').textContent=compare?comparisonDates():$('Compare').checked?'Вне истории':'';
@@ -262,6 +274,11 @@
       .map(([name,keys])=>'<button type="button" data-preset="'+name+'" aria-pressed="'+(keys.join()===ids.join())+'">'+name+'</button>').join('');
     $('Choose').disabled=$('Article').disabled=false;
     $('Count').textContent=ids.length+' / 4';
+    if(!ids.length){
+      clearGraph();
+      $('Cards').innerHTML='<div class="cb-empty">Выберите показатели или готовую подборку, чтобы построить график.</div>';
+      return;
+    }
     $('Pane').querySelector('.cb-panel').hidden=false;
     cards();table();plot();notes();
   }
@@ -289,9 +306,9 @@
   }
   // One scale per measurement unit. Vertical cursor and tooltip are shared.
   const compact=v=>Math.abs(v)>=1e6?num(v/1e6,2)+' млн':Math.abs(v)>=1e3?num(v/1e3,1)+' тыс.':num(v);
-  let geom=null;
+
   function plot(){
-    if(!series||!active)return;
+    if(!series||!active||!ids.length)return;
     hideTip();
     const w=box.clientWidth;if(!w)return;
     const groups=[...new Set(ids.map(k=>metrics[k].unit))],lines=series.current,prior=series.prior;

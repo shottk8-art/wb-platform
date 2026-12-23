@@ -75,6 +75,8 @@
 #chartsPane .cb-panel .cb-tools{margin-bottom:10px}
 #chartsPane .cb-segment button{min-height:26px;padding:5px 11px}
 #chartsCards:empty{margin:0}
+#chartsCards .cb-empty{grid-column:1/-1;text-align:center;padding:32px 16px;color:var(--ink-soft);background:var(--surface);border:1px solid var(--line);border-radius:16px}
+#chartsSelected button svg,#chartsCards [data-remove] svg{flex:none;pointer-events:none}
 #chartsPlot{width:100%;min-width:0;cursor:crosshair;touch-action:pan-y}
 #chartsPlot>svg{display:block;width:100%;overflow:visible;animation:cb-enter .32s var(--ease)}
 #chartsPlot text{font:11px var(--font-sans);fill:var(--ink-mute)}
