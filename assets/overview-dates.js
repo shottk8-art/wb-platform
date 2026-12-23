@@ -17,8 +17,13 @@
   function aggregate(months){return root.WBRange.aggregate(months.map(m=>({marketplace:m.marketplace,derived:derived(m)})));}
   function trend(months){
     const byDate=new Map();
-    for(const month of months)for(const day of month.days){if(!byDate.has(day.date))byDate.set(day.date,[]);byDate.get(day.date).push({...month,total:{...day,orders_amount:null},days:[day],products:[]});}
-    return [...byDate].sort(([a],[b])=>a.localeCompare(b)).map(([date,entries])=>({...root.WBRange.trendPoint({date,year:+date.slice(0,4),month:+date.slice(5,7)},aggregate(entries)),note:[...new Set(entries.map(e=>e.total.note).filter(Boolean))].join(' ')}));
+    for(const month of months)for(const day of month.days){if(!byDate.has(day.date))byDate.set(day.date,[]);byDate.get(day.date).push({...month,total:day,days:[day],products:[]});}
+    return [...byDate].sort(([a],[b])=>a.localeCompare(b)).map(([date,entries])=>{
+      const day=aggregate(entries),ads=[day.rep.ads_spend,day.rep.wb_media_spend,day.rep.external_promotion_expenses];
+      return {...root.WBRange.trendPoint({date,year:+date.slice(0,4),month:+date.slice(5,7)},day),
+        adTotal:ads.every(Number.isFinite)?ads.reduce((a,b)=>a+b,0):null,
+        note:[...new Set(entries.map(e=>e.total.note).filter(Boolean))].join(' ')};
+    });
   }
   function normalize(result){
     if(result.current.status!=='ready')return {ready:false,pending:result.current.pending,period:result.period};
@@ -62,12 +67,16 @@
     const formatDate=d=>new Date(d+'T00:00:00Z').toLocaleDateString('ru-RU',{day:'numeric',month:'long',year:'numeric',timeZone:'UTC'});
     let summary=values.every(v=>v!=null)?values.reduce((a,b)=>a+b,0):null;
     if(metric.unit==='%'){const numerator=key==='profitability'?'profit':null,base=key==='drrOrders'?'orders':'sales',bases=rows.map(r=>r[base]);summary=bases.every(b=>b!=null)&&bases.reduce((a,b)=>a+b,0)>0&&(numerator?rows.every(r=>r.profit!=null):values.every(v=>v!=null))?(numerator?rows.reduce((a,r)=>a+r.profit,0)*100:rows.reduce((a,r,i)=>a+values[i]*r[base],0))/bases.reduce((a,b)=>a+b,0):null;}
+    if(key==='drrOrders'&&rows.every(r=>Number.isFinite(r.orders)&&Number.isFinite(r.adTotal))){
+      const orders=rows.reduce((s,r)=>s+r.orders,0);
+      summary=orders>0?rows.reduce((s,r)=>s+r.adTotal,0)*100/orders:null;
+    }
     return {rows,values,metric,metricKey:key,initial:Math.max(0,values.findLastIndex(v=>v!=null)),selected:rows.at(-1)?.date,axisLabel:'Дни графика: используйте стрелки',
       labels:rows.map((r,i)=>i===0||i===rows.length-1||i%Math.max(3,Math.ceil(rows.length/8))===0?r.date.slice(8)+'.'+r.date.slice(5,7):''),shortLabels:rows.map(r=>r.date.slice(8)+'.'+r.date.slice(5,7)),
       summary,summaryText:rows.length+' дн.',summaryTitle:rows.length?formatDate(rows[0].date)+' — '+formatDate(rows.at(-1).date):'',average:metric.unit==='%'?summary:known.length?known.reduce((a,b)=>a+b,0)/known.length:null,
       detail(i){const row=rows[i],now=values[i],previous=row.previous?value(row.previous):null,delta=now==null||previous==null||metric.unit!=='%'&&previous===0?null:metric.unit==='%'?now-previous:(now-previous)/Math.abs(previous)*100;
         const inverse=['internalAds','mediaAds','drrOrders','drrSales'].includes(key);
-        return {month:formatDate(row.date),value:now,secondary:previous,secondaryLabel:'Предыдущий период',secondaryUnit:metric.unit,comparisonLabel:row.previous?'К '+formatDate(row.previous.date):'К предыдущему периоду',delta,deltaText:delta==null?'—':(delta>0?'+':'')+money.format(delta)+(metric.unit==='%'?' п.п.':'%'),sentiment:delta==null||delta===0||key==='promo'?'neutral':(delta>0)!==inverse?'up':'down',note:row.note|| (now==null&&key==='drrOrders'?'Сумма заказов не сохранена по дням.':null)};}}
+        return {month:formatDate(row.date),value:now,secondary:previous,secondaryLabel:'Предыдущий период',secondaryUnit:metric.unit,comparisonLabel:row.previous?'К '+formatDate(row.previous.date):'К предыдущему периоду',delta,deltaText:delta==null?'—':(delta>0?'+':'')+money.format(delta)+(metric.unit==='%'?' п.п.':'%'),sentiment:delta==null||delta===0||key==='promo'?'neutral':(delta>0)!==inverse?'up':'down',note:row.note|| (now==null&&key==='drrOrders'?'Для расчёта нужны расходы на рекламу и ненулевая сумма заказов за день.':null)};}}
   }
   root.WBOverviewDates={wire,sync,reset,load,label,normalize,derived,interaction,invalidate:()=>{cache=new Map();},get active(){return active;}};
 })(typeof window==='undefined'?globalThis:window);

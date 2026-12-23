@@ -4,6 +4,7 @@ import {calculateDaily} from './daily.ts';
 import {clipUnitFinance} from './unit.ts';
 import {calculateOzonDaily,selectedModel,sources as ozonSources,validateOzonModel} from './ozon.ts';
 import {articleKey,hasCostPrice} from './articles.ts';
+import {CHART_SHOP} from './chart-collection.ts';
 import {manualExpenseSlice} from './manual-expenses.ts';
 
 const add=(d:string,n:number)=>new Date(Date.parse(d+'T00:00:00Z')+n*86400000).toISOString().slice(0,10);
@@ -30,9 +31,21 @@ function expenseSum(rows:any[]) {
   for(const row of rows)for(const e of row.expenses||[]){const old=entries.get(e.key);entries.set(e.key,{...e,amount:old?.amount===null||e.amount==null?null:rub(cents(old?.amount??0)+cents(e.amount))});}
   return [...entries.values()];
 }
-// Never assign undated monthly costs to arbitrary days. Whole-month totals stay
-// exact; partial-month profit remains unknown until those costs receive dates.
-export function buildOverviewMonth(daily:any,range:any,settings:any,products:any,orders:any=null) {
+// Reuse the completed daily funnel, one read for both ranges. Missing data is never a zero.
+async function orderHistory(admin:any,shopId:string,from:string,to:string){
+  const amounts=new Map<string,string>();
+  const {data,error}=await admin.from('wb_chart_days').select('day,funnel')
+    .eq('shop_id',shopId).gte('day',from).lte('day',to);
+  if(error)return amounts;
+  for(const {day,funnel} of data||[]){
+    if(!Array.isArray(funnel)||!funnel.length||funnel.some(p=>
+      !Number.isFinite(p?.orderSum)||p.orderSum<0||!/^\d+(?:\.\d{1,2})?$/.test(String(p.orderSum))))continue;
+    amounts.set(day,rub(funnel.reduce((s,p)=>s+cents(p.orderSum),0n)));
+  }
+  return amounts;
+}
+// Never assign undated monthly costs to arbitrary days.
+export function buildOverviewMonth(daily:any,range:any,settings:any,products:any,orders:any=null,history?:Map<string,string>) {
   const full=range.dateFrom.endsWith('-01')&&range.dateTo===end(range.dateTo.slice(0,7));
   const matched=daily.days.filter((d:any)=>d.date>=range.dateFrom&&d.date<=range.dateTo);
   const count=Math.round((Date.parse(range.dateTo)-Date.parse(range.dateFrom))/86400000)+1;
@@ -43,14 +56,14 @@ export function buildOverviewMonth(daily:any,range:any,settings:any,products:any
   const days=matched.map((d:any)=>{
     const manualDay=manualExpenseSlice(settings,d.date,d.date,false);
     const expenses=[...d.expenses,{key:'operating',label:'Операционные расходы',amount:manualDay.operating},{key:'external',label:'Внешнее продвижение',amount:manualDay.external}];
-    return {...d,expenses,operating:manualDay.operating,external:manualDay.external,
+    return {...d,expenses,orders_amount:history?.get(d.date)??null,operating:manualDay.operating,external:manualDay.external,
       internal_ads:d.internal_ads??expenses.find(e=>e.key==='internal')?.amount??'0.00',promo:d.promo??'0.00',media_ads:d.media_ads??'0.00',
       net_profit:d.net_profit==null?null:rub(cents(d.net_profit)-cents(manualDay.operating)-cents(manualDay.external))};
   });
   const rows=wholeSnapshot&&daily.unallocated?[...days,daily.unallocated]:days;
   const total:any=Object.fromEntries(['sales','payout','cogs','tax','internal_ads','promo','media_ads','net_profit'].map(k=>[k,sum(rows,k)]));
-  total.quantity=rows.reduce((n,d)=>n+d.quantity,0);total.expenses=expenseSum(rows);
-  total.operating=manual.operating;total.external=manual.external;total.orders_amount=full?orders:null;
+  total.quantity=rows.reduce((n:number,d:any)=>n+d.quantity,0);total.expenses=expenseSum(rows);
+  total.operating=manual.operating;total.external=manual.external;total.orders_amount=sum(days,'orders_amount')??(full?orders:null);
   // The rows already include dated costs. Only the undated remainder is extra.
   if(full){for(const [kind,label] of [['operating','Операционные расходы'],['external','Внешнее продвижение']]){
     const legacy=(manual.legacy as any)[kind];const e=total.expenses.find((e:any)=>e.key===kind);if(e)e.amount=rub(cents(e.amount)+cents(legacy));
@@ -61,7 +74,15 @@ export function buildOverviewMonth(daily:any,range:any,settings:any,products:any
   if(manual.undated){total.net_profit=null;if(cents(manual.legacy.operating)!==0n)total.operating=null;if(cents(manual.legacy.external)!==0n)total.external=null;total.expenses.find((e:any)=>e.key==='operating').amount=total.operating;total.expenses.find((e:any)=>e.key==='external').amount=total.external;notes.push('У части ручных расходов нет даты. Укажите даты в режиме «Месяц» — без них точная прибыль за часть месяца недоступна.');}
   if(mediaWithoutDates){notes.push('WB Медиа сохранена суммой за месяц без дневной детализации.');if(!full){total.media_ads=null;total.net_profit=null;const e=total.expenses.find((e:any)=>e.key==='media');if(e)e.amount=null;}}
   if(undatedFinance){for(const k of ['sales','payout','cogs','tax','net_profit'])total[k]=null;total.quantity=null;for(const e of total.expenses)e.amount=null;products=null;notes.push('В финансовом отчёте есть операции без даты: точный итог за часть месяца недоступен.');}
-  for(const day of days){if(undatedManual||undatedFinance||mediaWithoutDates)day.net_profit=null;if(mediaWithoutDates)day.media_ads=null;day.note=notes.join(' ');}
+  // A monthly advertising charge without a date cannot be attributed to an individual day.
+  const unallocatedAds=['internal_ads','media_ads'].some(k=>cents(daily.unallocated?.[k])!==0n);
+  if(unallocatedAds&&!wholeSnapshot)total.orders_amount=null;
+  for(const day of days){
+    if(cents(manual.legacy.external)!==0n||unallocatedAds)day.orders_amount=null;
+    if(undatedManual||undatedFinance||mediaWithoutDates)day.net_profit=null;
+    if(mediaWithoutDates)day.media_ads=null;
+    day.note=notes.join(' ');
+  }
   if(wholeSnapshot&&daily.unallocated)notes.push('Операции без даты включены в итог периода и не нанесены на график.');
   if(products===null)notes.push('Для продаж по товарам за эти даты нужна дневная детализация отчёта.');
   return {status:'ready',period:range,total,days,products,notes,media_estimated:!!daily.media_estimated};
@@ -73,10 +94,12 @@ export async function readOverviewDates(admin:any,shopId:string,body:any) {
   const previous=previousDates(period.dateFrom,period.dateTo),allMonths=dateMonths(previous.dateFrom,period.dateTo);
   // The combined request can span two years (current + comparison).
   const wb=body.marketplace!=='ozon',ozon=body.marketplace!=='wildberries';
-  const [shop,settings,costs]=await Promise.all([
+  const [shop,settings,costs,history]=await Promise.all([
     admin.from('shops').select('id,name,tax_rate').eq('id',shopId).single(),
     wb&&body.source==='api'?admin.from('wb_api_month_settings').select('month,operational_expenses,external_promotion_expenses,dated_expenses,expenses_revision').eq('shop_id',shopId):{data:[],error:null},
-    wb&&body.source==='api'||ozon?readCostPrices(admin,shopId):{data:[],error:null}]);
+    wb&&body.source==='api'||ozon?readCostPrices(admin,shopId):{data:[],error:null},
+    shopId===CHART_SHOP&&wb&&!ozon&&body.source==='api'
+      ?orderHistory(admin,shopId,previous.dateFrom,period.dateTo):undefined]);
   if(shop.error||!shop.data||settings.error||costs.error)throw new ApiError(500,'Не удалось прочитать данные обзора');
   const ozonData=ozon?await ozonSources(admin,shopId,allMonths[0],allMonths.at(-1)!,{shop:shop.data,costs:costs.data}):null;
   const cache=new Map<string,Promise<any>>();
@@ -114,7 +137,7 @@ export async function readOverviewDates(admin:any,shopId:string,body:any) {
           products=raw.cabinet.products.map((p:any)=>({article:p.article,name:p.name,quantity:p.bought_qty,sales:p.revenue,cost_price:p.cost_price,cogs:p.bought_qty===0?'0.00':hasCostPrice(p)?rub(BigInt(p.bought_qty)*cents(p.cost_price)):null}));
         if(clipped){const prices=new Map<string,any>(raw.cabinet.products.map((p:any)=>[articleKey(p.article),p]));products=clipped.buckets.filter((p:any)=>p.article).map((p:any)=>{const cost=prices.get(p.key);return {article:p.article,name:cost?.name||p.name,quantity:p.quantity,sales:p.totals.salesAmount,cogs:p.quantity===0?'0.00':hasCostPrice(cost)?rub(BigInt(p.quantity)*cents(cost.cost_price)):null,cost_price:cost?.cost_price??null};});}
       }
-      const result=buildOverviewMonth(raw,selected,raw.settings,products,raw.cabinet?.sources.orders?.amount??null);
+      const result=buildOverviewMonth(raw,selected,raw.settings,products,raw.cabinet?.sources.orders?.amount??null,history);
       if(result.status!=='ready')pending.push({month:m,marketplace,status:result.status});else out.push({...result,marketplace,month:m});
     }
     return {status:pending.length?'incomplete':'ready',period:range,months:pending.length?[]:out,pending};

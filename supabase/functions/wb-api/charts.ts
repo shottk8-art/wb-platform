@@ -1,4 +1,6 @@
 import {ApiError,cents,rub} from './core.ts';
+import {authorizeShop} from './access.ts';
+import {requireSections} from './sections.ts';
 import {articleKey,costCatalogue,hasCostPrice} from './articles.ts';
 import {aggregateFinanceRows,cabinetPeriod,readCabinet,readCostPrices} from './cabinet.ts';
 import {calculateDaily,operationDay} from './daily.ts';
@@ -120,6 +122,16 @@ function matchesByDay(list:any[],key:string){
     map.get(b.day)!.push(b);
   }
   return map;
+}
+
+// The pilot is shared with this shop's members only. This grants no daily/unit or inventory access.
+export async function memberCharts(admin:any,shopId:string,userId:string,body:any){
+  if(shopId!==CHART_SHOP||body.marketplace!=='wildberries')throw new ApiError(403,'Конструктор недоступен для этого магазина');
+  await authorizeShop(admin,shopId,userId,'charts');
+  let stocks=true;
+  try{await requireSections(admin,userId,['stocks']);}
+  catch(e){if(!(e instanceof ApiError&&e.status===403))throw e;stocks=false;}
+  return readCharts(admin,shopId,body,stocks);
 }
 
 export async function readCharts(admin:any,shopId:string,body:any,stocks:boolean){

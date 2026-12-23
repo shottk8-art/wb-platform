@@ -186,23 +186,30 @@
     }
   }
   function setContext(next) {
-    const enabled=allowed(next.userId,next.shopId);
-    const scope=next.marketplace||marketplace;
+    const enabled=!next.stockOnly && allowed(next.userId,next.shopId);
+    const onlyCharts=!enabled && !next.stockOnly && !!next.userId && next.chartsAllowed===true &&
+      window.WBCharts?.allowed(next.shopId,'wildberries')===true;
+    const scope=onlyCharts?'wildberries':next.marketplace||marketplace;
     const changed=context?.shopId!==next.shopId || context?.userId!==next.userId || context?.allowed!==enabled || scope!==marketplace;
     marketplace=scope;
     if(marketplace==='ozon')el('dailyRefresh').textContent='Обновить расчёт';
-    context={...next,allowed:enabled,marketplace};el('dailyAnalyticsLink').hidden=!enabled;
+    context={...next,allowed:enabled,onlyCharts,marketplace};
+    const link=el('dailyAnalyticsLink'),label=link.querySelector?.('span');
+    link.hidden=!enabled&&!onlyCharts;
+    if(label)label.textContent=onlyCharts?'Конструктор графиков':'Углублённая аналитика';
+    el('secDailyAnalytics').setAttribute('data-charts-only',String(onlyCharts));
     if(changed){monthRequest++;availableMonths=null;availablePeriods=null;epoch++;ticket++;busy=false;reset();fillMonths();}
     if(el('advancedScope'))for(const b of el('advancedScope').querySelectorAll('button')){const on=b.dataset.advancedScope===marketplace;b.classList.toggle('active',on);b.setAttribute('aria-pressed',String(on));}
     if(el('advancedOzonHelp'))el('advancedOzonHelp').hidden=marketplace!=='ozon';
-    if(el('advancedWbMethod'))el('advancedWbMethod').hidden=marketplace==='ozon';
-    const canChart=enabled&&!!window.WBCharts?.allowed(next.shopId,marketplace);
+    if(el('advancedWbMethod'))el('advancedWbMethod').hidden=onlyCharts||marketplace==='ozon';
+    const canChart=onlyCharts||(enabled&&next.chartsAllowed!==false&&!!window.WBCharts?.allowed(next.shopId,marketplace));
+    if(onlyCharts)showPane('charts');
     if(el('chartsTab'))el('chartsTab').hidden=!canChart;
     if(!canChart&&subview==='charts')showPane('daily');
     window.WBCharts?.setContext({...next,marketplace,active:canChart&&next.active===true&&subview==='charts'});
     const wasActive=active;
     viewActive=next.active===true;
-    window.WBUnit?.setContext({...next,marketplace,months:availableMonths,monthPeriods:availablePeriods,active:viewActive && subview==='unit'});
+    window.WBUnit?.setContext({...next,marketplace,months:availableMonths,monthPeriods:availablePeriods,active:enabled && viewActive && subview==='unit'});
     active=enabled && viewActive && subview==='daily';
     if(enabled && marketplace==='ozon' && changed){
       const own=monthRequest;
@@ -239,6 +246,7 @@
     if(el('chartsPane'))el('chartsPane').hidden=value!=='charts';
   }
   function selectSection(value){
+    if(!context?.allowed)return;
     if(value==='charts'&&el('chartsTab')?.hidden)return;
     showPane(value);
     if(context)setContext({...context,active:viewActive});

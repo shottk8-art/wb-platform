@@ -41,8 +41,8 @@
     $('Compare').checked=true;refreshDates();
   }
   function setContext(c){
-    const who=[c.shopId,c.userId,c.marketplace].join('|');
-    const on=!!(allowed(c.shopId,c.marketplace)&&c.userId&&c.active);
+    const who=[c.shopId,c.userId,c.marketplace,c.stocksAllowed].join('|');
+    const on=!!(allowed(c.shopId,c.marketplace)&&c.userId&&c.active&&!c.stockOnly&&c.chartsAllowed!==false);
     if(who!==identity||!on&&active){reset();identity=who;}
     if(on&&!active){active=true;load();}
   }
@@ -50,7 +50,7 @@
     $('Selected').replaceChildren();$('Count').textContent='';
     $('Choose').disabled=$('Article').disabled=true;
     series=null;clearGraph();$('Cards').replaceChildren();$('Compared').textContent='';
-    $('Presets').replaceChildren();
+    $('Presets').replaceChildren();$('Coverage').hidden=true;$('Coverage').textContent='';
   }
   function clearGraph(){
     $('Pane').querySelector('.cb-panel').hidden=true;hideTip();geom=null;
@@ -187,7 +187,10 @@
   function delta(a,b,u){
     if(a==null||b==null)return 'Нет сравнения';
     const change=u==='%'?a-b:b===0?null:(a-b)/Math.abs(b)*100;
-    return change==null?'Было '+fmt(b,u):(change>0?'+':'')+num(change,1)+(u==='%'?' п.п.':'%');
+    if(change==null)return 'Было '+fmt(b,u);
+    const suffix=u==='%'?' п.п.':'%';
+    if(change!==0&&Math.abs(change)<.05)return (change>0?'Рост':'Снижение')+' < 0,1'+suffix;
+    return (change>0?'+':'')+num(change,1)+suffix;
   }
   // A bounded cubic between adjacent observations. Missing days always split the path.
   function curves(pts,base){
@@ -267,7 +270,9 @@
     if(hadSelection&&!ids.length)ids=presets['Прибыль'].slice();
     selected=Math.max(0,Math.min(ids.length-1,selected));
     const prev=D.previous(from.value,to.value),compare=$('Compare').checked&&prev.dateFrom>=from.min;
-    series=M.series(M.prepare(reports),from.value,to.value,step,ids,compare);
+    const data=M.prepare(reports);
+    series=M.series(data,from.value,to.value,step,ids,compare);
+    coverage(data);
     $('Compared').textContent=compare?comparisonDates():$('Compare').checked?'Вне истории':'';
     for(const btn of $('Step').children)btn.setAttribute('aria-pressed',String(btn.dataset.step===step));
     $('Presets').innerHTML=Object.entries(presets).filter(([,keys])=>keys.every(k=>validMetric(metrics[k])))
@@ -282,11 +287,26 @@
     $('Pane').querySelector('.cb-panel').hidden=false;
     cards();table();plot();notes();
   }
+  function coverage(data){
+    const status=$('Coverage'),parts=[];
+    if(ids.some(id=>metrics[id].group==='Воронка заказов'||id==='orderDrr')){
+      for(const range of [series.total,series.before]){
+        if(!range)continue;
+        let days=0,known=0;
+        for(let dt=range.from;dt<=range.to;dt=D.add(dt,1)){
+          days++;
+          if(Number.isFinite(data.days.get(dt)?.orders))known++;
+        }
+        if(known<days)parts.push((range===series.total?'За выбранный период':'Для сравнения')+' есть данные о заказах за '+known+' из '+days+' дн.');
+      }
+    }
+    status.textContent=parts.join(' ');status.hidden=!parts.length;
+  }
   function notes(){
     const note=new Set(reports.flatMap(r=>r.notes||[]));
     const gap=ids.filter((id,i)=>series.current.some(row=>row.values[i]==null));
-    if(gap.length)note.add('Пропуски означают, что данных недостаточно или показатель нельзя рассчитать. Итог за неполный период скрыт.');
-    if(gap.some(id=>metrics[id].group==='Воронка заказов'||id==='orderDrr'))
+    if(gap.length)note.add('Пропуски на графике означают, что для расчёта не хватает данных или показатель не определён.');
+    if(!$('Coverage').hidden)
       note.add('Воронка загружается по дням. За полный месяц доступны также итоги отчёта WB.');
     if(gap.some(id=>['returns','returnSales','gross','grossSales','acquiring','fee','services','servicesShare','acquiringShare','feeShare','subscription','returnRate'].includes(id)))
       note.add('Для возвратов и эквайринга требуется новая детализация финансового отчёта.');
@@ -312,7 +332,7 @@
     hideTip();
     const w=box.clientWidth;if(!w)return;
     const groups=[...new Set(ids.map(k=>metrics[k].unit))],lines=series.current,prior=series.prior;
-    const n=Math.max(lines.length,prior.length),left=w<430?72:90,right=w-20,width=right-left;
+    const n=Math.max(lines.length,prior.length),left=w<430?70:84,right=w-20,width=right-left;
     const X=i=>left+width*(n===1?.5:i/(n-1));
     const h=groups.length===1?260:groups.length===2?160:123;
     const H=groups.length*(h+42)+24;
@@ -326,11 +346,12 @@
       const scale=[1,2,2.5,5,10].find(v=>v*pow>=tick)*pow;
       lo=Math.floor(lo/scale)*scale;hi=Math.ceil(hi/scale)*scale;
       const Y=v=>top+h-(v-lo)*h/(hi-lo);
-      svg+='<text x="0" y="'+(top+4)+'" class="cb-axis">'+unit+'</text>';
+      svg+='<text x="'+(left-10)+'" y="'+(top-12)+'" text-anchor="end" class="cb-axis">'+unit+'</text>';
       for(let j=0;j<=Math.round((hi-lo)/scale);j++){
-        const val=lo+j*scale,y=Y(val);
+        const raw=lo+j*scale,val=Math.abs(raw)<scale*1e-8?0:raw,y=Y(val);
+        const label=scale<.01?num(val,Math.min(10,2-Math.floor(Math.log10(scale)))):compact(val);
         svg+='<path d="M'+left+' '+y+'H'+right+'" stroke="'+(val===0?'var(--line-strong)':'var(--line)')+'" stroke-dasharray="3 3"/>'+
-          '<text x="'+(left-10)+'" text-anchor="end" y="'+(y+4)+'">'+compact(val)+'</text>';
+          '<text x="'+(left-10)+'" text-anchor="end" y="'+(y+4)+'">'+label+'</text>';
       }
       if(!values.length)svg+='<text text-anchor="middle" x="'+(left+width/2)+'" y="'+(top+h/2-9)+'">Нет данных за период</text>';
       for(const i of index.sort((a,b)=>(a===selected)-(b===selected))){
@@ -387,7 +408,7 @@
   box.onpointermove=box.onpointerdown=e=>{
     if(!geom||!series)return;
     const x=e.clientX-box.getBoundingClientRect().left;
-    if(x<geom.left-12)return hideTip();
+    if(x<geom.left-12||x>geom.left+geom.width+12)return hideTip();
     showTip(Math.round((x-geom.left)/geom.width*(geom.n-1)),e.clientY);
   };
   box.onpointerleave=e=>{if(e.pointerType!=='touch')hideTip();};
@@ -399,8 +420,15 @@
   };
   window.addEventListener('scroll',hideTip,{passive:true,capture:true});
   if(window.ResizeObserver){
-    let last=0;
-    new ResizeObserver(()=>{if(last!==box.clientWidth){last=box.clientWidth;hideTip();plot();}}).observe(box);
+    // Defer SVG replacement until after the observer's layout pass (WebKit rotation).
+    let frame=0;
+    new ResizeObserver(()=>{
+      if(frame||!box.clientWidth||geom?.w===box.clientWidth)return;
+      frame=requestAnimationFrame(()=>{
+        frame=0;
+        if(box.clientWidth&&geom?.w!==box.clientWidth)plot();
+      });
+    }).observe(box);
   }else window.addEventListener('resize',plot);
   window.WBCharts={allowed,setContext};
 })();

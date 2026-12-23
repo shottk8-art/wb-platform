@@ -138,7 +138,15 @@
         for(let dt=from;dt<=to;dt=d.add(dt,1)){
           const month=data.months.get(dt);
           if(month&&month.to>=dt&&month.to<=to&&Number.isFinite(month[id])){
-            n+=month[id];dt=month.to;continue;
+            // An earlier snapshot may diverge from the completed daily funnel.
+            // Use the report total only as a fallback for exactly the covered interval.
+            let subtotal=0;
+            for(let day=dt;day<=month.to;day=d.add(day,1)){
+              const amount=data.days.get(day)?.[id];
+              if(!Number.isFinite(amount)){subtotal=month[id];break;}
+              subtotal+=amount;
+            }
+            n+=subtotal;dt=month.to;continue;
           }
           const row=data.days.get(dt);
           const x=id==='stockDays'?(Number.isFinite(row?.fbw)&&Number.isFinite(row?.fbs)?row.fbw+row.fbs:null):row?.[id];

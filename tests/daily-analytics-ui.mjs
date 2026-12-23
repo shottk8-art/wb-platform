@@ -105,7 +105,19 @@ const html=readFileSync(new URL('../app.html',import.meta.url),'utf8');
   assert.equal(f.charts[1].options.animation,false,'reduced motion is respected for both series');
 }
 assert.match(html,/id="dailyAnalyticsLink" hidden/);
-assert.match(html,/view === 'daily' && !window.WBDaily\?\.allowed/,'a manually entered fragment cannot open a private screen');
+assert.match(html,/view === 'daily' && !viewAllowed\(view\)/,'direct navigation is gated');
+{
+ const scope={shop:{id:'pilot'},session:{user:{id:'member'}},window:{
+  WBAccess:{current:()=>({user_id:'member'}),allowed:()=>false},
+  WBDaily:{allowed:()=>false},WBCharts:{allowed:(id,mp)=>id==='pilot'&&mp==='wildberries'}
+ }};
+ vm.runInNewContext(html.slice(html.indexOf('  const chartsAllowed='),html.indexOf('  let trendMetric'))+
+   ';this.can=viewAllowed;this.section=sectionAllowed;',scope);
+ assert(scope.can('daily'));assert(!scope.section('daily'));assert(!scope.can('settings'));
+ scope.shop.stock_only=true;assert(!scope.can('daily'));
+ scope.shop={id:'other'};assert(!scope.can('daily'));
+ scope.shop={id:'pilot'};scope.session.user.id='other';assert(!scope.can('daily'));
+}
 assert.match(readFileSync(new URL('../assets/reference.js',import.meta.url),'utf8'),/!link.hidden &&/,'hidden navigation is also excluded from the finder');
 console.log('Daily UI: PASS (exact user/shop, zero inactive requests, stale responses, reset, read retry, background loading, double-click guard, hidden finder).');
 

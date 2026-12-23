@@ -8,7 +8,7 @@ import { operatorAction } from './operator.ts';
 import {requireSections,actionSections} from './sections.ts';
 import { processPage } from './process.ts';
 import {collectFunnel} from './chart-collection.ts';
-import {readCharts} from './charts.ts';
+import {memberCharts} from './charts.ts';
 import { orderPage, cabinetPeriod, processCabinetSource, readCabinet, readCabinetTrend, readCabinetStatus, monthSettings } from './cabinet.ts';
 import { readDaily } from './daily.ts';
 import { readUnit } from './unit.ts';
@@ -141,6 +141,7 @@ Deno.serve(async (req) => {
     const admin = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, { auth: { persistSession: false } });
     if(typeof body.action==='string'&&body.action.startsWith('promocodes_'))return json(await promoAction(admin,auth.user.id,shopId,body));
     if(['stocks','stocks_refresh','stocks_settings','stocks_tracking','stocks_connection','stocks_work','stocks_viewers'].includes(body.action))return json(await stocksAction(admin,auth.user.id,shopId,body));
+    if(body.action==='charts')return json(await memberCharts(admin,shopId,auth.user.id,body));
     const shop = await authorizeShop(admin,shopId,auth.user.id,body.action);
     if(['operator_status','operator_config','operator_run','operator_review','operator_history'].includes(body.action)){
       await requireSections(admin,auth.user.id,['settings']);
@@ -148,12 +149,6 @@ Deno.serve(async (req) => {
     }
     await requireSections(admin,auth.user.id,actionSections(body.action));
     if(['loyalty_read','loyalty_prepare'].includes(body.action))return json(await loyaltyAction(admin,shopId,body));
-    if(body.action==='charts'){
-      let stocks=true;
-      try{await requireSections(admin,auth.user.id,['stocks']);}
-      catch(e){if(!(e instanceof ApiError&&e.status===403))throw e;stocks=false;}
-      return json(await readCharts(admin,shopId,body,stocks));
-    }
     if(body.action==='overview_dates')return json(await readOverviewDates(admin,shopId,body));
     if(body.action==='manual_expenses_save')return json(await saveManualExpenseDates(admin,shopId,body));
     if(['daily','daily_start','unit','ozon_months'].includes(body.action)) {

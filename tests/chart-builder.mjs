@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {createRequire} from 'node:module';
 import {CHART_SHOP,chartDetails,chartStock,funnelRows,collectFunnel} from '../supabase/functions/wb-api/chart-collection.ts';
-import {financeChart,readCharts,funnelTotals,stockTotals} from '../supabase/functions/wb-api/charts.ts';
+import {financeChart,readCharts,memberCharts,funnelTotals,stockTotals} from '../supabase/functions/wb-api/charts.ts';
 import {costCatalogue} from '../supabase/functions/wb-api/articles.ts';
 import {actionSections} from '../supabase/functions/wb-api/sections.ts';
 import {aggregateFinanceRows,adsSnapshot,buyoutValue,orderPage,readCabinet} from '../supabase/functions/wb-api/cabinet.ts';
@@ -11,7 +11,8 @@ import {campaignDebits,campaignStats} from '../supabase/functions/wb-api/article
 const require=createRequire(import.meta.url),M=require('../assets/chart-metrics.js'),D=require('../assets/daily-range.js');
 const month=D.first(D.serial(D.today())-1).slice(0,7);
 const dateFrom=month+'-01',dateTo=month+'-02',period={dateFrom,dateTo},body={month,marketplace:'wildberries'};
-assert.deepEqual(actionSections('charts'),['daily']);
+assert.deepEqual(actionSections('charts'),[]);
+for(const action of ['daily','daily_start','unit','ozon_months'])assert.deepEqual(actionSections(action),['daily']);
 await assert.rejects(readCharts({},'other-shop',body,true),e=>e.status===403);
 await assert.rejects(readCharts({},CHART_SHOP,{...body,marketplace:'ozon'},true),e=>e.status===403);
 const rows=[
@@ -79,6 +80,13 @@ assert.equal(inventory.stockCost,1200);assert.equal(inventory.sizes,1);assert.eq
 assert.equal(stockTotals(stock,'sku',new Map()).stockCost,null);
 const reports=[{days:[{date:dateFrom,fbw:90},{date:dateTo,...inventory}],month:{from:dateFrom,to:dateTo,orders:30}}];
 const r=M.evaluate(M.prepare(reports),dateFrom,dateTo);
+const history=M.prepare([{days:[{date:dateFrom,orders:11,orderSum:500,internal:100,media:5},{date:dateTo,orders:5,orderSum:1000,internal:45,media:0}],
+  month:{from:dateFrom,to:dateTo,orders:99,orderSum:900}}]);
+for(const grouping of ['day','week','month']){
+ const totals=M.series(history,dateFrom,dateTo,grouping,['orders','orderSum','orderDrr'],false);
+ assert.deepEqual(totals.total.values,[16,1500,10]);
+ assert.equal(totals.current.reduce((s,d)=>s+d.values[0],0),16);
+}
 assert.equal(r('stock'),12);assert.equal(r('cover'),112);assert.equal(r('orders'),30);
 assert.equal(M.evaluate(M.prepare(reports),dateFrom,dateFrom)('orders'),null);
 assert.equal(M.spans('2026-12-06','2026-12-14','week').length,3);
@@ -89,9 +97,34 @@ const db={from(name){
   const response={data:({shops:shop,sku_costs:costs,wb_api_preview_jobs:[job],wb_chart_days:[{day:dateFrom,funnel,stock}],wb_stock_snapshots:null})[name]};
   return Object.assign(response,{select(){return this},eq(k,v){if(k==='shop_id'||k==='id')assert.equal(v,CHART_SHOP);return this},single(){return this},maybeSingle(){return this},order(){return this},limit(){return this},range(){return this},gte(){return this},lte(){return this}});
 }};
+const authorized={
+  from(name){
+    if(name==='shop_members'){
+      return {select(){return this},eq(k,v){this[k]=v;return this},maybeSingle(){
+        assert.equal(this.shop_id,CHART_SHOP);
+        return {data:['member','logistics'].includes(this.user_id)?{user_id:this.user_id}:null};
+      }};
+    }
+    const query=db.from(name);
+    if(name==='shops')query.data={...shop,owner_id:'owner'};
+    return query;
+  },
+  rpc(name,{p_user_id,p_section}){
+    assert.equal(name,'app_section_allowed');assert.equal(p_section,'stocks');
+    return {data:['owner','logistics'].includes(p_user_id)};
+  }
+};
+for(const id of ['stranger','stock-viewer','removed'])
+  await assert.rejects(memberCharts(authorized,CHART_SHOP,id,body),e=>e.status===403);
+assert(!seen.includes('wb_chart_days'));
+await assert.rejects(memberCharts(authorized,CHART_SHOP,'member',{...body,marketplace:'ozon'}),e=>e.status===403);
+await assert.rejects(memberCharts(authorized,'other-shop','owner',body),e=>e.status===403);
+const member=await memberCharts(authorized,CHART_SHOP,'member',{...body,stocks:true});
+assert.equal(member.stocks,false);assert.equal(member.days[0].orders,4);assert.equal(member.days[0].stockCost,undefined);
 const limited=await readCharts(db,CHART_SHOP,body,false);
 assert.equal(limited.days[0].stockCost,undefined);assert(!seen.includes('wb_stock_snapshots'));
 assert.equal(limited.days[0].orders,4);assert.equal(limited.month.orders,4);
+for(const user of ['owner','logistics'])assert.equal((await memberCharts(authorized,CHART_SHOP,user,body)).stocks,true);
 const full=await readCharts(db,CHART_SHOP,{...body,article:'SKU'},true);
 assert.equal(full.days[0].stockCost,1200);assert.equal(full.days[0].profit,1470);
 const denied={from(){return {update(){return this},eq(){return this},gt(){return this},select(){return this},maybeSingle(){return {data:null}}}}};

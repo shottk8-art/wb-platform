@@ -84,8 +84,12 @@
       for(const link of links.filter(available)){
         const key=link.dataset.view,label=link.textContent.trim();
         if(matches(label+' '+(keywords[key]||'')))add(link,label,{hint:link.matches('.active')?'Текущий раздел':'Открыть'});
-        if(key==='daily'&&document.getElementById('unitTab')&&matches('юнит экономика юнитэкономика калькулятор маржинальность')){
+        if(key==='daily'&&document.getElementById('secDailyAnalytics')?.dataset.chartsOnly!=='true'&&document.getElementById('unitTab')&&matches('юнит экономика юнитэкономика калькулятор маржинальность')){
           add(link,'Юнит-экономика',{hint:'Аналитика',after:()=>document.getElementById('unitTab').click()});
+        }
+        const charts=key==='daily'&&document.getElementById('chartsTab');
+        if(charts&&!charts.hidden&&document.getElementById('secDailyAnalytics')?.dataset.chartsOnly!=='true'&&matches('конструктор графиков')){
+          add(link,'Конструктор графиков',{hint:'Аналитика',after:()=>charts.click()});
         }
       }
       if(catalogue&&query.length>=2){

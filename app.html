@@ -26,7 +26,7 @@
 <script src="/assets/corbel.js?v=20261019-icon1"></script>
 <script src="/assets/corbel-motion.js?v=20261019-motion2" defer></script>
 <script src="/assets/corbel-components.js?v=20261204-ozon-ads1" defer></script>
-<script src="/assets/reference.js?v=20261217-audit1" defer></script>
+<script src="/assets/reference.js?v=20261223-5" defer></script>
 <link rel="stylesheet" href="/assets/unit-economics.css?v=20261119-period2">
 <link rel="stylesheet" href="/assets/unit-calculator.css?v=20261204-calculator1">
 <link rel="stylesheet" href="/assets/stocks.css?v=20261217-audit1">
@@ -36,7 +36,7 @@
 <link rel="stylesheet" href="/assets/ozon-ads.css?v=20261204-ozon-ads1">
 <link rel="stylesheet" href="/assets/price-monitor.css?v=20261217-2">
 <link rel="stylesheet" href="/assets/workspace.css?v=20261217-audit1">
-<link rel="stylesheet" href="/assets/chart-builder.css?v=20261223-4">
+<link rel="stylesheet" href="/assets/chart-builder.css?v=20261223-5">
 </head>
 <body class="corbel">
 
@@ -620,6 +620,7 @@
           <button type="button" id="chartsChoose" disabled aria-haspopup="dialog"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7h3m4 0h11M3 17h11m4 0h3M10 7a2 2 0 1 1-4 0 2 2 0 1 1 4 0m8 10a2 2 0 1 1-4 0 2 2 0 1 1 4 0"/></svg>Показатели <span id="chartsCount"></span></button>
         </div>
         <div id="chartsStatus" role="status" aria-live="polite"></div>
+        <div id="chartsCoverage" role="status" hidden></div>
         <div id="chartsCards"></div>
         <div class="card cb-panel">
           <div class="cb-tools"><h3>Динамика показателей</h3>
@@ -868,9 +869,9 @@
 <script src="/assets/ozon-ads-import.js?v=20261204-unit-ads1"></script>
 <script src="/assets/promo-range.js?v=20261119-period2"></script>
 <script src="/assets/daily-range.js?v=20261119-period2"></script>
-<script src="/assets/chart-metrics.js?v=20261223-2"></script>
-<script src="/assets/chart-builder.js?v=20261223-4"></script>
-<script src="/assets/daily-analytics.js?v=20261223-2"></script>
+<script src="/assets/chart-metrics.js?v=20261223-5"></script>
+<script src="/assets/chart-builder.js?v=20261223-5"></script>
+<script src="/assets/daily-analytics.js?v=20261223-5"></script>
 <script src="/assets/unit-calculator.js?v=20261204-calculator1"></script>
 <script src="/assets/unit-economics.js?v=20261204-calculator1"></script>
 <script src="/assets/trend-interaction.js?v=20261113-media2"></script>
@@ -879,11 +880,11 @@
 <script src="/assets/profit-notice.js?v=20261027-sales1"></script>
 <script src="/assets/dashboard.js?v=20261217-audit1"></script>
 <script src="/assets/period-range.js?v=20261210-period-modes2"></script>
-<script src="/assets/overview-dates.js?v=20261210-comparison3"></script>
+<script src="/assets/overview-dates.js?v=20261223-5"></script>
 <script src="/assets/loyalty.js?v=20261210-loyalty1"></script>
 <script src="/assets/manual-expenses.js?v=20261210-dates1"></script>
 <script src="/assets/analysis.js?v=20261012-api-ai1"></script>
-<script src="/assets/wb-api.js?v=20261206-logistics1"></script>
+<script src="/assets/wb-api.js?v=20261223-5"></script>
 <script src="/assets/wb-operator.js?v=20261206-guard-ui1"></script>
 <script src="/assets/wb-api-cabinet.js?v=20261210-loyalty-reference1"></script>
 <script src="/assets/stock-geography.js?v=20261214-fbw-regions3"></script><script src="/assets/stock-dashboard.js?v=20261214-fbw-regions3"></script>
@@ -907,6 +908,14 @@
   let overviewLoadError = '';
   let aiAllowed = false, accessReady = false;
   const pricesAllowed=()=>window.ToplashPrices?.allowed(shop,session?.user?.id)===true;
+  const chartsAllowed=()=>!!session?.user?.id && window.WBAccess?.current()?.user_id===session.user.id &&
+    !shop?.stock_only && window.WBCharts?.allowed(shop?.id,'wildberries')===true;
+  const dailyAccess=()=>!shop?.stock_only && !!window.WBDaily?.allowed(session?.user?.id,shop?.id);
+  const viewAllowed=key=>key==='daily' ? dailyAccess()||chartsAllowed() : sectionAllowed(key);
+  const setDailyContext=active=>window.WBDaily?.setContext({
+    userId:session?.user?.id,shopId:shop?.id,stockOnly:!!shop?.stock_only,
+    chartsAllowed:chartsAllowed(),stocksAllowed:sectionAllowed('stocks'),active
+  });
   const sectionAllowed=key=>key==='prices'?pricesAllowed():(!shop?.stock_only||key==='stocks'||key==='account')&&window.WBAccess?.allowed(session?.user?.id,key)===true;
   let trendMetric = "sales";
   let currentTrend = [];
@@ -970,11 +979,11 @@
 
   function setActiveView(view, updateHash = true) {
     if (view === 'api') view = 'overview'; // Existing bookmarks open the regular overview.
-    if (view === 'daily' && !window.WBDaily?.allowed(session?.user?.id,shop?.id)) view = 'overview';
+    if (view === 'daily' && !viewAllowed(view)) view = 'overview';
     if (view === 'stocks' && !window.WBStock?.allowed(session?.user?.id,shop?.id)) view = 'overview';
     if (view === 'prices' && !pricesAllowed()) view = 'overview';
     if (!Object.hasOwn(VIEW_META,view)) view = 'overview';
-    if(view!=='noaccess'&&!sectionAllowed(view))view=Object.keys(VIEW_META).find(key=>key!=='noaccess'&&sectionAllowed(key)&&(!['daily','stocks'].includes(key)||!!shop))||'noaccess';
+    if(view!=='noaccess'&&!viewAllowed(view))view=Object.keys(VIEW_META).find(key=>key!=='noaccess'&&viewAllowed(key)&&(!['daily','stocks'].includes(key)||!!shop))||'noaccess';
     if (updateHash && window.WBShell?.motion && view !== activeView) {
       window.WBShell.motion.navigate(() => {
         setActiveView(view, false);
@@ -986,10 +995,11 @@
     window.ToplashPrices?.setContext(view==='prices' && pricesAllowed() ? shop.id : null);
     window.WBLoyalty?.pause(view!=='overview');
     window.WBOzonAds?.setContext({shopId:shop?.id,shopName:shop?.name,active:view==='reports'&&reportMarketplace==='ozon'&&sectionAllowed('reports')});
-    window.WBDaily?.setContext({userId:session?.user?.id,shopId:shop?.id,active:view==='daily'});
+    setDailyContext(view==='daily');
     window.WBStock?.setContext({userId:session?.user?.id,shopId:shop?.id,owner:isOwner(),overview:view==='overview'&&overviewScope!=='ozon'&&sectionAllowed('overview'),active:view==='stocks'});
     document.getElementById('emptyShopNotice').hidden = !!shop || (view === 'account' || view === 'noaccess');
-    const meta = VIEW_META[view];
+    const meta = view==='daily' && !dailyAccess() && chartsAllowed()
+      ? {title:'Конструктор графиков',subtitle:'Динамика показателей магазина'} : VIEW_META[view];
     document.querySelectorAll(".app-view").forEach((section) => {
       section.classList.toggle("is-active", section.dataset.view === view);
     });
@@ -1149,7 +1159,7 @@
     if (!shop) {
       document.getElementById('priceMonitorLink').hidden=true;
       window.ToplashPrices?.setContext(null);
-      window.WBDaily?.setContext({userId:session?.user?.id,shopId:shop?.id,active:activeView==='daily'});
+      setDailyContext(activeView==='daily');
     window.WBStock?.setContext({userId:session?.user?.id,shopId:shop?.id,owner:isOwner(),overview:activeView==='overview'&&overviewScope!=='ozon'&&sectionAllowed('overview'),active:activeView==='stocks'});
 
       document.getElementById('marketplaceBadge').textContent = 'WB · Ozon';
@@ -1160,7 +1170,7 @@
     // Bind requests before setActiveView can open private analytics.
     const owner = isOwner();
     applySectionMenu();
-    window.WBApi.setContext({ shopId: shop.id, name: shop.name, allowed: ['overview','daily','stocks','settings','reports'].some(sectionAllowed), manage: owner&&sectionAllowed('settings'), stockOnly:shop.stock_only===true });
+    window.WBApi.setContext({ shopId: shop.id, name: shop.name, charts: chartsAllowed(), allowed: ['overview','daily','stocks','settings','reports'].some(sectionAllowed), manage: owner&&sectionAllowed('settings'), stockOnly:shop.stock_only===true });
     window.WBApiCabinet.setContext({ shopId: shop.id, allowed: apiCabinetAllowed() });
     const marketplace = reportMarketplace;
     const marketplaceName = marketplace === "ozon" ? "Ozon" : "Wildberries";
@@ -1202,7 +1212,7 @@
     // прячем элементы управления, чтобы не показывать ложные ошибки.
     window.WBShopName?.setContext({shop,userId:session.user.id});
     window.WBShell?.setProfile(session.user, owner);
-    window.WBDaily?.setContext({userId:session?.user?.id,shopId:shop?.id,active:activeView==='daily'});
+    setDailyContext(activeView==='daily');
     window.WBStock?.setContext({userId:session?.user?.id,shopId:shop?.id,owner:isOwner(),overview:activeView==='overview'&&overviewScope!=='ozon'&&sectionAllowed('overview'),active:activeView==='stocks'});
     updateOverviewSource();
     document.getElementById("deleteShopBtn").hidden = !owner;
@@ -1558,7 +1568,7 @@
     showManualExpenses(result.derived,false);
     const comparison=result.previous?`Сравнение: ${dates.label(result.comparison)}.`:'Предыдущий период загружен не полностью — сравнение недоступно.';
     document.getElementById('rangeNotice').textContent=`${dates.label(result.period)}. ${comparison} ${result.notes.join(' ')}`;
-    document.getElementById('overviewHelpText').textContent='Показатели рассчитаны по датам финансовых операций. Расходы с датой учитываются в выбранные дни. ДРР заказов за часть месяца недоступен: сумма заказов сохранена только за месяц. ИИ-анализ и ввод расходов доступны в режиме «Месяц».';
+    document.getElementById('overviewHelpText').textContent='Показатели рассчитаны по датам финансовых операций. Расходы с датой учитываются в выбранные дни. Для ДРР заказа нужны данные о заказах и рекламе за все выбранные дни. ИИ-анализ и ввод расходов доступны в режиме «Месяц».';
     updateOverviewSource();
   }
 
@@ -1825,7 +1835,7 @@
   function applySectionMenu(){
     syncWearPlusAutopilotLink();
     aiAllowed=sectionAllowed('ai')&&sectionAllowed('overview');
-    for(const link of document.querySelectorAll('.side-menu [data-view], [data-open-view]'))link.hidden=!sectionAllowed(link.dataset.view||link.dataset.openView);
+    for(const link of document.querySelectorAll('.side-menu [data-view], [data-open-view]'))link.hidden=!viewAllowed(link.dataset.view||link.dataset.openView);
     document.getElementById('newShopBtn').hidden=!sectionAllowed('settings');
     document.getElementById('adminLink').hidden=window.WBAccess?.current()?.is_admin!==true;
     document.getElementById('secAiAnalysis').hidden=!aiAllowed;

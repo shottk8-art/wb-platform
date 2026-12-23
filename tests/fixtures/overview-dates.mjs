@@ -23,7 +23,7 @@ export function fixture(months=['2026-10','2026-11'],settings={}){
  const admin={rpc:async()=>{throw Error('No WB calls, preparation or key access permitted')},from(table){
   if(!tables[table])throw Error('Unexpected table '+table);const filters=[],orders=[];let offset=0,limit=Infinity,single=false,write=null;
   const run=()=>{calls.push({table,filters:structuredClone(filters),write});
-    if(!filters.some(([op,k,v])=>op==='eq'&&k===(table==='shops'?'id':'shop_id')&&v===shopId))throw Error('Unscoped read');
+    if(!filters.some(([op,k,v])=>op==='eq'&&k===(table==='shops'?'id':'shop_id')&&v===tables.shops[0].id))throw Error('Unscoped read');
     let rows=tables[table].filter(r=>filters.every(([op,k,v])=>op==='eq'?r[k]===v:op==='gte'?r[k]>=v:r[k]<=v));
     if(write){if(write.insert){if(tables[table].some(r=>r.shop_id===write.value.shop_id&&r.month===write.value.month))return {error:{code:'23505'}};const row={...write.value,expenses_revision:0};tables[table].push(row);rows=[row];}else for(const row of rows)Object.assign(row,write.value,{expenses_revision:row.expenses_revision+1});}
     for(const [key,ascending] of orders)rows=rows.slice().sort((a,b)=>String(a[key]).localeCompare(String(b[key]))*(ascending?1:-1));

@@ -165,3 +165,19 @@
   #chartsCards [data-remove]{right:1px;top:5px}
 }
 @media(prefers-reduced-motion:reduce){#chartsPane *,#chartsPane *::before{animation:none!important;transition:none!important}}
+
+#chartsCoverage{margin:0 0 14px;padding:10px 14px;background:var(--accent-soft);color:var(--ink-soft);font-weight:550;font-size:12px;line-height:1.55;border-radius:10px}
+#chartsTip div span{min-width:0;overflow-wrap:anywhere}
+#chartsSelected button{max-width:100%;overflow-wrap:anywhere}
+@media(max-height:520px){
+  #chartsPane #chartsDialog{height:calc(100dvh - 16px);max-height:calc(100dvh - 16px);padding:10px 14px}
+  #chartsDialog .cb-tools{margin-bottom:6px}
+  #chartsSelected{max-height:48px}
+  #chartsSelected:not(:empty),#chartsChoices{margin-top:6px}
+  #chartsPane #chartsFooter{padding-top:6px}
+  #chartsTip{padding:9px 12px;font-size:11px;line-height:1.3}
+  #chartsTip div{margin-top:4px}
+}
+#secDailyAnalytics[data-charts-only=true] :is(.advanced-marketplace,#advancedTabs,#dailyPane,#unitPane,#advancedWbMethod){
+  display:none!important;
+}

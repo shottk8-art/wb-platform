@@ -6,6 +6,7 @@ import {saveManualExpenseDates,manualExpenseSlice,expenseEntries} from '../supab
 import {calculateDaily} from '../supabase/functions/wb-api/daily.ts';
 import {readCabinet} from '../supabase/functions/wb-api/cabinet.ts';
 import {actionSections} from '../supabase/functions/wb-api/sections.ts';
+import {CHART_SHOP} from '../supabase/functions/wb-api/chart-collection.ts';
 import {fixture,shopId,period} from './fixtures/overview-dates.mjs';
 const body={marketplace:'wildberries',source:'api',from:'2026-11-05',to:'2026-11-06'};
 const f=fixture(),r=await readOverviewDates(f.admin,shopId,body),m=r.current.months[0];
@@ -17,6 +18,36 @@ const wb=vm.createContext({window:{},console,Intl,Map,Set,Date,Math,Number,BigIn
 for(const file of ['dashboard.js','period-range.js','daily-range.js','overview-dates.js'])vm.runInContext(readFileSync(new URL('../assets/'+file,import.meta.url),'utf8'),wb);
 const normalized=wb.window.WBOverviewDates.normalize(r);assert.equal(normalized.derived.netProfit,1220);assert.ok(Math.abs(normalized.derived.rates.drrSales-2.8)<1e-12);assert.equal(normalized.trend.length,2);assert.equal(normalized.trend[0].date,body.from);
 assert.equal(normalized.derived.skuRows.reduce((n,p)=>n+p.revenue,0),2500,'SKU revenue matches the selected days');
+// Exercise the real pilot path through the overview and its chart without contacting WB.
+const wbPilot=fixture();
+for(const [table,rows] of Object.entries(wbPilot.tables))for(const row of rows){
+ if(table==='shops')row.id=CHART_SHOP;
+ if(row.shop_id===shopId)row.shop_id=CHART_SHOP;
+}
+const history=wbPilot.tables.wb_chart_days=[
+ {shop_id:CHART_SHOP,day:body.from,funnel:[{orderSum:299.75},{orderSum:200.25}]},
+ {shop_id:CHART_SHOP,day:body.to,funnel:[{orderSum:1500}]},
+ {shop_id:shopId,day:body.to,funnel:[{orderSum:99999}]}
+];
+const pilotOverview=async()=>wb.window.WBOverviewDates.normalize(await readOverviewDates(wbPilot.admin,CHART_SHOP,body));
+const pilot=await pilotOverview();
+assert.equal(pilot.derived.rep.orders_amount,2000);
+assert.ok(Math.abs(pilot.derived.rates.drrOrders-3.5)<1e-10);
+assert.equal(pilot.trend[0].drrOrders,10);
+assert.equal(pilot.previous.rates.drrOrders,null);
+assert.equal(wbPilot.calls.filter(c=>c.table==='wb_chart_days').length,1);
+const series=wb.window.WBOverviewDates.interaction(pilot.trend,'drrOrders',{unit:'%'});
+assert.equal(series.summary,3.5);
+for(const partial of [null,[],[{orderSum:500},{orderSum:null}],[{orderSum:-1}]]){
+ history[1].funnel=partial;
+ const result=await pilotOverview();
+ assert.equal(result.derived.rates.drrOrders,null);assert.equal(result.trend[1].drrOrders,null);
+ assert.equal(result.trend[0].drrOrders,10);
+}
+history[1].funnel=[{orderSum:0}];
+const zero=await pilotOverview();
+assert.equal(zero.derived.rep.orders_amount,500);assert.equal(zero.trend[1].drrOrders,null);
+assert.equal(wb.window.WBOverviewDates.interaction(zero.trend,'drrOrders',{unit:'%'}).summary,14);
 const entry={id:'expense-00001',date:'2026-11-06',kind:'operating',amount:'100.25',note:'Упаковка'};
 const dated=fixture(undefined,{operational_expenses:'100.25',dated_expenses:[entry]});
 const rd=await readOverviewDates(dated.admin,shopId,body);assert.equal(rd.current.months[0].total.net_profit,'1119.75');assert.equal(rd.current.months[0].total.operating,'100.25');

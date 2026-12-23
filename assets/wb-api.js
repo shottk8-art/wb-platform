@@ -50,7 +50,7 @@
     finally { if (current === generation) { busy = false; render(); } }
   }
   async function setContext(next) {
-    if (context?.shopId === next.shopId && context?.allowed === next.allowed && context?.manage === next.manage && context?.stockOnly === next.stockOnly) return;
+    if (context?.shopId === next.shopId && context?.allowed === next.allowed && context?.manage === next.manage && context?.stockOnly === next.stockOnly && context?.charts === next.charts) return;
     context = {...next}; const current = ++generation;
     connection = null; busy = false;
     el('wbApiKey').value = ''; el('secWbApi').hidden = !next.allowed || next.manage === false;
@@ -73,7 +73,7 @@
     if (canManage() && confirm(`Отключить API от магазина «${context.name}»? Ключ и API-выгрузки будут удалены. Отчёты из файлов сохранятся.`)) run('disconnect');
   });
   window.WBApi = {setContext, setShopName:(shopId,name)=>{if(context?.shopId===shopId){context={...context,name};el('wbApiShopName').textContent=name;}}, get shopId(){return context?.shopId;}, get canManage(){return canManage();}, subscribeContext:listener=>{contextListeners.add(listener);return()=>contextListeners.delete(listener);}, get connected() { return !!(context?.allowed && connection); }, subscribe:listener=>{listeners.add(listener);return()=>listeners.delete(listener);}, cabinet: async (action, month, refresh = false, payload = {}) => {
-    if (!context?.allowed) throw new Error('API недоступен');
+    if (!context?.allowed && !(action==='charts' && context?.charts)) throw new Error('API недоступен');
     return request(action, {...payload, month, refresh}, {...context});
   }};
 })();

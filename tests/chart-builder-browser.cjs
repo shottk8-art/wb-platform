@@ -31,15 +31,15 @@ async function run(engine,width,theme){
   WBDayRange.bounds=()=>({min:'2026-02-01',max:'2027-01-16'});
   window.calls=0;
   window.WBApi={shopId:pilot,cabinet:async(action,month,refresh,payload)=>{
-    if(action!=='charts')return {months:[],status:'loading'};
+    if(action!=='charts'){if(window.limited)throw Error('Unexpected protected request '+action);return {months:[],status:'loading'};}
     calls++;
     const D=WBDayRange,first=month+'-01',days=[];
     let i=0;
     for(let date=first;date<=D.last(D.serial(first));date=D.add(date,1)){
       const sales=(payload.article?1:10)*(12400+Math.round(5200*Math.cos(++i*2.7)));
-      days.push({date,sales,profit:Math.round(sales*(.12+Math.sin(i)*.08)),qty:23+i,orders:i+7,internal:1000,media:0,logistics:100,commission:800,cogs:1100,fbw:120,fbs:42,orders28:72});
+      days.push({date,sales,profit:Math.round(sales*(.12+Math.sin(i)*.08)),qty:23+i,orders:i===9?null:i+7,internal:1000,media:0,logistics:100,commission:800,cogs:1100,fbw:120,fbs:42,orders28:72});
     }
-    return {days,articles:['B','SKU WB 125 — очень длинное название товара с размерами 46–48','<img src=x onerror=alert()>'],stocks:true,notes:[]};
+    return {days,articles:['B','SKU WB 125 — очень длинное название товара с размерами 46–48','<img src=x onerror=alert()>'],stocks:!window.limited,notes:[]};
   }};
   window.ctx={userId:'local-only',shopId:pilot,active:true,marketplace:'wildberries'};
   WBDaily.setContext(ctx);
@@ -66,10 +66,15 @@ async function run(engine,width,theme){
  await checkPeriod('20.12.2026','20.12.2026','19.12');
  await checkPeriod('07.12.2026','20.12.2026','23.11–06.12');
  assert.equal(await el('Legend').locator('i').count(),3);
+ await el('Presets').getByText('Заказы').click();
+ assert.match(await el('Coverage').textContent(),/13 из 14/);
+ assert.equal(await el('Cards').locator('strong').first().textContent(),'—');
+ await el('Presets').getByText('Прибыль').click();
+ assert(await el('Coverage').isHidden());
  await el('Cards').getByRole('button',{name:/^Чистая прибыль/}).click();
  assert.equal(await el('Cards').locator('[aria-pressed=true]').count(),1);
  await el('Cards').getByRole('button',{name:/^Сумма продаж/}).click();
- if(process.env.CHART_PREVIEW)await page.locator('#secDailyAnalytics').screenshot({path:process.env.CHART_PREVIEW+'-'+width+'.png'});
+ if(process.env.CHART_PREVIEW)await page.locator('#secDailyAnalytics').screenshot({animations:'disabled',path:process.env.CHART_PREVIEW+'-'+width+'.png'});
  const before=await page.evaluate(()=>calls);
  await el('Plot').evaluate(p=>p.scrollIntoView({block:'center',behavior:'instant'}));
  await page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));
@@ -153,6 +158,33 @@ async function run(engine,width,theme){
  assert.equal(await el('Cards').textContent(),'');
  await page.evaluate(()=>WBDaily.setContext({...ctx,shopId:'11111111-1111-4111-8111-111111111111'}));
  assert(await el('Tab').isHidden());
+ // A member without Daily or Stocks lands directly on the WB chart, even after leaving Ozon.
+ await page.evaluate(()=>{
+   window.limited=true;WBAccess.allowed=()=>false;
+   window.member={...ctx,userId:'member',marketplace:'ozon',chartsAllowed:true,stocksAllowed:false};
+   WBDaily.setContext(member);
+ });
+ await el('Plot').locator('svg').waitFor({timeout:3000});
+ assert.equal(await page.locator('#dailyAnalyticsLink span').textContent(),'Конструктор графиков');
+ assert(await page.locator('#advancedTabs').isHidden());
+ assert(await page.locator('#advancedScope').isHidden());
+ assert(await page.locator('#dailyPane').isHidden());assert(await page.locator('#unitPane').isHidden());
+ assert.equal(await el('Presets').getByText('Остатки').count(),0);
+ await page.evaluate(()=>document.querySelector('#unitTab').click());
+ assert(await el('Pane').isVisible());
+ await layout();
+ if(width===390||width===375){
+   await page.setViewportSize({width:740,height:320});
+   await el('Choose').click();
+   await layout();
+   assert((await el('Choices').boundingBox()).height>65);
+   assert((await el('Apply').boundingBox()).y<285);
+   await el('Close').click();
+ }
+ await page.evaluate(()=>WBDaily.setContext({...member,stockOnly:true}));
+ assert(await el('Pane').isHidden());assert.equal(await el('Cards').textContent(),'');
+ await page.evaluate(()=>WBDaily.setContext({...member,shopId:'11111111-1111-4111-8111-111111111111'}));
+ assert(await el('Tab').isHidden());assert(await page.locator('#dailyAnalyticsLink').isHidden());
  assert.deepEqual(errors,[]);
  console.log(engine.name(),width,theme,'OK');
  }finally{await browser.close();}
