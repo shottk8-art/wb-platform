@@ -1,3 +1,4 @@
+import {CHART_SHOP,funnelExtra} from './chart-collection.ts';
 import { ApiError, cents, rub, summarize, validateKey, validatePeriod, validateShopId } from './core.ts';
 import { advertising, economy, ECONOMY_REVISION } from './economy.ts';
 import { articleKey, costCatalogue, hasCostPrice } from './articles.ts';
@@ -33,7 +34,7 @@ export async function readCostPrices(admin:any,shopId:string) {
     if(!data || data.length<1000) return {data:rows,error:null};
   }
 }
-export function orderPage(response: any, from: string, to: string) {
+export function orderPage(response: any, from: string, to: string, charts=false) {
   if (response?.data?.currency !== 'RUB' || !Array.isArray(response?.data?.products)) throw new ApiError(400, 'Неожиданный формат аналитики WB');
   const seen = new Set();
   return response.data.products.map((p: any) => {
@@ -42,7 +43,7 @@ export function orderPage(response: any, from: string, to: string) {
     seen.add(nm);
     const amount = cents(s.orderSum);
     if (amount < 0n) throw new ApiError(400, 'Некорректная сумма заказов WB');
-    return { nm_id: nm, vendor_code: text(p.product.vendorCode), title: text(p.product.title), orders_count: s.orderCount, orders_amount: rub(amount) };
+    return { ...(charts?funnelExtra(p):{}), nm_id: nm, vendor_code: text(p.product.vendorCode), title: text(p.product.title), orders_count: s.orderCount, orders_amount: rub(amount) };
   });
 }
 export function adsSnapshot(response: any, from: string, to: string, collectDaily = false) {
@@ -142,7 +143,7 @@ async function processCabinetSourceStrict(admin: any, job: any, wbFetch: any) {
       const source=summary.api_sources.article_ads;
       const ids=source.campaigns.slice(source.offset,source.offset+50).map((c:any)=>c.id);
       if(ids.length) {
-        const rows=campaignStats(await wbFetch(token,`https://advert-api.wildberries.ru/adv/v3/fullstats?ids=${ids.join(',')}&beginDate=${job.date_from}&endDate=${job.date_to}`),ids,job.date_from,job.date_to);
+        const rows=campaignStats(await wbFetch(token,`https://advert-api.wildberries.ru/adv/v3/fullstats?ids=${ids.join(',')}&beginDate=${job.date_from}&endDate=${job.date_to}`),ids,job.date_from,job.date_to,job.shop_id===CHART_SHOP);
         for(const row of rows)Object.assign(source.campaigns.find((c:any)=>c.id===row.id),row);
         source.offset+=ids.length;
       }
@@ -154,6 +155,8 @@ async function processCabinetSourceStrict(admin: any, job: any, wbFetch: any) {
       // metrics for a legitimate omission). The daily evaluator still gates per day.
       if(source.campaigns.every((c:any)=>c.daily_stats?.days.every((d:any)=>Object.hasOwn(d,'operator')) ?? !c.stats_total))
         source.operator_version=1;
+      if(job.shop_id===CHART_SHOP&&source.campaigns.every((c:any)=>c.daily_stats?.days.every((d:any)=>d.nms.every((nm:any)=>Object.hasOwn(nm,'traffic')))))
+        source.traffic_version=1;
       pilot.stage='done';
     }
     await commit(admin,job,summary,pilot.stage==='done'?'complete':'loading',privateShop);
@@ -167,7 +170,7 @@ async function processCabinetSourceStrict(admin: any, job: any, wbFetch: any) {
     try { response = await wbFetch(token, 'https://seller-analytics-api.wildberries.ru/api/analytics/v3/sales-funnel/products', {
       selectedPeriod: { start: job.date_from, end: job.date_to }, nmIds: [], brandNames: [], subjectIds: [], tagIds: [], skipDeletedNm: false, limit: 1000, offset: pilot.orders_offset || 0,
     }); } catch (e) { if (e instanceof ApiError && /Нет доступа/.test(e.message)) throw new ApiError(400, 'Для заказов включите категорию «Аналитика» в персональном ключе'); throw e; }
-    const page = orderPage(response, job.date_from, job.date_to);
+    const page = orderPage(response, job.date_from, job.date_to,job.shop_id===CHART_SHOP);
     const previous = summary.api_sources?.orders?.rows || [], seen = new Set(previous.map((p: any) => String(p.nm_id)));
     if (page.some((p: any) => seen.has(p.nm_id))) throw new ApiError(400, 'WB повторил товары между страницами. Обновите выгрузку');
     const rows = [...previous, ...page];
@@ -282,7 +285,7 @@ async function processCabinetSourceStrict(admin: any, job: any, wbFetch: any) {
 // Seller-price buyouts are distinct from WB's retailAmount (realization) and
 // forPay (payout). Price is per unit. Service/correction rows are not new sales.
 // https://dev.wildberries.ru/docs/openapi/documents-and-accounting#tag/financialReports/operation/postV1SalesReportsDetailed
-function buyoutValue(row: any): bigint | null {
+export function buyoutValue(row: any): bigint | null {
   const operation = String(row.sellerOperName || '').trim().toLowerCase();
   if (!['продажа','возврат'].includes(operation)) return 0n;
   const quantity = Number(row.quantity);

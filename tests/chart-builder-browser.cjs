@@ -1,0 +1,104 @@
+// Local real page, deterministic read-only substitute for WBApi.cabinet.
+const {chromium,webkit}=require('playwright');
+const assert=require('node:assert/strict');
+const fs=require('node:fs');
+const {join,resolve}=require('node:path');
+const root=resolve(__dirname,'..');
+const pilot='02969ba6-12e3-42df-b126-68ae9ebb00e1';
+const fixture=fs.readFileSync(join(root,'app.html'),'utf8').replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi,'')
+ .replace('</body>', ['corbel','corbel-components','reference','promo-range','daily-range','chart-metrics','chart-builder','daily-analytics']
+   .map(name=>'<script src="/assets/'+name+'.js"></script>').join('')+'</body>');
+async function run(engine,width,theme){
+ const browser=await engine.launch({headless:true,executablePath:process.env[engine.name().toUpperCase()+'_PATH']});
+ try {
+ const page=await browser.newPage({viewport:{width,height:1100}});
+ const errors=[];page.on('pageerror',e=>errors.push(e.message));
+ await page.route('**/*',async r=>{
+   const url=new URL(r.request().url()),path=decodeURIComponent(url.pathname);
+   if(url.host!=='localhost:3000')return r.abort();
+   if(path==='/app.html')return r.fulfill({contentType:'text/html',body:fixture});
+   if(!path.startsWith('/assets/')||path.includes('..')||!fs.existsSync(join(root,path)))return r.abort();
+   return r.fulfill({path:join(root,path)});
+ });
+ await page.goto('http://localhost:3000/app.html#daily');
+ await page.evaluate(({pilot,theme})=>{
+  document.documentElement.dataset.theme=theme;
+  const e=id=>document.getElementById(id);
+  e('loadingScreen').hidden=true;e('appScreen').hidden=false;
+  document.querySelectorAll('.app-view').forEach(x=>{const on=x.id==='secDailyAnalytics';x.hidden=!on;x.classList.toggle('is-active',on)});
+  e('overviewControls').hidden=true;e('pageTitle').textContent='Углублённая аналитика';
+  window.WBAccess={allowed:()=>true};
+  window.calls=0;
+  window.WBApi={shopId:pilot,cabinet:async(action,month,refresh,payload)=>{
+    if(action!=='charts')return {months:[],status:'loading'};
+    calls++;
+    const D=WBDayRange,first=month+'-01',days=[];
+    let i=0;
+    for(let date=first;date<=D.last(D.serial(first));date=D.add(date,1)){
+      const sales=(payload.article?1:10)*(12400+Math.round(5200*Math.cos(++i*2.7)));
+      days.push({date,sales,profit:Math.round(sales*(.12+Math.sin(i)*.08)),qty:23+i,orders:i+7,internal:1000,media:0,logistics:100,commission:800,cogs:1100,fbw:120,fbs:42,orders28:72});
+    }
+    return {days,articles:['B','SKU WB 125 — очень длинное название товара с размерами 46–48','<img src=x onerror=alert()>'],stocks:true,notes:[]};
+  }};
+  window.ctx={userId:'local-only',shopId:pilot,active:true,marketplace:'wildberries'};
+  WBDaily.setContext(ctx);
+ },{pilot,theme});
+ const el=id=>page.locator('#charts'+id);
+ await el('Tab').click({timeout:3000});
+ await el('Plot').locator('svg').waitFor({timeout:3000});
+ await page.evaluate(()=>document.fonts.ready);
+ const layout=async()=>{
+   const overflow=await page.evaluate(()=>[...document.querySelectorAll('#advancedTabs,#chartsPane,#chartsCards,#chartsPane .cb-tools,#chartsPane .cb-card>button:first-child,#chartsDialog[open]')].filter(e=>e.scrollWidth>e.clientWidth+2||e.getBoundingClientRect().right>innerWidth+1).map(e=>[e.id,e.className,e.scrollWidth,e.clientWidth]));
+   assert.deepEqual(overflow,[]);
+ };
+ await layout();
+ assert.equal(await el('Legend').locator('i').count(),3);
+ await el('Cards').getByRole('button',{name:/^Чистая прибыль/}).click();
+ assert.equal(await el('Cards').locator('[aria-pressed=true]').count(),1);
+ await el('Cards').getByRole('button',{name:/^Сумма продаж/}).click();
+ if(process.env.CHART_PREVIEW)await page.locator('#secDailyAnalytics').screenshot({path:process.env.CHART_PREVIEW+'-'+width+'.png'});
+ const before=await page.evaluate(()=>calls);
+ await el('Plot').evaluate(p=>p.scrollIntoView({block:'center',behavior:'instant'}));
+ await page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));
+ await el('Plot').hover({position:{x:145,y:102}});
+ assert(await el('Tip').isVisible());
+ const tip=await el('Tip').boundingBox();
+ assert(tip.x>=0&&tip.x+tip.width<=width&&tip.y>=0&&tip.y+tip.height<=1100);
+ assert.equal(await el('Tip').locator('strong').count(),3);
+ if(process.env.CHART_PREVIEW)await page.screenshot({path:process.env.CHART_PREVIEW+'-tip-'+width+'.png',animations:'disabled'});
+ await el('Tab').hover();
+ assert(!await el('Tip').isVisible());
+ await el('Step').getByText('Недели').click();
+ await el('Choose').click();await layout();
+ assert.equal(await el('Selected').getByRole('button').count(),3);
+ if(process.env.CHART_PREVIEW)await el('Dialog').screenshot({path:process.env.CHART_PREVIEW+'-modal-'+width+'.png',animations:'disabled'});
+ await el('Search').fill('Логистика');
+ await el('Choices').locator('input[value=logistics]').check();
+ assert.equal(await el('Counter').textContent(),'Выбрано 4 из 4');
+ await el('Selected').getByRole('button',{name:'Убрать Логистика'}).click();
+ assert(!await el('Choices').locator('input[value=logistics]').isChecked());
+ await el('Choices').locator('input[value=logistics]').check();
+ await el('Apply').click();assert.equal(await el('Cards').locator('.cb-card').count(),4);
+ await el('Presets').getByText('Остатки').click();
+ assert.equal(await page.evaluate(()=>calls),before);
+ await el('RangeToggle').click();
+ await el('RangePopover').getByText('Последние 7 дней').click();
+ await page.keyboard.press('Escape');
+ await el('Article').click();
+ await el('Search').fill('SKU');await el('Choices').locator('button').first().click();
+ await el('Plot').locator('svg').waitFor({timeout:3000});
+ await layout();
+ await el('Compare').uncheck();
+ await el('Step').getByText('Месяцы').click();
+ await el('Table').locator('summary').click();
+ assert(await el('Table').locator('table').isVisible());
+ await page.evaluate(()=>WBDaily.setContext({...ctx,marketplace:'ozon'}));
+ assert(await el('Tab').isHidden());assert(await el('Pane').isHidden());
+ assert.equal(await el('Cards').textContent(),'');
+ await page.evaluate(()=>WBDaily.setContext({...ctx,shopId:'11111111-1111-4111-8111-111111111111'}));
+ assert(await el('Tab').isHidden());
+ assert.deepEqual(errors,[]);
+ console.log(engine.name(),width,theme,'OK');
+ }finally{await browser.close();}
+}
+(async()=>{for(const t of [[chromium,1440,'light'],[chromium,375,'light'],[webkit,390,'dark'],[chromium,768,'dark'],[chromium,320,'light'],[webkit,1280,'dark']])await run(...t)})().catch(e=>{console.error(e);process.exitCode=1;});

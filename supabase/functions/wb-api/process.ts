@@ -1,5 +1,7 @@
 import { ApiError, FINANCE_FIELDS, mergeSummaries, pageCursor, sanitizeRows, summarize, validateKey } from './core.ts';
-import { aggregateFinanceRows, mergeFinanceModels } from './cabinet.ts';
+import {CHART_SHOP,chartDetails} from './chart-collection.ts';
+import {operationDay} from './daily.ts';
+import { buyoutValue, aggregateFinanceRows, mergeFinanceModels } from './cabinet.ts';
 import { aggregateDailyFinance, mergeDailyFinance } from './daily.ts';
 import { privateShopAllowed } from './daily-access.ts';
 import { aggregateUnitFinance, mergeUnitFinance } from './unit.ts';
@@ -45,6 +47,10 @@ export async function processPage(admin: any, job: any, shopId: string, wbFetch:
     previousModel = data;
   }
   const model = mergeFinanceModels(previousModel, aggregateFinanceRows(freshRows,cursor.toString()));
+  if(shopId===CHART_SHOP){
+    try {model.chart_details=chartDetails(previousModel,freshRows,operationDay,buyoutValue);}
+    catch {delete model.chart_details;} // optional coverage never blocks accounting
+  }
   if(shopId===PROMO_SHOP){
     // Optional promo coverage must never interrupt the established accounting.
     // A malformed optional field leaves this feature unprepared, not false zero.

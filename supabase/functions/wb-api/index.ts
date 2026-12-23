@@ -7,7 +7,9 @@ import { authorizeShop } from './access.ts';
 import { operatorAction } from './operator.ts';
 import {requireSections,actionSections} from './sections.ts';
 import { processPage } from './process.ts';
-import { cabinetPeriod, processCabinetSource, readCabinet, readCabinetTrend, readCabinetStatus, monthSettings } from './cabinet.ts';
+import {collectFunnel} from './chart-collection.ts';
+import {readCharts} from './charts.ts';
+import { orderPage, cabinetPeriod, processCabinetSource, readCabinet, readCabinetTrend, readCabinetStatus, monthSettings } from './cabinet.ts';
 import { readDaily } from './daily.ts';
 import { readUnit } from './unit.ts';
 import { stocksAction, processStocks, queueForecastRecovery } from './stocks.ts';
@@ -62,6 +64,12 @@ Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: cors });
   if (req.method !== "POST") return json({ error: "Метод не поддерживается" }, 405);
   try {
+    if(req.headers.has('X-WB-Chart-Lease')){
+      if(origin)throw new ApiError(403,'Доступ запрещён');
+      const lease=validateShopId(req.headers.get('X-WB-Chart-Lease'));
+      const admin=createClient(Deno.env.get('SUPABASE_URL')!,Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!,{auth:{persistSession:false}});
+      return json(await collectFunnel(admin,lease,wbFetch,orderPage));
+    }
     if(req.headers.has('X-WB-Promo-Lease')){
       if(origin)throw new ApiError(403,'Доступ запрещён');
       const lease=validateShopId(req.headers.get('X-WB-Promo-Lease')),raw=await req.text();if(raw.length>1000)throw new ApiError(400,'Некорректный запрос');
@@ -140,6 +148,12 @@ Deno.serve(async (req) => {
     }
     await requireSections(admin,auth.user.id,actionSections(body.action));
     if(['loyalty_read','loyalty_prepare'].includes(body.action))return json(await loyaltyAction(admin,shopId,body));
+    if(body.action==='charts'){
+      let stocks=true;
+      try{await requireSections(admin,auth.user.id,['stocks']);}
+      catch(e){if(!(e instanceof ApiError&&e.status===403))throw e;stocks=false;}
+      return json(await readCharts(admin,shopId,body,stocks));
+    }
     if(body.action==='overview_dates')return json(await readOverviewDates(admin,shopId,body));
     if(body.action==='manual_expenses_save')return json(await saveManualExpenseDates(admin,shopId,body));
     if(['daily','daily_start','unit','ozon_months'].includes(body.action)) {

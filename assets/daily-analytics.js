@@ -196,6 +196,10 @@
     if(el('advancedScope'))for(const b of el('advancedScope').querySelectorAll('button')){const on=b.dataset.advancedScope===marketplace;b.classList.toggle('active',on);b.setAttribute('aria-pressed',String(on));}
     if(el('advancedOzonHelp'))el('advancedOzonHelp').hidden=marketplace!=='ozon';
     if(el('advancedWbMethod'))el('advancedWbMethod').hidden=marketplace==='ozon';
+    const canChart=enabled&&!!window.WBCharts?.allowed(next.shopId,marketplace);
+    if(el('chartsTab'))el('chartsTab').hidden=!canChart;
+    if(!canChart&&subview==='charts')showPane('daily');
+    window.WBCharts?.setContext({...next,marketplace,active:canChart&&next.active===true&&subview==='charts'});
     const wasActive=active;
     viewActive=next.active===true;
     window.WBUnit?.setContext({...next,marketplace,months:availableMonths,monthPeriods:availablePeriods,active:viewActive && subview==='unit'});
@@ -228,14 +232,22 @@
   el('dailyChartStyle').addEventListener('click',event=>{const button=event.target.closest('[data-daily-style]');if(!button)return;style=button.dataset.dailyStyle;for(const node of el('dailyChartStyle').querySelectorAll('button')){const on=node===button;node.classList.toggle('active',on);node.setAttribute('aria-pressed',String(on));}drawChart();});
   window.addEventListener('seller:themechange',drawChart);
   document.addEventListener('visibilitychange',()=>{clearTimeout(timer);if(!document.hidden && active && (data?.refreshing || data?.status==='loading' || data?.comparison?.refreshing || data?.comparison?.status==='loading'))load(false,true);});
-  function selectSection(value){
+  function showPane(value){
     subview=value;
     for(const button of el('advancedTabs').querySelectorAll('[role=tab]')){const on=button.dataset.advancedTab===value;button.setAttribute('aria-selected',String(on));button.tabIndex=on?0:-1;}
     el('dailyPane').hidden=value!=='daily';el('unitPane').hidden=value!=='unit';
+    if(el('chartsPane'))el('chartsPane').hidden=value!=='charts';
+  }
+  function selectSection(value){
+    if(value==='charts'&&el('chartsTab')?.hidden)return;
+    showPane(value);
     if(context)setContext({...context,active:viewActive});
   }
   el('advancedTabs').addEventListener('click',event=>{const button=event.target.closest('[data-advanced-tab]');if(button)selectSection(button.dataset.advancedTab);});
-  el('advancedTabs').addEventListener('keydown',event=>{if(!['ArrowLeft','ArrowRight','Home','End'].includes(event.key))return;event.preventDefault();const value=event.key==='Home'?'daily':event.key==='End'?'unit':subview==='daily'?'unit':'daily';selectSection(value);el(value==='daily'?'dailyTab':'unitTab').focus();});
+  el('advancedTabs').addEventListener('keydown',event=>{if(!['ArrowLeft','ArrowRight','Home','End'].includes(event.key))return;event.preventDefault();const tabs=[...el('advancedTabs').querySelectorAll('[role=tab]')].filter(tab=>!tab.hidden);
+    const pos=tabs.findIndex(tab=>tab.dataset.advancedTab===subview);
+    const tab=event.key==='Home'?tabs[0]:event.key==='End'?tabs.at(-1):tabs[(pos+(event.key==='ArrowRight'?1:-1)+tabs.length)%tabs.length];
+    selectSection(tab.dataset.advancedTab);tab.focus();});
   el('advancedScope')?.addEventListener('click',event=>{const b=event.target.closest('[data-advanced-scope]');if(b && b.dataset.advancedScope!==marketplace && context)setContext({...context,marketplace:b.dataset.advancedScope});});
   document.addEventListener('ozon-analytics-changed',event=>{if(context?.shopId===event.detail?.shopId && marketplace==='ozon'){availableMonths=null;context={...context,allowed:false};setContext({...context,allowed:true});}});
   el('advancedOzonHelp')?.querySelector?.('a')?.addEventListener('click',event=>{event.preventDefault();document.dispatchEvent(new CustomEvent('open-ozon-report'));});

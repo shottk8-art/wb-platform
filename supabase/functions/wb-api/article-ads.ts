@@ -45,7 +45,7 @@ function operatorMetrics(row:any) {
      ||sum_price>1e12||clicks>views)return null;
   return {views,clicks,orders,order_value:rub(cents(sum_price))};
 }
-export function campaignStats(response:any,ids:number[],from:string,to:string) {
+export function campaignStats(response:any,ids:number[],from:string,to:string,charts=false) {
   if(!Array.isArray(response))throw new ApiError(502,'WB не вернул статистику продвижения');
   const seen=new Set<number>();const result:any[]=[];
   for(const c of response) {
@@ -65,6 +65,11 @@ export function campaignStats(response:any,ids:number[],from:string,to:string) {
           const old=nms.get(id)||{nm_id:id,name:String(nm.name||'').slice(0,300),amount:'0.00'};
           old.amount=rub(cents(old.amount)+value);nms.set(id,old);
           const daily=dailyNms.get(id)||{nm_id:id,name:old.name,amount:'0.00'};
+          if(charts){
+            const op=operatorMetrics(nm),prev=daily.traffic;
+            daily.traffic=!op||prev===null?null:{views:(prev?.views||0)+op.views,clicks:(prev?.clicks||0)+op.clicks,
+              orders:(prev?.orders||0)+op.orders,order_value:rub(cents(prev?.order_value)+cents(op.order_value))};
+          }
           daily.amount=rub(cents(daily.amount)+value);dailyNms.set(id,daily);count++;
         }
       }

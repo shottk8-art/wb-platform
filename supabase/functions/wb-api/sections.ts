@@ -10,7 +10,7 @@ export async function requireSections(admin:any,userId:string,sections:string[])
  throw new ApiError(403,'Доступ к разделу закрыт администратором');
 }
 export function actionSections(action:string){
- if(['daily','daily_start','unit','ozon_months'].includes(action))return ['daily'];
+ if(['charts','daily','daily_start','unit','ozon_months'].includes(action))return ['daily'];
  if(action?.startsWith('stocks'))return ['stocks'];
  if(['status','cabinet_status'].includes(action))return ['overview','daily','stocks','settings','reports'];
  if(['connect','check','disconnect','preview_start','preview_step'].includes(action))return ['settings'];

@@ -2,6 +2,7 @@ import {locationFetch,wbOrdersPage,sellerOrdersPage,sellerStatuses,finishSeller}
 import {authorizeShop} from './access.ts';
 import { ApiError, validateKey, validateShopId } from './core.ts';
 import { privateShopAllowed } from './daily-access.ts';
+import {CHART_SHOP,chartStock} from './chart-collection.ts';
 import {stockAccess,warehouseRules,logisticsView} from './stock-logistics.ts';
 import {deferRequest,retrySeconds} from './rate-limit.ts';
 import {REPORT_URL,REPORT_QUERY,reportTask,reportInventory,compactReportLocations} from './stock-report.ts';
@@ -82,7 +83,7 @@ function reusableDemand(snapshot:any,now=Date.now()) {
     seen.add(p.nm_id);return true;
   });
 }
-export function demandPage(response: any, period: any) {
+export function demandPage(response: any, period: any, charts=false) {
   const products = response?.data?.products;
   if (!Array.isArray(products) || products.length > 1000) throw new ApiError(502, 'Не удалось прочитать спрос по товарам');
   const seen = new Set();
@@ -90,7 +91,7 @@ export function demandPage(response: any, period: any) {
     const nm = id(p?.product?.nmId), s = p.statistic?.selected;
     if (BigInt(nm)<=0n || seen.has(nm) || s?.period?.start!==period.from || s?.period?.end!==period.to) throw new ApiError(502, 'Не удалось проверить период спроса WB');
     seen.add(nm);
-    return {nm_id:nm,article:txt(p.product.vendorCode)||nm,name:txt(p.product.title)||txt(p.product.vendorCode)||nm,orders:count(s.orderCount)};
+    return {nm_id:nm,article:txt(p.product.vendorCode)||nm,name:txt(p.product.title)||txt(p.product.vendorCode)||nm,orders:count(s.orderCount),...(charts&&Number.isFinite(p.product.feedbackRating)?{rating:p.product.feedbackRating}:{}),...(charts&&s.orderCount>0&&Number.isFinite(s.orderSum)&&s.orderSum>0?{price28:s.orderSum/s.orderCount}:{})};
   });
 }
 export function stockSettings(body: any) {
@@ -232,6 +233,16 @@ export async function processStocks(admin:any,state:any,fetcher=stockFetch,deman
       Object.assign(snapshot,{stock_history:advanceStockHistory(state.snapshot,snapshot)});
       inventoryView(snapshot,{alert_days:state.alert_days,target_days:state.target_days});
       await save({snapshot,fetched_at:pending.wb_checked_at,stage:'idle',pending:{},page_offset:0,failure_count:0,error_message:null,next_run_at:new Date(Date.parse(pending.wb_checked_at)+STOCK_INTERVAL).toISOString()});
+      if(state.shop_id===CHART_SHOP){
+        try{
+          const day=new Date(Date.parse(pending.wb_checked_at)+10800000).toISOString().slice(0,10);
+          const stock=chartStock(snapshot);
+          if(stock){
+            const {error}=await admin.from('wb_chart_days').upsert({shop_id:CHART_SHOP,day,stock},{onConflict:'shop_id,day'});
+            if(error)console.warn('chart stock snapshot unavailable');
+          }
+        }catch{console.warn('chart stock snapshot unavailable');}
+      }
     };
     const startLocations=async()=>{
       // Refresh the complete 28-day operational view once daily, not on navigation.
@@ -304,7 +315,7 @@ export async function processStocks(admin:any,state:any,fetcher=stockFetch,deman
     } else if(state.stage==='demand') {
       pending.demand ||= {...demandPeriod(),checked_at:new Date().toISOString()};
       const raw=await fetcher(token,'https://seller-analytics-api.wildberries.ru/api/analytics/v3/sales-funnel/products',{selectedPeriod:{start:pending.demand.from,end:pending.demand.to},skipDeletedNm:true,limit:1000,offset});
-      const page=demandPage(raw,pending.demand),catalogue=pending.catalogue||[],seen=new Set(catalogue.map((p:any)=>p.nm_id));
+      const page=demandPage(raw,pending.demand,state.shop_id===CHART_SHOP),catalogue=pending.catalogue||[],seen=new Set(catalogue.map((p:any)=>p.nm_id));
       if(page.some((p:any)=>seen.has(p.nm_id)))throw new ApiError(502,'Страницы каталога WB пересеклись. Повторим загрузку');
       pending.catalogue=[...catalogue,...page];
       if(pending.catalogue.length>100000)throw new ApiError(400,'Слишком большой каталог для тестового раздела');

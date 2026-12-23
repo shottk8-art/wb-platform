@@ -1,0 +1,129 @@
+import assert from 'node:assert/strict';
+import {createRequire} from 'node:module';
+import {CHART_SHOP,chartDetails,chartStock,funnelRows,collectFunnel} from '../supabase/functions/wb-api/chart-collection.ts';
+import {financeChart,readCharts,funnelTotals,stockTotals} from '../supabase/functions/wb-api/charts.ts';
+import {costCatalogue} from '../supabase/functions/wb-api/articles.ts';
+import {actionSections} from '../supabase/functions/wb-api/sections.ts';
+import {aggregateFinanceRows,adsSnapshot,buyoutValue,orderPage,readCabinet} from '../supabase/functions/wb-api/cabinet.ts';
+import {aggregateDailyFinance,operationDay} from '../supabase/functions/wb-api/daily.ts';
+import {aggregateUnitFinance} from '../supabase/functions/wb-api/unit.ts';
+import {campaignDebits,campaignStats} from '../supabase/functions/wb-api/article-ads.ts';
+const require=createRequire(import.meta.url),M=require('../assets/chart-metrics.js'),D=require('../assets/daily-range.js');
+const month=D.first(D.serial(D.today())-1).slice(0,7);
+const dateFrom=month+'-01',dateTo=month+'-02',period={dateFrom,dateTo},body={month,marketplace:'wildberries'};
+assert.deepEqual(actionSections('charts'),['daily']);
+await assert.rejects(readCharts({},'other-shop',body,true),e=>e.status===403);
+await assert.rejects(readCharts({},CHART_SHOP,{...body,marketplace:'ozon'},true),e=>e.status===403);
+const rows=[
+ {rrdId:1,rrDate:dateFrom,vendorCode:'SKU',sellerOperName:'Продажа',docTypeName:'Продажа',quantity:3,retailPriceWithDisc:1000,retailAmount:2250,forPay:2100,acquiringFee:24,cashbackDiscount:37},
+ {rrdId:2,rrDate:dateTo,vendorCode:'sku',sellerOperName:'Возврат',docTypeName:'Возврат',quantity:1,retailPriceWithDisc:1000,retailAmount:750,forPay:700,acquiringFee:8},
+ {rrdId:3,rrDate:dateTo,vendorCode:'SKU',sellerOperName:'Логистика',deliveryService:100},
+ {rrdId:4,rrDate:dateFrom,sellerOperName:'Удержание',bonusTypeName:'WB Продвижение',deduction:150},
+ {rrdId:5,rrDate:dateTo,sellerOperName:'Удержание',bonusTypeName:'Джем',deduction:20}
+];
+const model=aggregateFinanceRows(rows,'5');
+model.daily=aggregateDailyFinance(rows,period,'5');model.unit=aggregateUnitFinance(rows,'5');
+const before={row_count:1,chart_details:chartDetails(null,rows.slice(0,1),operationDay,buyoutValue)};
+model.chart_details=chartDetails(before,rows.slice(1),operationDay,buyoutValue);
+assert.equal(chartDetails({row_count:1},rows.slice(1),operationDay,buyoutValue),undefined);
+const raw={data:{currency:'RUB',products:[{product:{nmId:17,vendorCode:'SKU'},statistic:{selected:{period:{start:dateFrom,end:dateFrom},orderCount:4,orderSum:4000,cartCount:10,openCount:50,buyoutCount:2,buyoutSum:2000,cancelCount:1,cancelSum:1000}}}]}};
+const funnel=funnelRows(raw,dateFrom,orderPage),totals=funnelTotals(funnel,'sku');
+assert.equal(totals.openCount,50);assert.equal(totals.addToWishlist,null);
+assert.throws(()=>funnelRows(raw,dateTo,orderPage));
+const expenses=[{advertId:22,updTime:dateFrom+'T10:00:00+03:00',updSum:150,paymentType:'Баланс'}];
+const ad=campaignDebits(expenses,dateFrom,dateTo);
+const traffic={views:300,clicks:20,orders:2,sum_price:2000,sum:150};
+const campaign={advertId:22,sum:150,currency:'RUB',days:[{date:dateFrom,...traffic,apps:[{appType:1,nms:[{nmId:17,...traffic}]}]}]};
+const stats=campaignStats([campaign],[22],dateFrom,dateTo,true);
+assert.equal(campaignStats([campaign],[22],dateFrom,dateTo)[0].daily_stats.days[0].nms[0].traffic,undefined);
+Object.assign(ad.campaigns[0],stats[0]);ad.status='downloaded';ad.traffic_version=1;ad.operator_version=1;
+const orders={status:'downloaded',date_from:dateFrom,date_to:dateTo,orders_amount:'4000.00',orders_count:4,rows:orderPage(raw,dateFrom,dateFrom)};
+const job={id:'fixture',date_from:dateFrom,date_to:dateTo,status:'complete',cursor_id:'5',row_count:5,finance_model:model,summary:{pilot:{finance_complete:true},api_sources:{
+  orders,internal_ads:adsSnapshot(expenses,dateFrom,dateTo,true),article_ads:ad,media:{status:'downloaded',date_from:dateFrom,date_to:dateTo,amount:'0.00'}}}};
+const shop={id:CHART_SHOP,name:'Example',tax_rate:6},costs=[{article:'sKu',cost_price:100}];
+const cabinet=await readCabinet({},CHART_SHOP,period,job.id,{shop,costs,job,settings:[]});
+const shopRows=financeChart(cabinet,job,'',new Set()),skuRows=financeChart(cabinet,job,'sku',new Set());
+assert.equal(shopRows.length,2);
+assert.equal(shopRows[0].payout,1950);
+assert.equal(shopRows[0].profit,1470);
+assert.equal(shopRows[1].profit,-660);
+assert.equal(shopRows[1].subscription,20);
+assert.equal(shopRows[1].returns,1);
+assert.equal(shopRows[1].acquiring,-8);
+assert.equal(skuRows[0].profit,1470);
+assert.equal(skuRows[1].profit,-640); // no allocation of shared subscription
+assert.equal(skuRows[0].clicks,20);
+assert.equal(shopRows[0].adRevenue,2000);
+const data=M.prepare([{days:[{...shopRows[0],...totals},shopRows[1]]}]);
+const read=M.evaluate(data,dateFrom,dateTo);
+assert.equal(read('sales'),2000);assert.equal(read('realized'),1500);
+assert.equal(read('fee'),584);assert.equal(read('profit'),810);assert.equal(read('wb'),870);
+assert.equal(read('drr'),7.5);assert.equal(read('margin'),40.5);
+assert.equal(read('profitUnit'),405);assert.equal(read('cpc'),7.5);
+assert.equal(read('orders'),null);assert.equal(read('orderDrr'),null);
+assert.equal(M.evaluate(data,dateFrom,dateFrom)('openCart'),20);
+assert.equal(M.evaluate(data,dateTo,dateTo)('drr'),null);
+for(const id in M.all)assert(read(id)===null||Number.isFinite(read(id)));
+const old=structuredClone(job);delete old.finance_model.chart_details;
+delete old.summary.api_sources.article_ads.campaigns[0].daily_stats.days[0].operator;
+const basic=financeChart(cabinet,old,'',new Set());
+assert.equal(basic[0].returns,undefined);assert.equal(basic[0].views,undefined);
+assert.equal(basic[0].profit,1470);
+const stock=chartStock({catalogue:[{nm_id:'17',article:'sKu',orders:3,price28:123.4567}],rows:[
+  {nm_id:'17',kind:'seller',quantity:4,size:'42'},
+  {nm_id:'17',kind:'wb',warehouse:'Склад WB РФ ЦФО',quantity:8,size:'42'},
+  {nm_id:'17',kind:'wb',warehouse:'Неизвестный склад',quantity:10}
+]});
+const inventory=stockTotals(stock,'sku',costCatalogue(costs));
+assert.equal(inventory.stockCost,1200);assert.equal(inventory.sizes,1);assert.equal(inventory.potential,1481.48);
+assert.equal(stockTotals(stock,'sku',new Map()).stockCost,null);
+const reports=[{days:[{date:dateFrom,fbw:90},{date:dateTo,...inventory}],month:{from:dateFrom,to:dateTo,orders:30}}];
+const r=M.evaluate(M.prepare(reports),dateFrom,dateTo);
+assert.equal(r('stock'),12);assert.equal(r('cover'),112);assert.equal(r('orders'),30);
+assert.equal(M.evaluate(M.prepare(reports),dateFrom,dateFrom)('orders'),null);
+assert.equal(M.spans('2026-12-06','2026-12-14','week').length,3);
+assert.equal(M.spans('2026-11-30','2026-12-01','month').length,2);
+const seen=[];
+const db={from(name){
+  seen.push(name);
+  const response={data:({shops:shop,sku_costs:costs,wb_api_preview_jobs:[job],wb_chart_days:[{day:dateFrom,funnel,stock}],wb_stock_snapshots:null})[name]};
+  return Object.assign(response,{select(){return this},eq(k,v){if(k==='shop_id'||k==='id')assert.equal(v,CHART_SHOP);return this},single(){return this},maybeSingle(){return this},order(){return this},limit(){return this},range(){return this},gte(){return this},lte(){return this}});
+}};
+const limited=await readCharts(db,CHART_SHOP,body,false);
+assert.equal(limited.days[0].stockCost,undefined);assert(!seen.includes('wb_stock_snapshots'));
+assert.equal(limited.days[0].orders,4);assert.equal(limited.month.orders,4);
+const full=await readCharts(db,CHART_SHOP,{...body,article:'SKU'},true);
+assert.equal(full.days[0].stockCost,1200);assert.equal(full.days[0].profit,1470);
+const denied={from(){return {update(){return this},eq(){return this},gt(){return this},select(){return this},maybeSingle(){return {data:null}}}}};
+await assert.rejects(collectFunnel(denied,'used',()=>assert.fail(),orderPage),e=>e.status===403);
+const inv=M.evaluate(M.prepare([{days:[{date:dateFrom,fbw:2,fbs:4,qty:2},{date:dateTo,fbw:1,fbs:5,qty:1}]}]),dateFrom,dateTo);
+assert.equal(inv('turnover'),4);assert.equal(r('turnover'),null);
+assert.equal(read('services'),854);assert(Math.abs(read('servicesShare')-42.7)<1e-8);
+const aligned=M.series(data,'2026-03-01','2026-03-31','day',['profit'],true);
+assert.equal(aligned.prior[27].from,'2026-02-28');assert.equal(aligned.prior[28].values[0],null);
+const weekly=M.series(data,'2026-12-06','2026-12-14','week',['profit'],true);
+assert.equal(weekly.prior[0].from,weekly.prior[0].to);
+assert.equal(weekly.prior.at(-1).to,'2026-12-05');
+let written=null,release=null;
+const worker={
+  from(table){
+    const chain={update(p){if(!p.used)release=p;return this;},select(){return this},eq(){return this},gt(){return this},
+      maybeSingle(){return {data:{day:dateFrom,pending:[]}};},
+      upsert(payload){assert.equal(table,'wb_chart_days');written=payload;return {error:null};}};
+    return chain;
+  },
+  rpc(name,{p_shop_id}){
+    assert.equal(p_shop_id,CHART_SHOP);
+    if(name==='wb_api_claim_analytics')return {data:0};
+    assert.equal(name,'wb_api_read_key');
+    return {data:'test.'+btoa(JSON.stringify({acc:3})).replace(/=/g,'')+'.'+'x'.repeat(120)};
+  }
+};
+const fetched=await collectFunnel(worker,'fixture',async(_token,url,body)=>{
+  assert(url.endsWith('/sales-funnel/products'));assert.deepEqual(body.selectedPeriod,{start:dateFrom,end:dateFrom});
+  return raw;
+},orderPage);
+assert(fetched.processed);assert.equal(written.funnel[0].orders,4);assert.equal(written.day,dateFrom);
+assert.equal(release.lease,null);assert.equal(release.day,null);
+assert.deepEqual(await collectFunnel({...worker,rpc:()=>({data:63})},'wait',()=>assert.fail(),orderPage),{processed:false});
+console.log('Wear Plus charts OK ·',Object.values(M.all).filter(x=>!x.internal).length,'metrics');
