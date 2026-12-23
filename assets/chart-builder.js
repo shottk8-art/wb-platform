@@ -222,22 +222,32 @@
       '<defs><linearGradient id="cbFill'+i+'" x2="0" y2="1"><stop stop-color="currentColor" stop-opacity=".21"/><stop offset="1" stop-color="currentColor" stop-opacity="0"/></linearGradient></defs>'+
       '<path d="'+area+'" fill="url(#cbFill'+i+')"/><path d="'+line+'" stroke="currentColor" stroke-width="1.7" vector-effect="non-scaling-stroke" fill="none"/>'+dots+'</svg>';
   }
+  function comparisonDates(){
+    const prev=series.before;
+    if(!prev)return '';
+    const year=series.total.to.slice(0,4);
+    const showYear=[prev.from,prev.to,series.total.from].some(day=>day.slice(0,4)!==year);
+    const stamp=day=>date(day)+(showYear?'.'+day.slice(0,4):'');
+    return prev.from===prev.to?stamp(prev.from):stamp(prev.from)+'–'+stamp(prev.to);
+  }
   function cards(){
+    const comparison=comparisonDates();
     $('Cards').innerHTML=ids.map((id,i)=>{
       const m=metrics[id],v=series.total.values[i],before=series.before?.values[i];
       const hint=m.hint||m.label;
       const color=colors[i],xs=series.current.map(p=>p.values[i]);
       const text=v==null?'<span>'+(xs.some(Number.isFinite)?'Часть периода':'Нет данных')+'</span>':
         series.before?badge(id,v,before):'<span>За период</span>';
+      const period=v!=null&&before!=null?'<span class="cb-period">'+(series.before.from===series.before.to?'к ':'к периоду ')+'<span>'+comparison+'</span></span>':'';
       const value=v==null?'—':num(v,m.unit==='₽'&&Math.abs(v)>=10000?0:2)+'<small> '+m.unit+'</small>';
       return '<div class="cb-card" data-id="'+i+'" style="--series:'+color+'">'+
         '<button type="button" aria-pressed="'+(i===selected)+'" title="'+esc(hint)+'">'+
-        '<span class="cb-key"><i></i>'+m.label+'</span><strong title="'+fmt(v,m.unit)+'">'+value+'</strong><span class="cb-detail">'+text+
+        '<span class="cb-key"><i></i>'+m.label+'</span><strong title="'+fmt(v,m.unit)+'">'+value+'</strong><span class="cb-detail">'+text+period+
         '</span>'+spark(xs,i)+'</button>'+
         (ids.length>1?'<button type="button" data-remove aria-label="Убрать '+esc(m.label)+'">'+cross+'</button>':'')+'</div>';
     }).join('');
     $('Legend').innerHTML=ids.map((id,i)=>'<span style="--series:'+colors[i]+'"><i></i>'+esc(metrics[id].label)+', '+metrics[id].unit+'</span>').join('')+
-      (series.before?'<span class="cb-prior">Предыдущий период</span>':'');
+      (series.before?'<span class="cb-prior">Предыдущий период · '+comparison+'</span>':'');
   }
   function render(){
     hideTip();
@@ -246,7 +256,7 @@
     selected=Math.min(ids.length-1,selected);
     const prev=D.previous(from.value,to.value),compare=$('Compare').checked&&prev.dateFrom>=from.min;
     series=M.series(M.prepare(reports),from.value,to.value,step,ids,compare);
-    $('Compared').textContent=compare?title(series.before):$('Compare').checked?'Вне истории':'';
+    $('Compared').textContent=compare?comparisonDates():$('Compare').checked?'Вне истории':'';
     for(const btn of $('Step').children)btn.setAttribute('aria-pressed',String(btn.dataset.step===step));
     $('Presets').innerHTML=Object.entries(presets).filter(([,keys])=>keys.every(k=>validMetric(metrics[k])))
       .map(([name,keys])=>'<button type="button" data-preset="'+name+'" aria-pressed="'+(keys.join()===ids.join())+'">'+name+'</button>').join('');

@@ -28,6 +28,7 @@ async function run(engine,width,theme){
   document.querySelectorAll('.app-view').forEach(x=>{const on=x.id==='secDailyAnalytics';x.hidden=!on;x.classList.toggle('is-active',on)});
   e('overviewControls').hidden=true;e('pageTitle').textContent='Углублённая аналитика';
   window.WBAccess={allowed:()=>true};
+  WBDayRange.bounds=()=>({min:'2026-02-01',max:'2027-01-16'});
   window.calls=0;
   window.WBApi={shopId:pilot,cabinet:async(action,month,refresh,payload)=>{
     if(action!=='charts')return {months:[],status:'loading'};
@@ -51,7 +52,19 @@ async function run(engine,width,theme){
    const overflow=await page.evaluate(()=>[...document.querySelectorAll('#advancedTabs,#chartsPane,#chartsCards,#chartsPane .cb-tools,#chartsPane .cb-card>button:first-child,#chartsDialog[open]')].filter(e=>e.scrollWidth>e.clientWidth+2||e.getBoundingClientRect().right>innerWidth+1).map(e=>[e.id,e.className,e.scrollWidth,e.clientWidth]));
    assert.deepEqual(overflow,[]);
  };
- await layout();
+ const checkPeriod=async(a,b,expected)=>{
+   await el('RangeToggle').click();
+   await el('RangeFrom').fill(a);await el('RangeTo').fill(b);
+   await el('RangeApply').click();
+   await el('Plot').locator('svg').waitFor({timeout:3000});
+   assert.equal(await el('Compared').textContent(),expected);
+   assert.deepEqual(await el('Cards').locator('.cb-period span').allTextContents(),Array(3).fill(expected));
+   assert((await el('Legend').textContent()).includes(expected));
+   await layout();
+ };
+ await checkPeriod('01.01.2027','14.01.2027','18.12.2026–31.12.2026');
+ await checkPeriod('20.12.2026','20.12.2026','19.12');
+ await checkPeriod('07.12.2026','20.12.2026','23.11–06.12');
  assert.equal(await el('Legend').locator('i').count(),3);
  await el('Cards').getByRole('button',{name:/^Чистая прибыль/}).click();
  assert.equal(await el('Cards').locator('[aria-pressed=true]').count(),1);
@@ -89,6 +102,9 @@ async function run(engine,width,theme){
  await el('Plot').locator('svg').waitFor({timeout:3000});
  await layout();
  await el('Compare').uncheck();
+ await el('Plot').locator('svg').waitFor({timeout:3000});
+ assert.equal(await el('Cards').locator('.cb-period').count(),0);
+ assert.equal(await el('Legend').locator('.cb-prior').count(),0);
  await el('Step').getByText('Месяцы').click();
  await el('Table').locator('summary').click();
  assert(await el('Table').locator('table').isVisible());

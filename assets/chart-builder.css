@@ -43,7 +43,9 @@
 :root[data-theme=dark] #chartsCards .cb-card>button[aria-pressed=true]{background:#232e50;border-color:#677dc8}
 #chartsCards .cb-key{display:flex;align-items:center;gap:7px;padding-right:17px;font-size:12px;font-weight:600;line-height:1.45}
 #chartsCards .cb-key i{flex:none;width:8px;height:8px;border-radius:50%;background:var(--series-content,var(--series))}
-#chartsCards .cb-detail{display:flex;align-items:center;gap:6px;min-height:20px;font-size:11px;font-weight:650;color:var(--ink-mute)}
+#chartsCards .cb-detail{display:flex;align-items:center;flex-wrap:wrap;gap:3px 7px;min-height:20px;font-size:11px;font-weight:650;color:var(--ink-mute)}
+#chartsCards .cb-period{font-weight:500;line-height:1.45}
+#chartsCards .cb-period span{display:inline-block;overflow-wrap:anywhere}
 #chartsCards [aria-pressed=true] .cb-detail{color:#d2d7ea}
 #chartsPane .cb-badge{display:inline-flex;gap:4px;align-items:center;font-size:11px;line-height:1.45;font-weight:750;border-radius:6px;padding:2px 6px;background:color-mix(in srgb,currentColor 9%,transparent)}
 #chartsPane .cb-badge.good{color:var(--good);background:var(--good-bg)}
@@ -68,7 +70,7 @@
 #chartsLegend,#chartsLegend span,#chartsSelected,#chartsTip div span{display:flex;align-items:center;gap:7px}
 #chartsLegend{flex-wrap:wrap;gap:8px 20px;font-size:12px;color:var(--ink-soft);margin-bottom:8px}
 #chartsPane :is(#chartsLegend,#chartsSelected,#chartsTip) i{width:8px;height:8px;flex:none;border-radius:50%;background:var(--series)}
-#chartsLegend .cb-prior{margin-left:auto;color:var(--ink-mute)}
+#chartsLegend .cb-prior{margin-left:auto;min-width:0;overflow-wrap:anywhere;color:var(--ink-mute)}
 #chartsLegend .cb-prior::before{content:'';width:18px;border-top:2px dashed currentColor}
 #chartsPane .cb-panel .cb-tools{margin-bottom:10px}
 #chartsPane .cb-segment button{min-height:26px;padding:5px 11px}
