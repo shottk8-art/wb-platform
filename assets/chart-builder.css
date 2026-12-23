@@ -67,8 +67,12 @@
 #chartsPane .cb-compare input::before{content:'';position:absolute;inset:3px auto auto 3px;width:14px;height:14px;border-radius:50%;background:white;box-shadow:0 1px 3px #10182830;transition:transform .24s var(--ease)}
 #chartsPane .cb-compare input:checked::before{transform:translateX(14px)}
 #chartsCompared{font-weight:650;color:var(--ink)}
-#chartsLegend,#chartsLegend span,#chartsSelected,#chartsTip div span{display:flex;align-items:center;gap:7px}
-#chartsLegend{flex-wrap:wrap;gap:8px 20px;font-size:12px;color:var(--ink-soft);margin-bottom:8px}
+#chartsLegend,#chartsLegend span,#chartsLegend button,#chartsSelected,#chartsTip div span{display:flex;align-items:center;gap:7px}
+#chartsLegend{flex-wrap:wrap;gap:5px 8px;font-size:12px;color:var(--ink-soft);margin:0 0 8px -7px}
+#chartsLegend button{min-width:0;max-width:100%;padding:5px 7px;min-height:28px;height:auto;white-space:normal;overflow-wrap:anywhere;line-height:1.45;text-align:left;border:0;border-radius:8px;box-shadow:none;background:transparent;color:inherit;transition:background .18s,color .18s}
+#chartsLegend button:hover{background:var(--surface-2);color:var(--ink)}
+#chartsLegend button[aria-pressed=true]{background:color-mix(in srgb,var(--series) 12%,transparent);color:var(--ink);font-weight:700}
+#chartsLegend button:focus-visible{outline:2px solid var(--series);outline-offset:1px}
 #chartsPane :is(#chartsLegend,#chartsSelected,#chartsTip) i{width:8px;height:8px;flex:none;border-radius:50%;background:var(--series)}
 #chartsLegend .cb-prior{margin-left:auto;min-width:0;overflow-wrap:anywhere;color:var(--ink-mute)}
 #chartsLegend .cb-prior::before{content:'';width:18px;border-top:2px dashed currentColor}
@@ -79,10 +83,24 @@
 #chartsSelected button svg,#chartsCards [data-remove] svg{flex:none;pointer-events:none}
 #chartsPlot{width:100%;min-width:0;cursor:crosshair;touch-action:pan-y}
 #chartsPlot>svg{display:block;width:100%;overflow:visible;animation:cb-enter .32s var(--ease)}
+#chartsPlot g[data-line]{transition:opacity .2s var(--ease),stroke-width .2s var(--ease)}
+#chartsPlot .cb-current{stroke-width:2}
+#chartsPlot .cb-previous{stroke-width:1.55;opacity:.58}
+#chartsPlot .cb-current.cb-active{stroke-width:2.8}
+#chartsPlot :is(.cb-area,.cb-halo,.cb-detail-point){opacity:0;transition:opacity .2s var(--ease)}
+#chartsPlot .cb-active .cb-area{opacity:.72}
+#chartsPlot .cb-focused .cb-current{stroke-width:1.8;opacity:.32}
+#chartsPlot .cb-focused .cb-previous{stroke-width:1.4;opacity:.17}
+#chartsPlot .cb-focused .cb-previous.cb-active{stroke-width:2.25;opacity:.76}
+#chartsPlot .cb-focused .cb-current.cb-active{stroke-width:3.6;opacity:1}
+#chartsPlot .cb-focused .cb-active :is(.cb-area,.cb-detail-point){opacity:1}
+#chartsPlot .cb-focused .cb-active .cb-halo{opacity:.88}
 #chartsPlot text{font:11px var(--font-sans);fill:var(--ink-mute)}
 #chartsPlot .cb-axis{font-size:12px;font-weight:700;fill:var(--ink)}
 #chartsTip{position:fixed;inset:auto;margin:0;border:1px solid #ffffff20;line-height:1.45;z-index:1500;pointer-events:none;box-sizing:border-box;width:min(298px,calc(100vw - 16px));padding:14px 16px;background:#161b30;color:#fff;border-radius:14px;box-shadow:0 18px 45px #10182838;font-size:12px;animation:cb-enter .16s ease}
 #chartsTip div{display:flex;justify-content:space-between;gap:8px;margin-top:8px;align-items:baseline;color:#d4d8e6}
+#chartsTip .cb-tip-active{margin:8px -8px 0;padding:5px 8px;border-radius:7px;background:#ffffff13}
+#chartsTip .cb-tip-active div{margin-top:0;font-weight:700;color:#fff}
 #chartsTip strong{white-space:nowrap;color:#fff}
 #chartsTip small{text-align:right;display:block;color:#b9c3e6}
 #chartsTip div span i{background:color-mix(in srgb,var(--series) 60%,white)!important}
@@ -146,7 +164,9 @@
   #chartsCards .cb-card>button:first-child strong{font-size:clamp(15px,4.1vw,20px)}
   #chartsCards .cb-key{font-size:11px;gap:4px}
   #chartsCards .cb-spark{height:23px}
-  #chartsLegend{font-size:11px;gap:7px 12px}
+  #chartsLegend{font-size:11px;gap:2px 6px}
+  #chartsLegend button{min-height:33px}
+  #chartsLegend .cb-prior{padding-left:7px}
   #chartsLegend .cb-prior{margin-left:0}
   #chartsPane .cb-tools:first-child .cb-filters{order:-1}
   #chartsPane .cb-compare{gap:6px}

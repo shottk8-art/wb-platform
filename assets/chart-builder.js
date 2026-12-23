@@ -25,7 +25,7 @@
   const cache=new Map();
   let active=false,identity='',generation=0,article='',articles=[],reports=[],hasStocks=false;
   let ids=presets['Прибыль'].slice(),step='day',mode='',selected=0,series=null,focusIndex=-1,geom=null;
-  let manualDates=false;
+  let manualDates=false,focused=false;
   const picker=window.WBDateRange.create({prefix:'chartsRange',from,to,trigger:$('RangeToggle'),onApply:()=>{manualDates=true;load();}});
   const refreshDates=()=>{
     const bounds=D.bounds();from.min=bounds.min;to.max=bounds.max;
@@ -33,7 +33,7 @@
   };
   function reset(){
     generation++;cache.clear();article='';articles=[];active=false;hasStocks=false;manualDates=false;
-    reports=[];ids=presets['Прибыль'].slice();step='day';selected=0;
+    reports=[];ids=presets['Прибыль'].slice();step='day';selected=0;focused=false;
     dialog.close();picker.close(false);clear();$('ArticleName').textContent='Весь магазин';
     $('ArticleName').removeAttribute('title');
     $('Status').textContent='';$('Choices').replaceChildren();search.value='';
@@ -148,7 +148,8 @@
     const highlighted=ids[selected];
     if(!enabled)ids=ids.filter(key=>key!==id);
     else if(ids.length<4&&!ids.includes(id)&&validMetric(metrics[id]))ids.push(id);
-    selected=Math.max(0,ids.indexOf(highlighted));
+    selected=ids.indexOf(highlighted);
+    if(selected<0)focused=false;
     render();
     if(dialog.open)syncChoices();
   }
@@ -163,7 +164,7 @@
   };
   $('Choices').onclick=e=>{
     const item=e.target.closest('[data-article]');if(!item)return;
-    article=['',...articles][Number(item.dataset.article)];dialog.close();selected=0;load();
+    article=['',...articles][Number(item.dataset.article)];dialog.close();selected=0;focused=false;load();
   };
   $('Apply').onclick=$('Close').onclick=()=>dialog.close();
   search.oninput=choices;
@@ -176,14 +177,44 @@
   };
   $('Presets').onclick=e=>{
     const pick=presets[e.target.dataset.preset];
-    if(pick){ids=pick.slice();selected=0;render();}
+    if(pick){ids=pick.slice();selected=0;focused=false;render();}
   };
   $('Cards').onclick=e=>{
     const btn=e.target.closest('[data-id]');if(!btn)return;
     const i=Number(btn.dataset.id);
     if(e.target.closest('[data-remove]'))setMetric(ids[i],false);
-    else{selected=i;cards();plot();$('Cards').children[i].querySelector('button').focus({preventScroll:true});}
+    else selectLine(i);
   };
+  $('Legend').onclick=e=>{
+    const button=e.target.closest('button[data-line]');
+    if(button)selectLine(Number(button.dataset.line));
+  };
+  function selectLine(i){
+    if(!series||!ids[i])return;
+    hideTip();
+    focused=!focused||i!==selected;
+    selected=focused?i:-1;
+    for(const card of $('Cards').querySelectorAll('[data-id]')){
+      card.firstElementChild.setAttribute('aria-pressed',String(Number(card.dataset.id)===selected));
+    }
+    for(const item of $('Legend').querySelectorAll('[data-line]')){
+      item.setAttribute('aria-pressed',String(Number(item.dataset.line)===selected));
+    }
+    highlightLines();
+  }
+  // Move the active pair above crossings without rebuilding the SVG or restarting the chart animation.
+  function highlightLines(){
+    const svg=box.firstElementChild;
+    if(!svg)return;
+    const cursor=svg.querySelector('.cb-cursor');
+    svg.classList.toggle('cb-focused',focused);
+    for(const group of svg.querySelectorAll('g[data-line]')){
+      const active=Number(group.dataset.line)===selected;
+      group.classList.toggle('cb-active',active);
+      if(active)svg.insertBefore(group,cursor);
+    }
+    svg.setAttribute('aria-label',(focused?'Выделено «'+metrics[ids[selected]].label+'». ':'График. ')+'Стрелками выберите дату.');
+  }
   function delta(a,b,u){
     if(a==null||b==null)return 'Нет сравнения';
     const change=u==='%'?a-b:b===0?null:(a-b)/Math.abs(b)*100;
@@ -260,7 +291,7 @@
         '</span>'+spark(xs,i)+'</button>'+
         '<button type="button" data-remove aria-label="Убрать '+esc(m.label)+'">'+cross+'</button></div>';
     }).join('');
-    $('Legend').innerHTML=ids.map((id,i)=>'<span style="--series:'+colors[i]+'"><i></i>'+esc(metrics[id].label)+', '+metrics[id].unit+'</span>').join('')+
+    $('Legend').innerHTML=ids.map((id,i)=>'<button type="button" data-line="'+i+'" aria-pressed="'+(i===selected)+'" style="--series:'+colors[i]+'"><i></i>'+esc(metrics[id].label)+', '+metrics[id].unit+'</button>').join('')+
       (series.before?'<span class="cb-prior">Предыдущий период · '+comparison+'</span>':'');
   }
   function render(){
@@ -268,7 +299,7 @@
     const hadSelection=ids.length>0;
     ids=ids.filter(id=>validMetric(metrics[id]));
     if(hadSelection&&!ids.length)ids=presets['Прибыль'].slice();
-    selected=Math.max(0,Math.min(ids.length-1,selected));
+    if(selected>=ids.length){selected=-1;focused=false;}
     const prev=D.previous(from.value,to.value),compare=$('Compare').checked&&prev.dateFrom>=from.min;
     const data=M.prepare(reports);
     series=M.series(data,from.value,to.value,step,ids,compare);
@@ -354,21 +385,27 @@
           '<text x="'+(left-10)+'" text-anchor="end" y="'+(y+4)+'">'+label+'</text>';
       }
       if(!values.length)svg+='<text text-anchor="middle" x="'+(left+width/2)+'" y="'+(top+h/2-9)+'">Нет данных за период</text>';
-      for(const i of index.sort((a,b)=>(a===selected)-(b===selected))){
+      for(const i of index){
         for(const [prev,list] of [[true,prior],[false,lines]]){
+          if(!list.length)continue;
           const pts=list.map((p,j)=>p.values[i]==null?null:[X(j),Y(p.values[i])]);
           const {line:path,area}=curves(pts,Y(0));
-          const tone=colors[i],stroke=prev?1.55:i===selected?2.8:2;
-          if(!prev&&i===selected&&area)svg+='<defs><linearGradient id="cbChartFill" x2="0" y2="1">'+
-            '<stop stop-color="'+tone+'" stop-opacity=".16"/><stop offset="1" stop-color="'+tone+'" stop-opacity=".015"/></linearGradient></defs>'+
-            '<path fill="url(#cbChartFill)" d="'+area+'"/>';
-          svg+='<g opacity="'+(prev?.58:1)+'" stroke="'+tone+'" stroke-width="'+stroke+'" fill="none" stroke-linecap="round" stroke-linejoin="round">'+
-            '<path d="'+path+'" '+(prev?'stroke-dasharray="4 5"':'')+'/>';
+          const tone=colors[i],fill='cbChartFill'+i,line='cbChartLine'+i;
+          svg+='<g data-line="'+i+'" class="'+(prev?'cb-previous':'cb-current')+'" stroke="'+tone+'" fill="none" stroke-linecap="round" stroke-linejoin="round">';
+          if(!prev&&area)svg+='<defs><linearGradient id="'+fill+'" x2="0" y2="1">'+
+            '<stop stop-color="'+tone+'" stop-opacity=".22"/><stop offset="1" stop-color="'+tone+'" stop-opacity=".015"/></linearGradient></defs>'+
+            '<path class="cb-area" stroke="none" fill="url(#'+fill+')" d="'+area+'"/>'+
+            '<use class="cb-halo" href="#'+line+'" stroke="var(--surface)" stroke-width="7"/>';
+          svg+='<path d="'+path+'" '+(prev?'stroke-dasharray="5 5"':'id="'+line+'"')+'/>';
           pts.forEach((p,j)=>{
-            if(p&&(n<=5&&!prev||!pts[j-1]&&!pts[j+1]))svg+='<circle cx="'+p[0]+'" cy="'+p[1]+'" r="3" fill="var(--surface)"/>';
+            if(!p)return;
+            const isolated=!pts[j-1]&&!pts[j+1];
+            const detail=!isolated&&n>5;
+            if(!isolated&&(prev||detail&&width/(n-1)<28))return;
+            svg+='<circle '+(detail?'class="cb-detail-point" ':'')+'cx="'+p[0]+'" cy="'+p[1]+'" r="3" stroke-width="2" fill="var(--surface)"/>';
           });
           svg+='</g>';
-          markers.push({pts,tone,prev});
+          markers.push({pts,tone,prev,line:i});
         }
       }
     });
@@ -380,6 +417,7 @@
     }
     geom={n,w,H,left,width,X,markers};
     box.innerHTML='<svg tabindex="0" role="group" aria-label="График. Стрелками выберите дату." viewBox="0 0 '+w+' '+H+'">'+svg+'<g class="cb-cursor"></g></svg>';
+    highlightLines();
   }
   function hideTip(){
     focusIndex=-1;
@@ -393,11 +431,17 @@
     i=Math.max(0,Math.min(n-1,i));focusIndex=i;
     const row=series.current[i],prev=series.prior[i]?.from?series.prior[i]:null,tip=$('Tip');
     box.querySelector('.cb-cursor').innerHTML='<path d="M'+X(i)+' 12V'+(H-28)+'" stroke="var(--ink-mute)" stroke-dasharray="3 4"/>'+
-      markers.map(({pts,tone,prev})=>pts[i]?'<circle cx="'+pts[i][0]+'" cy="'+pts[i][1]+'" r="'+(prev?3:5)+'" fill="var(--surface)" stroke="'+tone+'" stroke-width="'+(prev?1.5:2.6)+'"/>':'').join('');
+      markers.slice().sort((a,b)=>(a.line===selected)-(b.line===selected)).map(({pts,tone,prev,line})=>{
+        if(!pts[i])return '';
+        const strong=focused&&line===selected;
+        const radius=strong?(prev?4:6):(prev?3:4),opacity=focused&&!strong ? 0.44 : 1;
+        return '<circle cx="'+pts[i][0]+'" cy="'+pts[i][1]+'" r="'+radius+'" fill="var(--surface)" stroke="'+tone+'" stroke-width="'+(strong?3:prev?1.5:2)+'" opacity="'+opacity+'"/>';
+      }).join('');
     tip.innerHTML='<b>'+title(row)+(prev?' · ранее '+title(prev):'')+'</b>'+ids.map((id,j)=>{
       const m=metrics[id],cur=row?.values[j],last=prev?.values[j];
-      return '<div><span style="--series:'+colors[j]+'"><i></i>'+esc(m.label)+'</span><strong>'+fmt(cur,m.unit)+'</strong></div>'+
+      const content='<div><span style="--series:'+colors[j]+'"><i></i>'+esc(m.label)+'</span><strong>'+fmt(cur,m.unit)+'</strong></div>'+
         (prev?'<small>'+fmt(last,m.unit)+' · '+badge(id,cur,last)+'</small>':'');
+      return focused&&j===selected?'<section class="cb-tip-active">'+content+'</section>':content;
     }).join('');
     if(tip.hidden){tip.hidden=false;tip.showPopover?.();}
     const rect=box.getBoundingClientRect(),x=rect.left+X(i);
