@@ -12,7 +12,21 @@ assert.equal(parse({},{soldOut:true}).status,'unavailable');
 const bank={seller:'toplash-cosmetics',tag:'С банками',price:'1 658 ₽'};
 assert.equal(parse({market:'ozon'},bank).status,'unverified');
 assert.equal(parse({market:'ozon'},{...bank,partnerListIncludesOzon:true}).label,'Ozon Банк');
-assert.equal(parse({market:'market'},{seller:'848114',tag:'Цена с картой Яндекс Пэй',price:'2230 ₽'}).label,'Яндекс Пэй');
+const pay={seller:'848114',tag:'Цена с картой Яндекс Пэй',price:'2230 ₽'};
+assert.equal(parse({market:'market'},pay),undefined);
+assert.equal(parse({market:'market',accountConfirmed:true},pay).label,'Яндекс Пэй');
+const gold={seller:'toplash-cosmetics',tag:'со скидкой –36% при авторизации',price:'1 664 ₽'};
+const letu={seller:'40200042',tag:'Цена ЛЭТУАЛЬ',price:'1 830 ₽'};
+for(const [market,card,label] of [['goldapple',gold,'При авторизации'],['letu',letu,'Цена ЛЭТУАЛЬ']]){
+  assert.equal(parse({market},card).label,label);
+  assert.equal(parse({market,city:null},card),undefined);
+  assert.equal(parse({market},{...card,seller:'other',soldOut:true}),undefined);
+  assert.equal(parse({market},{...card,soldOut:true}).status,'unavailable');
+  assert.equal(parse({market},{...card,tag:'Цена для новых клиентов'}).status,'unverified');
+  assert.equal(parse({market},{...card,price:'от 650 ₽ × 4'}).status,'unverified');
+  const sql=captureSql({market,city:'Москва',cards:[{...card,id:'10001'}]},['10001'],'2026-12-26');
+  assert.match(sql,/date=date '2026-12-26'/);assert.match(sql,/and not exists/);
+}
 assert.equal(parseBatch({...wb,cards:[...wb.cards,{...wb.cards[0],price:'1 999 ₽'}]},['10001']).cards['10001'].status,'unverified');
 assert.throws(()=>captureSql({...wb,market:'constructor'},['10001']));
 assert(!captureSql({...wb,cards:[{...wb.cards[0],price:"0';select 1"}]},['10001']).includes('select 1'));

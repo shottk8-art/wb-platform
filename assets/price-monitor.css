@@ -1,8 +1,10 @@
-#secPrices{container:pm / inline-size;min-width:0;font-variant-numeric:tabular-nums;--pm-wb:#ab50c9;--pm-ozon:#4477eb;--pm-market:#edab32;--pm-space:16px}
-[data-theme=dark] #secPrices{--pm-wb:#ca80eb;--pm-ozon:#7298ff;--pm-market:#f5bf54}
+#secPrices{container:pm / inline-size;min-width:0;font-variant-numeric:tabular-nums;--pm-wb:#ab50c9;--pm-ozon:#4477eb;--pm-market:#edab32;--pm-goldapple:#349477;--pm-letu:#d85873;--pm-space:16px}
+[data-theme=dark] #secPrices{--pm-wb:#ca80eb;--pm-ozon:#7298ff;--pm-market:#f5bf54;--pm-goldapple:#55c7a6;--pm-letu:#fc879e}
 #secPrices [data-market=wb]{--market:var(--pm-wb)}
 #secPrices [data-market=ozon]{--market:var(--pm-ozon)}
 #secPrices [data-market=market]{--market:var(--pm-market)}
+#secPrices [data-market=goldapple]{--market:var(--pm-goldapple)}
+#secPrices [data-market=letu]{--market:var(--pm-letu)}
 #secPrices [hidden],#priceMonitorLink[hidden]{display:none!important}
 #secPrices :is(h2,p){margin:0}
 #secPrices h2{font-size:15px;font-weight:700;letter-spacing:-.02em}
@@ -12,6 +14,11 @@
 .pm-head,.pm-toolbar,.pm-actions,.pm-caption,.pm-filters{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
 .pm-head,.pm-toolbar,.pm-caption{justify-content:space-between}
 .pm-head{padding-bottom:var(--pm-space)}
+.pm-terms{margin-right:auto;min-width:0}
+.pm-terms summary{color:var(--ink-soft);cursor:pointer;font-size:12px;padding:7px 4px;transition:color .2s}
+.pm-terms summary:hover,.pm-terms[open] summary{color:var(--accent)}
+.pm-terms[open]{order:3;flex:0 0 100%;padding:0 12px 10px;background:var(--surface);border:1px solid var(--line);border-radius:12px;animation:pm-open .2s var(--ease)}
+#secPrices .pm-terms p{max-width:95ch}
 #secPrices .pm-head p,.pm-notes,.pm-message,.pm-empty{font-size:12px;color:var(--ink-mute);line-height:1.55}
 #pmTime:not(:empty){display:inline-flex;align-items:center;gap:6px;vertical-align:2px;margin-left:6px;font-size:11px;letter-spacing:0;font-weight:550;color:var(--ink-mute)}
 #pmTime:not(:empty):before{content:"";width:5px;height:5px;border-radius:50%;background:var(--good)}
@@ -58,7 +65,7 @@
 #secPrices .pm-toggle [aria-pressed=true]{background:var(--surface);color:var(--ink);box-shadow:0 1px 3px #151b3521,0 0 0 1px var(--line)}
 .pm-dot{display:inline-block;flex:none;width:8px;height:8px;border-radius:3px;background:var(--market);margin-right:7px;vertical-align:1px}
 #pmRanks{display:grid;gap:3px;flex:1}
-#secPrices #pmRanks button{display:grid;width:100%;align-items:center;grid-template-columns:111px minmax(32px,1fr) 22px 48px;gap:8px;min-height:34px;text-align:left;font-size:13px;position:relative}
+#secPrices #pmRanks button{display:grid;width:100%;align-items:center;grid-template-columns:126px minmax(32px,1fr) 22px 48px;gap:8px;min-height:34px;text-align:left;font-size:13px;position:relative}
 #secPrices #pmRanks button::before{content:"";position:absolute;inset:0 -8px;background:var(--market);opacity:0;border-radius:9px;transition:opacity .25s}
 #secPrices #pmRanks button:enabled:hover::before{opacity:.075}
 #secPrices #pmRanks button[aria-pressed=true]::before{opacity:.14}
@@ -68,7 +75,7 @@
 #secPrices #pmRankNote{font-size:11px}
 .pm-track{height:6px;border-radius:5px;background:var(--surface-2);display:block}
 .pm-track i{display:block;height:100%;border-radius:inherit;background:var(--market);transform-origin:left;animation:pm-grow .75s var(--ease)}
-#pmLegend{display:flex;gap:2px}
+#pmLegend{display:flex;align-items:center;gap:2px;flex-wrap:wrap;max-width:100%}
 #secPrices #pmLegend button{padding:6px;font-size:11px;color:var(--ink-soft)}
 #secPrices #pmLegend button:hover{background:var(--surface-2)}
 #secPrices #pmLegend button[aria-pressed=false]{text-decoration:line-through;color:var(--ink-mute)}
@@ -85,13 +92,13 @@
 .pm-groups{position:absolute;inset:0 0 -21px;display:flex;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;overscroll-behavior-x:contain;scrollbar-width:none;padding-bottom:21px}
 .pm-groups::-webkit-scrollbar{display:none}
 #secPrices .pm-groups button{flex:1 0 calc(100% / var(--columns,16));scroll-snap-align:start;position:relative;border-radius:6px 6px 0 0;display:flex;align-items:flex-end;justify-content:center;gap:4%;outline-offset:-2px}
-.pm-groups button i{border-radius:4px 4px 0 0;background:var(--market);width:19%;max-width:16px;min-height:1px;transform-origin:bottom;animation:pm-rise .72s var(--ease) var(--delay) backwards;transition:opacity .22s,transform .28s var(--ease)}
+.pm-groups button i{border-radius:4px 4px 0 0;background:var(--market);width:13%;max-width:16px;min-height:1px;transform-origin:bottom;animation:pm-rise .72s var(--ease) var(--delay) backwards;transition:opacity .22s,transform .28s var(--ease)}
 .pm-groups small{position:absolute;top:calc(100% + 6px);left:50%;transform:translateX(-50%);white-space:nowrap;font-size:10px;color:var(--ink-mute);font-weight:500}
 #secPrices .pm-groups .pm-point{background:var(--line)}
 .pm-groups .pm-point small{color:var(--ink);font-weight:750}
 .pm-groups:has(.pm-point) button:not(.pm-point) i{opacity:.42}
-#pmPlot.pm-hide-wb [data-market=wb],#pmPlot.pm-hide-ozon [data-market=ozon],#pmPlot.pm-hide-market [data-market=market]{opacity:0;transform:scaleY(0)}
-#pmTip{position:absolute;z-index:5;pointer-events:none;width:min(224px,100% - 16px);padding:12px 14px;background:#161b30;border-radius:13px;color:#cdd3e4;box-shadow:0 12px 36px #07103133;animation:pm-open .2s var(--ease);font-size:12px}
+#pmPlot .pm-groups i.pm-muted{opacity:0;transform:scaleY(0)}
+#pmTip{position:absolute;z-index:5;pointer-events:none;width:min(246px,100% - 16px);padding:12px 14px;background:#161b30;border-radius:13px;color:#cdd3e4;box-shadow:0 12px 36px #07103133;animation:pm-open .2s var(--ease);font-size:12px}
 #pmTip b{display:block;line-height:1.45;color:white;overflow-wrap:anywhere}
 #pmTip small{display:block;margin:2px 0 8px;overflow-wrap:anywhere;color:#c5cce4;font-size:11px}
 #pmTip div{display:flex;align-items:center;margin-top:3px}
@@ -115,10 +122,10 @@
 #secPrices #pmReset{color:var(--accent);padding:4px}
 #pmReset:hover{text-decoration:underline}
 .pm-table{width:100%;border-collapse:collapse;table-layout:fixed;font-size:13px}
-#secPrices .pm-table :is(td,th){border:0;border-top:1px solid var(--line);padding:11px 16px;text-align:right;font-size:13px;white-space:normal;vertical-align:middle}
+#secPrices .pm-table :is(td,th){border:0;border-top:1px solid var(--line);padding:11px 10px;text-align:right;font-size:13px;white-space:normal;vertical-align:middle}
 #secPrices .pm-table thead th{padding-block:11px;background:var(--surface-2);font-weight:600;color:var(--ink-mute);font-size:12px;text-transform:none;letter-spacing:0}
-#secPrices .pm-table th:first-child{text-align:left;width:35%;padding-left:20px}
-#secPrices .pm-table :is(th,td):last-child{width:19%;padding-right:20px}
+#secPrices .pm-table th:first-child{text-align:left;width:26%;padding-left:20px}
+#secPrices .pm-table :is(th,td):last-child{width:15%;padding-right:20px}
 .pm-product{transition:background .3s;cursor:pointer;scroll-margin-top:18px}
 .pm-product:is(:hover,:focus-within,:has([aria-expanded=true])){background:var(--surface-2)}
 #secPrices .pm-product button{display:flex;align-items:center;gap:11px;width:100%;text-align:left;color:var(--ink);font:650 13px/1.5 var(--font-sans);white-space:normal;overflow-wrap:anywhere}
@@ -126,6 +133,8 @@
 .pm-product button .icon{margin-left:auto;flex:none;width:15px;color:var(--ink-mute);transition:transform .35s var(--ease)}
 .pm-product button[aria-expanded=true] .icon{transform:rotate(180deg)}
 .pm-avatar{display:grid;place-items:center;flex:none;width:40px;height:36px;border-radius:11px;background:var(--accent-soft);color:var(--accent);font:700 11px/1 var(--font-sans);transition:transform .3s var(--ease)}
+.pm-avatar[data-market=goldapple]{background:var(--good-bg);color:var(--good)}
+.pm-avatar[data-market=letu]{background:var(--bad-bg);color:var(--bad)}
 .pm-avatar[data-market=market]{background:var(--warm-bg);color:var(--warm)}
 .pm-avatar[data-market=wb]{background:var(--violet-bg);color:var(--violet)}
 .pm-product:hover .pm-avatar{transform:scale(1.06)}
@@ -141,10 +150,14 @@
 .pm-detail-foot{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px}
 #secPrices .pm-back{margin-left:auto;min-height:28px;padding:4px 6px;border:0;background:transparent;color:var(--accent);font-size:12px;font-weight:650}
 #secPrices .pm-back:hover{background:var(--accent-soft)}
-.pm-listings{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(min(224px,100%),1fr));margin-bottom:12px}
-.pm-listings>div{background:var(--surface);padding:14px;border:1px solid var(--line);border-radius:13px}
+.pm-listings{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:12px}
+.pm-listings>div{flex:1 1 190px;min-width:0;background:var(--surface);padding:12px;border:1px solid var(--line);border-radius:13px}
 .pm-source,.pm-quote,.pm-source a{display:flex;align-items:center;font-size:12px;font-weight:650;flex-wrap:wrap}
-.pm-source a{margin-left:auto;gap:4px;font-size:11px;overflow-wrap:anywhere;color:var(--ink-mute);font-weight:550;text-decoration:none}
+.pm-source{row-gap:2px;margin-bottom:2px}
+.pm-source a{flex-basis:100%;gap:4px;font-size:11px;overflow-wrap:anywhere;color:var(--ink-mute);font-weight:550;text-decoration:none}
+@container pm (min-width:1061px){
+ .pm-listings:has(>div:nth-child(6))>div{flex-basis:calc(33.333% - 8px)}
+}
 .pm-source a:hover{color:var(--accent)}
 .pm-source a .icon{width:14px;height:14px}
 .pm-quote{justify-content:space-between;margin-block:12px 8px;gap:4px}
@@ -152,9 +165,10 @@
 .pm-quote span{color:var(--ink-soft);font-weight:600;font-size:11px}
 .pm-quote .pm-min{color:var(--good)}
 .pm-listings .pm-track{margin-bottom:8px;height:5px}
-.pm-history{max-height:236px;overflow:auto}
-.pm-history>div{display:grid;grid-template-columns:1.15fr repeat(3,1fr);gap:4px;padding:7px 0;border-top:1px solid var(--line);font-size:12px;text-align:right}
-.pm-history>div:first-child{position:sticky;top:0;background:var(--surface-2)}
+.pm-history{max-height:236px;overflow:auto;overscroll-behavior-x:contain;margin-bottom:8px}
+.pm-history>div>:first-child{position:sticky;left:0;background:var(--surface-2);padding-right:4px}
+.pm-history>div{display:grid;grid-template-columns:108px repeat(var(--markets),minmax(96px,1fr));min-width:calc(108px + var(--markets) * 100px);gap:4px;align-items:center;padding:7px 0;border-top:1px solid var(--line);font-size:12px;text-align:right}
+.pm-history>div:first-child{position:sticky;z-index:1;top:0;background:var(--surface-2)}
 .pm-history>div>:first-child{text-align:left}
 #secPrices .pm-empty{padding:30px;text-align:center}
 .pm-notes{padding:0 4px 12px}
@@ -170,15 +184,20 @@
  .pm-stat-glyph{right:12px;width:36px;height:36px}
  #secPrices .pm-insights .card{padding:14px}
  #secPrices .pm-table :is(td,th){padding:10px 8px}
- .pm-listings{grid-template-columns:repeat(2,minmax(0,1fr))}
- .pm-listings:has(>div:nth-child(3):last-child){grid-template-columns:repeat(3,minmax(0,1fr))}
+ .pm-listings>div{flex-basis:calc(33.333% - 8px)}
 }
-@container pm (max-width:960px){
+@container pm (max-width:1090px){
  .pm-pct{display:table;margin:3px 0 0 auto}
- .pm-insights{grid-template-columns:320px minmax(0,1fr)}
+ .pm-insights{grid-template-columns:326px minmax(0,1fr)}
+ #secPrices #pmRanks button{grid-template-columns:118px minmax(24px,1fr) 21px 45px;gap:6px;font-size:12px}
+ #secPrices .pm-table :is(td,th){padding-inline:6px;font-size:12px}
+ #secPrices .pm-table thead th{font-size:11px}
+ #secPrices .pm-table th:first-child{padding-left:14px}
+ #secPrices .pm-table :is(th,td):last-child{padding-right:14px}
+ #secPrices .pm-product button{gap:7px;font-size:12px}
  #secPrices .pm-toggle button{padding:6px 9px;min-width:68px}
 }
-@container pm (max-width:760px){
+@container pm (max-width:846px){
  #pmContent{--pm-space:10px}
  .pm-stats{grid-template-columns:repeat(2,minmax(0,1fr))}
  .pm-insights{grid-template-columns:minmax(0,1fr)}
@@ -192,6 +211,10 @@
  .pm-product{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border-top:1px solid var(--line);padding:14px;gap:12px 5px}
  #secPrices .pm-product :is(th:first-child,td,td:last-child){border:0;padding:0;text-align:left;width:auto;font-size:12px}
  .pm-product th,.pm-product td:last-child{grid-column:1/-1}
+ .pm-product:has(td:nth-of-type(6)) td:last-child{grid-column:auto}
+ #secPrices .pm-product:has(td:nth-of-type(6)) td:last-child{display:block;border-top:none;padding-top:0}
+ #secPrices .pm-product:has(td:nth-of-type(6)) td:last-child::before{margin-bottom:5px}
+ .pm-product:has(td:nth-of-type(6)) .pm-pct{display:table;margin-top:3px}
  .pm-product td::before{content:attr(data-label);display:block;font-size:11px;color:var(--ink-mute);margin-bottom:5px}
  #secPrices .pm-product td:last-child{display:flex;align-items:center;gap:6px;border-top:1px dashed var(--line);padding-top:8px}
  .pm-product td:last-child::before{margin:0 auto 0 0}
@@ -199,10 +222,12 @@
  .pm-amount{padding:3px 5px}
  .pm-inside{padding:14px}
  .pm-history>div{font-size:11px}
- .pm-listings:has(>div:nth-child(3):last-child){grid-template-columns:repeat(auto-fit,minmax(min(205px,100%),1fr))}
+ .pm-listings>div{flex-basis:calc(50% - 5px)}
 }
 @container pm (max-width:560px){
  .pm-head{gap:8px;padding-bottom:12px}
+ .pm-terms{margin-right:0}
+ .pm-terms summary{font-size:11px}
  .pm-actions{width:100%;flex-wrap:nowrap}
  .pm-actions .corbel-select{flex:1;width:auto}
  .pm-toolbar .pm-actions{flex-wrap:wrap}
@@ -216,12 +241,20 @@
  .pm-stat-note,.pm-missing{font-size:11px}
  #pmPlot{min-height:108px;margin-left:34px}
  .pm-scale span{margin-left:-37px;width:31px;font-size:10px}
- #pmLegend{width:100%;justify-content:space-between}
+ #pmLegend{width:100%;justify-content:flex-start;column-gap:6px}
  #secPrices #pmLegend button{padding:6px 3px}
  #secPrices .pm-caption h2{font-size:14px}
- #secPrices #pmRanks button{grid-template-columns:108px minmax(20px,1fr) 18px 44px;gap:6px;font-size:12px}
- .pm-listings,.pm-listings:has(>div:nth-child(3):last-child){grid-template-columns:1fr}
+ #secPrices #pmRanks button{grid-template-columns:116px minmax(20px,1fr) 18px 44px;gap:6px;font-size:12px}
+ .pm-listings>div{flex-basis:100%}
+ .pm-source a{flex-basis:auto;margin-left:auto}
  .pm-product{scroll-margin-top:66px}
+}
+@container pm (max-width:390px){
+ .pm-product{display:block}
+ #secPrices .pm-product td,#secPrices .pm-product:has(td:nth-of-type(6)) td:last-child{display:flex;align-items:center;justify-content:space-between;gap:4px;margin-top:8px}
+ #secPrices .pm-product:has(td:nth-of-type(6)) td:last-child{border-top:1px dashed var(--line);padding-top:8px}
+ .pm-product td::before,#secPrices .pm-product:has(td:nth-of-type(6)) td:last-child::before{margin:0 auto 0 0}
+ .pm-product:has(td:nth-of-type(6)) .pm-pct{margin:0}
 }
 @container pm (max-width:340px){
  #pmContent{--pm-space:8px}
@@ -230,7 +263,4 @@
  #secPrices .pm-stats strong{font-size:19px}
  #secPrices .pm-insights .card{padding:12px}
  #secPrices .pm-toggle button{min-width:0;padding:7px 8px;font-size:11px}
- .pm-product{display:block}
- #secPrices .pm-product td{display:flex;align-items:center;justify-content:space-between;gap:4px;margin-top:8px}
- .pm-product td::before{margin:0 auto 0 0}
 }

@@ -2,9 +2,12 @@
 (function(root){
   'use strict';
   const shopId='853b81a0-e0e2-4195-bc80-1cdc362af946';
-  const labels={wb:'Wildberries',ozon:'Ozon',market:'Яндекс Маркет'};
-  const markets=Object.keys(labels);
-  const missing={unavailable:'Нет в продаже',region:'Другой регион',unverified:'Нет цены с картой',error:'Нет данных',pending:'Нет проверки'};
+  const labels={wb:'Wildberries',ozon:'Ozon',market:'Яндекс Маркет',goldapple:'Золотое Яблоко',letu:'ЛЭТУАЛЬ'};
+  const terms={wb:'WB Кошелёк',ozon:'Ozon Банк',market:'Яндекс Пэй',goldapple:'При авторизации',letu:'Без скидки новичка'};
+  const sources=Object.keys(labels);
+  // A new storefront must not create missing products on earlier dates.
+  const marketsFor=(data,day)=>sources.filter(m=>data.offers.some(o=>o.market===m&&(!o.trackedFrom||o.trackedFrom<=day)));
+  const missing={unavailable:'Нет в продаже',region:'Другой регион',unverified:'Цена не подтверждена',error:'Нет данных',pending:'Нет проверки'};
   const amount=new Intl.NumberFormat('ru-RU',{maximumFractionDigits:2});
   const percent=new Intl.NumberFormat('ru-RU',{maximumFractionDigits:1});
   const money=n=>n==null?'—':amount.format(n)+' ₽';
@@ -12,10 +15,11 @@
   const allowed=(shop,uid)=>!!uid && shop?.id===shopId && !shop.stock_only && root.WBAccess?.allowed(uid,'overview')===true;
   const key=o=>o.market+'/'+o.listing;
   function compare(data,day) {
+    const markets=marketsFor(data,day);
     const prices=new Map((data.quotes||[]).filter(q=>q.day===day).map(q=>[key(q),q]));
     const items=new Map();
     for(const o of data.offers){
-      if(!markets.includes(o.market))continue;
+      if(!markets.includes(o.market)||o.trackedFrom>day)continue;
       const item=items.get(o.item)||{id:o.item,title:o.title,cards:[],article:o.article};
       const q=prices.get(key(o));
       const valid=q?.status==='ok' && Number.isFinite(q.rub) && q.rub>0;
@@ -31,21 +35,24 @@
       const min=valid[0]?.price,max=valid.at(-1)?.price;
       const gap=comparable?Math.round((max-min)*100)/100:null;
       const pct=comparable?100*gap/min:null;
-      return {...item,byMarket,valid,min,max,gap,pct,comparable,complete:valid.length===3};
+      return {...item,byMarket,valid,min,max,gap,pct,comparable,complete:valid.length===markets.length};
     });
   }
   function link(c) {
-    if(!/^\d+$/.test(c.listing))return '';
+    if(!/^\d{5,15}$/.test(c.listing))return '';
     if(c.market==='wb')return 'https://www.wildberries.ru/catalog/'+c.listing+'/detail.aspx';
     if(c.market==='ozon')return 'https://www.ozon.ru/product/'+c.listing+'/';
-    if(c.market==='market'&&/^[a-z0-9-]+$/.test(c.slug||''))return 'https://market.yandex.ru/card/'+c.slug+'/'+c.listing;
+    if(!/^[a-z0-9-]{1,250}$/.test(c.slug||''))return '';
+    if(c.market==='goldapple')return 'https://goldapple.ru/'+c.listing+'-'+c.slug;
+    if(c.market==='letu')return 'https://www.letu.ru/product/'+c.slug+'/'+c.listing;
+    if(c.market==='market')return 'https://market.yandex.ru/card/'+c.slug+'/'+c.listing;
     return '';
   }
   // One vote per product and marketplace. Equal prices count for each tied marketplace.
   function matchesPrice(item,market,mode){
     return item.comparable && item.byMarket[market][0]?.price===item[mode];
   }
-  function ranks(items,mode){
+  function ranks(items,mode,markets=Object.keys(items[0]?.byMarket||{})){
     const compared=items.filter(x=>x.comparable);
     return markets.map(m=>{
       const count=compared.filter(x=>matchesPrice(x,m,mode)).length;
@@ -53,12 +60,13 @@
     });
   }
   function historyFor(data,x,day){
+    const markets=Object.keys(x.byMarket);
     const keys=new Set(x.cards.map(key));
     const quotes=(data.quotes||[]).filter(q=>q.day<=day&&keys.has(key(q)));
     const days=[...new Set(quotes.map(q=>q.day))].sort().reverse();
     return days.map(d=>{
       const [row]=compare({offers:x.cards,quotes},d);
-      return {day:d,prices:markets.map(m=>row.byMarket[m][0]?.price??null)};
+      return {day:d,prices:markets.map(m=>row?.byMarket[m]?.[0]?.price??null)};
     });
   }
   if(typeof module==='object'&&module.exports)module.exports={allowed,compare,link,ranks,historyFor};
@@ -71,6 +79,7 @@
   const dot=m=>`<i class="pm-dot" data-market="${m}"></i>`;
   const motion=()=>root.matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth';
   let revision=0,active=false,data=null,items=[],selected=null,filter='all',loadedAt=0,refreshTimer;
+  let markets=[];
   let mode='min',venue=null;
   const hiddenSeries=new Set();
   const filters={
@@ -78,10 +87,15 @@
     compared:['Сравнили',x=>x.comparable],
     diff:['Есть разница',x=>x.gap>0],
     high:['От 10%',x=>x.pct>=10],
-    full:['Три площадки',x=>x.complete],
+    full:['Все площадки',x=>x.complete],
     missing:['Без сравнения',x=>!x.comparable]
   };
   function shortArticle(x){
+    if(x.id==='quartz-roller')return 'QR';
+    if(x.id==='booster-15ml')return 'XS';
+    if(x.id==='ebony-7ml')return '7 мл';
+    if(x.id==='ebony-unknown')return 'EB';
+    if(x.id==='stamp-35ml')return '3,5';
     const [base,variant='']=x.article.replace(/^top-/i,'').split('/');
     if(base.length>4)return base.slice(0,3).toUpperCase();
     if(!variant||!items.some(v=>v!==x&&v.article.replace(/^top-/i,'').split('/')[0]===base))return base;
@@ -94,7 +108,7 @@
     const stats=[
       ['compared','Сравнили товаров',compared.length,'Есть хотя бы две цены','tag'],
       ['high','Разница от 10%',items.filter(filters.high[1]).length,'От минимальной цены','trend-up'],
-      ['full','На трёх площадках',items.filter(filters.full[1]).length,'Есть все три цены','store'],
+      ['full','На всех площадках',items.filter(filters.full[1]).length,'Есть все '+markets.length+(markets.length<5?' цены':' цен'),'store'],
       ['largest','Макс. разница',money(largest?.gap),largest?.title||'Нет сравнения','external']
     ];
     el('pmStats').innerHTML=stats.map(([id,label,value,note,glyph])=>{
@@ -109,12 +123,15 @@
       .filter(([id])=>id!=='compared'||compared.length!==items.length)
       .map(([id,[label,test]])=>`<button type="button" data-filter="${id}">${label} <span>${items.filter(test).length}</span></button>`).join('');
     const cards=items.flatMap(x=>x.cards),times=cards.map(c=>c.checked).filter(Boolean).sort();
+    const checked=cards.filter(c=>c.price!=null||c.status==='unavailable').length;
+    el('pmCoverage').textContent='Проверено карточек '+checked+' из '+cards.length;
     const warnings=markets.map(m=>{
       const list=cards.filter(c=>c.market===m);
-      if(!list.length||list.some(c=>c.price!=null))return '';
-      if(list.some(c=>c.status==='region'))return labels[m]+' показал другой регион. Эти цены исключены из сравнения.';
+      const pending=list.filter(c=>c.price==null&&c.status!=='unavailable');
+      if(!list.length||(!pending.length&&list.some(c=>c.price!=null)))return '';
+      if(list.some(c=>c.status==='region'))return labels[m]+' — другой регион. Эти цены исключены из сравнения.';
       if(list.every(c=>c.status==='unavailable'))return labels[m]+' — товары закончились.';
-      return labels[m]+' — цены за этот день пока недоступны.';
+      return labels[m]+' — ожидают проверки '+pending.length+' из '+list.length+'.';
     }).filter(Boolean);
     el('pmStatus').textContent=times.length?warnings.join(' '):'За этот день проверки пока нет. Предыдущие цены доступны в выборе даты.';
     el('pmTime').textContent=times.length?(times[0]===times.at(-1)?times[0]:times[0]+'–'+times.at(-1))+' МСК':'';
@@ -124,7 +141,7 @@
   }
 
   function renderRanks(){
-    const list=ranks(items,mode),count=items.filter(filters.compared[1]).length;
+    const list=ranks(items,mode,markets),count=items.filter(filters.compared[1]).length;
     const ties=list.reduce((sum,r)=>sum+r.count,0)>count;
     for(const b of el('pmMode').children)b.setAttribute('aria-pressed',String(mode===b.dataset.mode));
     el('pmRanks').innerHTML=list.map(({market:m,count:n,share})=>`
@@ -158,7 +175,7 @@
     const group=plot.lastElementChild;
     if(!group||!group.clientWidth)return;
     // Fit a whole number of tap targets and let the price axis stay fixed.
-    const size=panel.clientWidth<=560?44:36;
+    const size=panel.clientWidth<=560?48:42;
     group.style.setProperty('--columns',Math.max(1,Math.floor(group.clientWidth/size)));
     syncChartNav();
   }
@@ -184,7 +201,7 @@
       const m=button.dataset.market;
       button.setAttribute('aria-pressed',String(!hiddenSeries.has(m)));
       button.setAttribute('aria-disabled',String(!hiddenSeries.has(m)&&hiddenSeries.size===markets.length-1));
-      plot.classList.toggle('pm-hide-'+m,hiddenSeries.has(m));
+      for(const bar of plot.querySelectorAll('i[data-market="'+m+'"]'))bar.classList.toggle('pm-muted',hiddenSeries.has(m));
     }
   }
   function hideTip(){
@@ -226,7 +243,7 @@
       const diff=c.price==null?null:Math.round((c.price-x.min)*100)/100;
       return `<div data-market="${c.market}">
         <div class="pm-source">${dot(c.market)}${labels[c.market]}${url?`<a href="${url}" target="_blank" rel="noopener noreferrer" aria-label="Открыть товар ${esc(c.listing)} на ${labels[c.market]}">${tag}</a>`:esc(c.listing)}</div>
-        <small>${esc(c.article)}</small>
+        <small>${terms[c.market]} · ${esc(c.article)}</small>
         <div class="pm-quote"><b>${c.price!=null?money(c.price):missing[c.status]||'Нет цены'}</b>
           ${diff==null||!x.comparable?'':diff?`<span>+${money(diff)}</span>`:'<span class="pm-min">Минимум</span>'}</div>
         <span class="pm-track">${c.price==null?'':`<i style="width:${c.price/ceiling*100}%"></i>`}</span>
@@ -234,9 +251,9 @@
       </div>`;
     }).join('');
     const rows=history.map(({day,prices})=>`<div><span>${date(day)}</span>${prices.map(p=>`<span>${money(p)}</span>`).join('')}</div>`).join('');
-    return `<tr class="pm-detail" id="pmDetail"><td colspan="5"><div class="pm-inside">
+    return `<tr class="pm-detail" id="pmDetail"><td colspan="${markets.length+2}"><div class="pm-inside">
       <div class="pm-listings">${listings}</div>
-      ${history.length>1?`<div class="pm-history" tabindex="0" role="region" aria-label="История цен"><div><b>Дата</b><b>WB</b><b>Ozon</b><b>Маркет</b></div>${rows}</div>`:''}
+      ${history.length>1?`<div class="pm-history" style="--markets:${markets.length}" tabindex="0" role="region" aria-label="История цен"><div><b>Дата</b>${markets.map(m=>`<b>${labels[m]}</b>`).join('')}</div>${rows}</div>`:''}
       <div class="pm-detail-foot">${history.length>1?'':'<small>История цен появится после второй ежедневной проверки.</small>'}
         ${x.comparable?'<button type="button" class="pm-back">К графику ↑</button>':''}
       </div>
@@ -267,8 +284,13 @@
   function draw(){
     if(!data)return;
     selected=null;
+    const next=marketsFor(data,dates.value);
+    if(markets.join()!==next.join())hiddenSeries.clear();
+    markets=next;
+    el('pmHeadings').innerHTML='<th scope="col">Товар</th>'+markets.map(m=>`<th scope="col">${dot(m)}${labels[m]}</th>`).join('')+'<th scope="col">Разница</th>';
     items=compare(data,dates.value);
     if(filter==='compared'&&items.every(filters.compared[1]))filter='all';
+    if(venue&&!items.some(x=>matchesPrice(x,venue,mode)))venue=null;
     hideTip();
     renderStats();rows();
   }
@@ -276,6 +298,8 @@
     data=null;items=[];selected=null;loadedAt=0;
     hideTip();
     el('pmContent').hidden=true;
+    el('pmCoverage').textContent='Ежедневная проверка';
+    el('pmHeadings').replaceChildren();
     for(const id of ['pmStats','pmRows','pmFilters','pmTime','pmStatus','pmCount','pmRanks','pmRankNote','pmTip','pmPlot','pmLegend','pmSelection'])el(id).replaceChildren();
     dates.disabled=true;
     dates.replaceChildren(new Option('Сегодня',''));

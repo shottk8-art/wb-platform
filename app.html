@@ -34,7 +34,7 @@
 <link rel="stylesheet" href="/assets/overview-dates.css?v=20261210-dates1">
 <link rel="stylesheet" href="/assets/loyalty.css?v=20261210-loyalty1">
 <link rel="stylesheet" href="/assets/ozon-ads.css?v=20261204-ozon-ads1">
-<link rel="stylesheet" href="/assets/price-monitor.css?v=20261217-2">
+<link rel="stylesheet" href="/assets/price-monitor.css?v=20261226-1">
 <link rel="stylesheet" href="/assets/workspace.css?v=20261217-audit1">
 <link rel="stylesheet" href="/assets/chart-builder.css?v=20261223-6">
 </head>
@@ -728,7 +728,10 @@
 
     <section class="section app-view" id="secPrices" data-view="prices" hidden>
       <div class="pm-head">
-        <div><h2>Цены покупателя <span id="pmTime"></span></h2><p>Москва · WB Кошелёк, Ozon Банк и Яндекс Пэй</p></div>
+        <div><h2>Цены покупателя <span id="pmTime"></span></h2><p>Москва · <span id="pmCoverage">Ежедневная проверка</span></p></div>
+        <details class="pm-terms"><summary>Как сравниваем цены</summary>
+          <p>На WB, Ozon и Яндекс Маркете учитываем скидку при оплате кошельком или картой площадки. В «Золотом Яблоке» берём цену при авторизации, в ЛЭТУАЛЬ — цену для всех покупателей. Персональные купоны, скидки новичкам и платежи частями не учитываем.</p>
+        </details>
         <div class="pm-actions">
           <select id="pmDate" aria-label="Дата проверки" disabled><option>Сегодня</option></select>
           <button type="button" class="ghost" id="pmRefresh" title="Обновить данные из ежедневных проверок" aria-label="Обновить данные из ежедневных проверок"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 5v5h-5m5 0a8.3 8.3 0 1 0-.7 6"/></svg></button>
@@ -773,7 +776,7 @@
           <div class="pm-filters" id="pmFilters" role="group" aria-label="Фильтр по ценам"></div>
           <div class="pm-selection" id="pmSelection" hidden></div>
           <table class="pm-table">
-            <thead><tr><th scope="col">Товар</th><th scope="col"><i class="pm-dot" data-market="wb"></i>Wildberries</th><th scope="col"><i class="pm-dot" data-market="ozon"></i>Ozon</th><th scope="col"><i class="pm-dot" data-market="market"></i>Яндекс Маркет</th><th scope="col">Разница</th></tr></thead>
+            <thead><tr id="pmHeadings"></tr></thead>
             <tbody id="pmRows"></tbody>
           </table>
           <div class="pm-empty" id="pmEmpty" hidden>Подходящих товаров нет. <button type="button" id="pmReset">Сбросить фильтры</button></div>
@@ -889,7 +892,7 @@
 <script src="/assets/wb-api-cabinet.js?v=20261210-loyalty-reference1"></script>
 <script src="/assets/stock-geography.js?v=20261214-fbw-regions3"></script><script src="/assets/stock-dashboard.js?v=20261214-fbw-regions3"></script>
 <script src="/assets/cost-editor.js?v=20261217-1"></script>
-<script src="/assets/price-monitor.js?v=20261217-2"></script>
+<script src="/assets/price-monitor.js?v=20261226-1"></script>
 <script src="/assets/stocks.js?v=20261214-fbw-regions3"></script>
 <script src="/assets/promo-navigation.js?v=20261118-access1"></script>
 <script>
