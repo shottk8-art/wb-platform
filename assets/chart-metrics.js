@@ -110,7 +110,7 @@
   field('stockCost','Запасы по себестоимости',money,'Остаток на последнюю дату по текущей себестоимости.',snap);
   field('potential','Потенциальная выручка',money,'Оценка запаса по средней цене заказов за 28 дней до снимка. Нужна цена каждого товара.',snap);
   field('slow','Запасы без заказов',money,'По себестоимости товаров без заказов за 28 дней до снимка.',snap);
-  field('sizes','Размеров в наличии',count,'Доступные размеры выбранного артикула.',{...snap,...product});
+  field('sizes','Размеров в наличии',count,'Уникальные размеры в наличии. Если WB и FBS передали разные типы идентификаторов, точное число скрыто.',{...snap,...product});
   field('orders28','Спрос за 28 дней',count,'Заказы за 28 дней до даты снимка.',snap);
   ratio('cover','На сколько хватит','stock','orders28','дн.','Остаток / среднее количество заказов в день за 28 дней.',28);
   field('rating','Рейтинг по отзывам','★','Рейтинг на дату ежедневного снимка карточки.',{...snap,...product});
@@ -177,15 +177,24 @@
     let prior=[];
     if(compare&&prev.calendarMonths&&step==='month')prior=spans(prev.dateFrom,prev.dateTo,step);
     else if(compare&&prev.calendarMonths&&step==='day'){
-      prior=cur.map(({from:day})=>{
-        const m=d.serial(day)-prev.calendarMonths,dt=d.first(m).slice(0,8)+day.slice(8);
-        return dt>d.last(m)?null:{from:dt,to:dt};
-      });
+      // Keep every date in both months, including e.g. 29–31 January when
+      // February is selected. An absent counterpart is a gap, never a zero.
+      cur.length=0;
+      for(let m=d.serial(from);m<=d.serial(to);m++){
+        const old=m-prev.calendarMonths,a=spans(d.first(m),d.last(m),'day'),b=spans(d.first(old),d.last(old),'day');
+        for(let i=0;i<Math.max(a.length,b.length);i++){
+          cur.push(a[i]||null);prior.push(b[i]||null);
+        }
+      }
     }else if(compare){
       prior=cur.map(r=>{
         const a=d.add(r.from,-shift),b=d.add(r.to,-shift);
         return a>prev.dateTo?null:{from:a,to:b>prev.dateTo?prev.dateTo:b};
       });
+      const last=prior.at(-1);
+      if(last&&last.to<prev.dateTo){
+        cur.push(null);prior.push({from:d.add(last.to,1),to:prev.dateTo});
+      }
     }
     const point=r=>{if(!r)return {values:ids.map(()=>null)};const read=evaluate(data,r.from,r.to);return {...r,values:ids.map(read)};};
     return {current:cur.map(point),prior:prior.map(point),total:point({from,to}),

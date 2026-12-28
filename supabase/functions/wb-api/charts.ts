@@ -24,14 +24,21 @@ export function funnelTotals(all:any[],key:string){
 export function stockTotals(all:any[],key:string,prices:Map<string,any>){
   const list=matches(all,key);
   if(!list.length)return {};
-  const valued=list.map(p=>{
+  const balances=list.filter(p=>!p.demandOnly);
+  const orders28=sum(list,'orders28'),rating=key&&list.length===1?num(list[0].rating):null;
+  if(!balances.length)return {orders28,rating};
+  const valued=balances.map(p=>{
     const cost=prices.get(articleKey(p.article)),q=p.fbw+p.fbs;
     const value=!q?0:hasCostPrice(cost)?Number(cost.cost_price)*q:null;
     return {...p,value,slow:p.orders28==null&&q?null:p.orders28===0?value:0,
       retail:!q?0:p.price>0?q*p.price:null};
   });
-  return {fbw:sum(list,'fbw'),fbwKnown:sum(list,'fbw'),fbs:sum(list,'fbs'),stockCost:sum(valued,'value'),potential:sum(valued,'retail'),
-    slow:sum(valued,'slow'),orders28:sum(list,'orders28'),sizes:key?sum(list,'sizes'):null,rating:key&&list.length===1?num(list[0].rating):null};
+  // Legacy snapshots mixed barcode labels (FBW) and chrtId (FBS).
+  // Two sets of different identifiers cannot be added as distinct sizes.
+  const p=balances.length===1?balances[0]:null;
+  const sizes=key&&p&&(p.sizesVerified||!p.fbw||!p.fbs)?num(p.sizes):null;
+  return {fbw:sum(balances,'fbw'),fbwKnown:sum(balances,'fbw'),fbs:sum(balances,'fbs'),stockCost:sum(valued,'value'),potential:sum(valued,'retail'),
+    slow:sum(valued,'slow'),orders28,sizes,rating};
 }
 
 function financePoint(p:any,f:any){
@@ -55,31 +62,62 @@ function skuPoint(cabinet:any,bucket:any,key:string,ads:any){
 
 // Clip and validate the entire campaign response once. Index by date to avoid
 // 31 repeated scans of campaign history on every article selection.
-function adIndex(source:any,period:any,orders:any[],key:string){
+function adIndex(source:any,period:any,orders:any[],key:string,notes:Set<string>){
   const checked=clipArticleAdvertising(source,period);
   if(!checked)return null;
   const ids=new Map(orders.map((p:any)=>[String(p.nm_id),articleKey(p.vendor_code||p.nm_id)]));
-  const campaigns=checked.campaigns.map((c:any)=>({...c,byDate:new Map(c.daily_stats.days.map((d:any)=>[d.date,d]))}));
+  const campaigns=checked.campaigns.map((c:any)=>{
+    const paid=c.nms.filter((nm:any)=>cents(nm.amount)>0n);
+    return {...c,sole:paid.length===1?paid[0]:null,byDate:new Map(c.daily_stats.days.map((d:any)=>[d.date,d]))};
+  });
   const trafficCollected=key?source.traffic_version===1:source.operator_version===1;
   return (date:string)=>{
-    const traffic:any[]=[];
+    const traffic:any[]=[],spend:any[]=[];
     let missing=false;
     const parts=campaigns.map((c:any)=>{
       const day=c.byDate.get(date),totals=c.daily_totals[date]||{};
-      if(!day&&Object.keys(totals).length)missing=true;
+      const billed=Object.keys(totals).length>0;
+      // A SKU may have impressions even if all spend was on a different SKU.
+      if(!day&&billed&&(!key||!c.nms.length||c.nms.some((p:any)=>!ids.has(p.nm_id)||ids.get(p.nm_id)===key)))missing=true;
       if(day){
-        if(!key)traffic.push(day.operator?{...day.operator,spend:day.stats_total}:null);
+        if(!key){traffic.push(day.operator);spend.push({amount:day.stats_total});}
         else for(const nm of day.nms){
           if(!ids.has(nm.nm_id))missing=true;
-          if(ids.get(nm.nm_id)===key)traffic.push(nm.traffic?{...nm.traffic,spend:nm.amount}:null);
+          if(ids.get(nm.nm_id)===key){traffic.push(nm.traffic);spend.push(nm);}
         }
+      }
+      // The payment date can differ from the impression date. Reuse the
+      // validated single-SKU attribution from the unit ledger for money only.
+      // Never move impressions or invent a split between multiple paid SKUs.
+      if(key&&billed&&c.sole&&!day?.nms.some((p:any)=>cents(p.amount)>0n)){
+        if(ids.get(c.sole.nm_id)===key)notes.add('Списание без дневной разбивки отнесено к единственному товару с подтверждённым расходом в кампании за отчётный период.');
+        return {totals,stats_total:c.stats_total,nms:c.nms,rounding_kopecks:c.rounding_kopecks};
       }
       return {totals,stats_total:day?.stats_total||'0.00',nms:day?.nms||[],rounding_kopecks:day?.rounding_kopecks||0};
     });
-    const data=missing||!trafficCollected&&!traffic.length||traffic.some(p=>!p)?{}:{views:sum(traffic,'views'),clicks:sum(traffic,'clicks'),
-      adOrders:sum(traffic,'orders'),adRevenue:sum(traffic,'order_value'),adStats:sum(traffic,'spend')};
-    return {data,assigned:key?articleAdvertising({campaigns:parts},orders):null};
+    const data:any={};
+    if(!missing){
+      data.adStats=sum(spend,'amount');
+      if((trafficCollected||traffic.length)&&traffic.every(Boolean))
+        Object.assign(data,{views:sum(traffic,'views'),clicks:sum(traffic,'clicks'),adOrders:sum(traffic,'orders'),adRevenue:sum(traffic,'order_value')});
+    }
+    const assigned=key?articleAdvertising({campaigns:parts},orders):null;
+    if(assigned?.unassigned||assigned?.products.get(key)?.amount===null)
+      notes.add('Часть рекламных списаний нельзя однозначно привязать к товару. За эти дни расходы и прибыль скрыты.');
+    return {data,assigned};
   };
+}
+
+// A successful download can include yesterday's advertising before WB
+// posts the corresponding financial report. A requested date or an older
+// download is never evidence for a trailing zero.
+function snapshotDay(job:any){
+  const ms=Date.parse(job.updated_at);
+  return Number.isFinite(ms)?operationDay(new Date(ms).toISOString()):null;
+}
+function financeThrough(job:any){
+  const days=job.finance_model?.daily?.days||{};
+  return Object.keys(days).filter(d=>d>=job.date_from&&d<=job.date_to&&days[d]?.rows>0).sort().at(-1)||null;
 }
 
 export function financeChart(cabinet:any,job:any,key:string,notes:Set<string>){
@@ -97,21 +135,51 @@ export function financeChart(cabinet:any,job:any,key:string,notes:Set<string>){
     for(const b of decodeUnitDaily(model.unit)!.buckets)if(b.key===key)byDay.set(b.day,b);
   }
   let ads:ReturnType<typeof adIndex>=null;
-  try{ads=adIndex(s.article_ads,cabinet.period,orders,key);}catch{ /* no partial campaign totals */ }
+  try{ads=adIndex(s.article_ads,cabinet.period,orders,key,notes);}catch{ /* no partial campaign totals */ }
   if(!ads)notes.add('Нет полной детализации рекламы по кампаниям.');
   const details=model.chart_details&&model.chart_details.count===model.row_count?matchesByDay(model.chart_details.items,key):null;
+  const through=financeThrough(job),download=snapshotDay(job);
   for(const p of daily.days){
-    if(p.date===new Date(Date.now()+10800000).toISOString().slice(0,10)&&!p.rows)continue;
+    if(!p.rows&&p.date===download&&!s.internal_ads?.daily_totals?.[p.date])continue;
     const f=model.daily.days[p.date]?.totals||empty,ad=ads?.(p.date);
     const out=key?skuPoint(cabinet,byDay.get(p.date),key,ad?.assigned):
       {...financePoint(p,f),payout:num(p.payout),bonus:num(p.promo)};
+    if(!through||p.date>through){
+      // Keep independent advertising data. Sales, payout, related costs and
+      // profit must remain absent even for a SKU with no financial rows.
+      days.push({date:p.date,financePending:true,internal:out.internal,...(!key?{bonus:out.bonus}:{}),...ad?.data});
+      continue;
+    }
     if(!key&&p.allocated){
       out.media=null;out.profit=null;
       notes.add('Месячный расход WB Медиа без дат не распределён. Для этих дней прибыль скрыта.');
     }
-    if(details)for(const field of ['gross','returns','grossSales','returnSales','acquiring','subscription'])
-      out[field]=sum(details.get(p.date)||[],field);
+    if(details){
+      const rows=details.get(p.date)||[];
+      const detail:any={};
+      for(const field of ['gross','returns','grossSales','returnSales','acquiring','subscription'])detail[field]=sum(rows,field);
+      if([detail.gross,detail.returns,detail.grossSales,detail.returnSales].every(Number.isFinite)&&
+        detail.gross-detail.returns===out.qty&&out.sales!=null&&
+        cents(detail.grossSales)-cents(detail.returnSales)===cents(out.sales))Object.assign(out,detail);
+      else notes.add('Детализация возвратов расходится с продажами. Спорные значения скрыты.');
+    }
+    if(daily.unallocated&&!key){
+      for(const field of Object.keys(out))if(!['internal','bonus'].includes(field))out[field]=null;
+    }
     days.push({date:p.date,...out,...ad?.data});
+  }
+  // Match the monthly unit ledger down to the kopeck. Reconcile only the
+  // selected SKU's tax, on its last reported sale, never on a pending day.
+  if(key){
+    const target=calculateUnit(cabinet,model.unit).products.find((p:any)=>articleKey(p.article)===key);
+    const tax=target?.expenses.find((e:any)=>e.key==='tax')?.amount;
+    const reported=days.filter(p=>!p.financePending);
+    const last=[...reported].reverse().find(p=>p.sales);
+    if(last&&tax!=null&&reported.every(p=>p.tax!=null)){
+      const delta=cents(tax)-reported.reduce((n,p)=>n+cents(p.tax),0n);
+      last.tax=Number(rub(cents(last.tax)+delta));
+      if(last.profit!=null)last.profit=Number(rub(cents(last.profit)-delta));
+    }
   }
   return days;
 }
@@ -149,19 +217,20 @@ export async function readCharts(admin:any,shopId:string,body:any,stocks:boolean
   const prices=costCatalogue(costs.data),job=jobs.data?.[0],articles=new Map<string,string>(),days=new Map<string,any>();
   const add=(date:string,fields:any)=>days.set(date,{...days.get(date),date,...fields});
   const remember=(p:any)=>{if(articleKey(p.article))articles.set(articleKey(p.article),String(p.article));};
-  let month=null;
+  let month=null,through=null;
   if(job){
     const cabinet=await readCabinet(admin,shopId,period,job.id,{job,shop:shop.data,costs:costs.data,settings:[]});
     cabinet.products.forEach(remember);
     const orders=job.summary?.api_sources?.orders;
     if(orders?.status==='downloaded'&&orders.date_from===job.date_from&&orders.date_to===job.date_to){
       const list=orders.rows.map((p:any)=>({...p,article:p.vendor_code||p.nm_id,orders:p.orders_count,orderSum:p.orders_amount}));
-      month={from:job.date_from,to:job.date_to,...funnelTotals(list,key)};
+      if(job.date_to!==snapshotDay(job))month={from:job.date_from,to:job.date_to,...funnelTotals(list,key)};
     }
     if(cabinet.complete&&cabinet.finance){
       try{
         const rows=financeChart(cabinet,job,key,notes);
         rows.forEach(p=>add(p.date,p));
+        if(rows.length)through=financeThrough(job);
         if(!rows.length)notes.add('Для выбранного месяца нет полной дневной детализации.');
       }catch(e){
         if(!(e instanceof ApiError))throw e;
@@ -181,7 +250,9 @@ export async function readCharts(admin:any,shopId:string,body:any,stocks:boolean
     const snap=snapshot.data.snapshot,when=operationDay(snap.wb_checked_at),hist=snap.stock_history;
     const use=(day:string|null)=>!!day&&day>=period.dateFrom&&day<=period.dateTo&&days.get(day)?.fbw==null;
     const current=chartStock(snap);
-    if(current&&use(when)){current.forEach(remember);add(when!,stockTotals(current,key,prices));}
+    if(current&&when&&when>=period.dateFrom&&when<=period.dateTo){
+      current.forEach(remember);add(when,stockTotals(current,key,prices));
+    }
     if(hist?.version===1&&hist.source==='warehouse_remains'){
       const ids=new Set((snap.catalogue||[]).filter((p:any)=>articleKey(p.article)===key).map((p:any)=>String(p.nm_id)));
       const series=hist.series.filter((r:any)=>!key||ids.has(String(r[1])));
@@ -196,5 +267,5 @@ export async function readCharts(admin:any,shopId:string,body:any,stocks:boolean
     }
   }
   return {month,stocks,articles:[...articles.values()],days:[...days.values()].sort((a,b)=>a.date.localeCompare(b.date)),
-    notes:[...notes],through:job?.date_to||null,updated:job?.updated_at||null};
+    notes:[...notes],through,requestedTo:job?.date_to||null,updated:job?.updated_at||null};
 }

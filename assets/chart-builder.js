@@ -18,8 +18,11 @@
   const num=(v,digits=2)=>v.toLocaleString('ru-RU',{maximumFractionDigits:digits});
   const fmt=(v,u)=>Number.isFinite(v)?num(v)+' '+u:'—';
   const date=v=>v.slice(8)+'.'+v.slice(5,7);
-  const title=r=>!r?.from?'':r.from===r.to?date(r.from):date(r.from)+' – '+date(r.to);
-  const norm=s=>s.toLowerCase().replace(/ё/g,'е').trim();
+  const stamp=v=>date(v)+(v.slice(0,4)!==to.value.slice(0,4)?'.'+v.slice(0,4):'');
+  const title=r=>!r?.from?'—':r.from===r.to?stamp(r.from):stamp(r.from)+' – '+stamp(r.to);
+  // Match the server's articleKey. Search may fold ё, identity must not.
+  const keyOf=s=>s.toLowerCase().trim();
+  const norm=s=>keyOf(s).replace(/ё/g,'е');
   const validMetric=m=>m&&!m.internal&&(!m.only||m.only===(article?'sku':'store'))&&(hasStocks||m.group!=='Запасы');
   const box=$('Plot'),dialog=$('Dialog'),search=$('Search'),from=$('From'),to=$('To');
   const cache=new Map();
@@ -51,6 +54,7 @@
     $('Choose').disabled=$('Article').disabled=true;
     series=null;clearGraph();$('Cards').replaceChildren();$('Compared').textContent='';
     $('Presets').replaceChildren();$('Coverage').hidden=true;$('Coverage').textContent='';
+    $('Freshness').hidden=true;$('Freshness').replaceChildren();
   }
   function clearGraph(){
     $('Pane').querySelector('.cb-panel').hidden=true;hideTip();geom=null;
@@ -71,7 +75,7 @@
       const months=D.months(start,to.value).reverse();
       const worker=async()=>{
         while(token===generation&&months.length){
-          const month=months.shift(),key=JSON.stringify([month,norm(scope)]);
+          const month=months.shift(),key=JSON.stringify([month,keyOf(scope)]);
           let response=cache.get(key);
           if(!response||Date.now()-response.time>180000){
             try{
@@ -91,18 +95,22 @@
       if(token!==generation)return;
       if(!reports.length)throw Error(failed[0]?.error||'Не удалось загрузить данные');
       const latest=reports.map(r=>r.through).filter(Boolean).sort().at(-1);
-      if(!manualDates&&latest&&latest<to.value&&latest>=from.value){
-        to.value=latest;from.value=D.add(latest,-13);picker.sync();manualDates=true;
+      if(!manualDates&&!failed.length&&latest&&latest<to.value&&latest>=from.value){
+        to.value=latest;from.value=D.add(latest,-13);picker.sync();
         return load();
       }
       hasStocks=reports.every(r=>r.stocks);
       const names=new Map();
-      for(const r of reports)for(const a of r.articles||[])names.set(norm(a),a);
+      for(const r of reports)for(const a of r.articles||[])names.set(keyOf(a),a);
       articles=[...names.values()].sort((a,b)=>a.localeCompare(b,'ru',{numeric:true}));
       $('Status').textContent=failed.length?'Не загрузились месяцы '+failed.map(f=>f.month).join(', ')+'. Нажмите обновление.':'';
       render();
     }catch(error){
-      if(token===generation)$('Status').textContent=error.message+'. Повторите загрузку.';
+      if(token===generation){
+        $('Status').textContent=error.message+'. Повторите загрузку.';
+        // Keep the way back to the whole shop if a single SKU request fails.
+        $('Article').disabled=!article;
+      }
     }finally{if(token===generation)$('Pane').setAttribute('aria-busy','false');}
   }
   function choose(kind){
@@ -119,7 +127,7 @@
     if(mode==='sku'){
       list.innerHTML=['',...articles].map((a,i)=>{
         const label=a||'Весь магазин';
-        return norm(label).includes(q)?'<button type="button" data-article="'+i+'" aria-pressed="'+(norm(a)===norm(article))+'">'+esc(label)+'</button>':'';
+        return norm(label).includes(q)?'<button type="button" data-article="'+i+'" aria-pressed="'+(keyOf(a)===keyOf(article))+'">'+esc(label)+'</button>':'';
       }).join('');
     }else{
       let current='',html='';
@@ -171,7 +179,12 @@
   $('Article').onclick=()=>choose('sku');
   $('Choose').onclick=()=>choose('metrics');
   $('Compare').onchange=load;
-  $('Reload').onclick=()=>{cache.clear();load();};
+  $('Reload').onclick=()=>{
+    cache.clear();
+    if(!manualDates)refreshDates();
+    else {const bounds=D.bounds();from.min=bounds.min;to.max=bounds.max;}
+    load();
+  };
   $('Step').onclick=e=>{
     if(e.target.dataset.step){step=e.target.dataset.step;if(series)render();}
   };
@@ -200,6 +213,7 @@
     for(const item of $('Legend').querySelectorAll('[data-line]')){
       item.setAttribute('aria-pressed',String(Number(item.dataset.line)===selected));
     }
+    highlightTable();
     highlightLines();
   }
   // Move the active pair above crossings without rebuilding the SVG or restarting the chart animation.
@@ -275,13 +289,16 @@
     const stamp=day=>date(day)+(showYear?'.'+day.slice(0,4):'');
     return prev.from===prev.to?stamp(prev.from):stamp(prev.from)+'–'+stamp(prev.to);
   }
-  function cards(){
+  function cards(data){
     const comparison=comparisonDates();
+    let dailyPoints=step==='day'?series.current:null;
     $('Cards').innerHTML=ids.map((id,i)=>{
       const m=metrics[id],v=series.total.values[i],before=series.before?.values[i];
       const hint=m.hint||m.label;
       const color=colors[i],xs=series.current.map(p=>p.values[i]);
-      const text=v==null?'<span>'+(xs.some(Number.isFinite)?'Часть периода':'Нет данных')+'</span>':
+      if(v==null&&!dailyPoints)dailyPoints=M.series(data,from.value,to.value,'day',ids,false).current;
+      const partial=v==null&&dailyPoints.some(p=>Number.isFinite(p.values[i]));
+      const text=v==null?'<span>'+(partial?'Часть периода':'Нет данных')+'</span>':
         series.before?badge(id,v,before):'<span>За период</span>';
       const period=v!=null&&before!=null?'<span class="cb-period">'+(series.before.from===series.before.to?'к ':'к периоду ')+'<span>'+comparison+'</span></span>':'';
       const value=v==null?'—':num(v,m.unit==='₽'&&Math.abs(v)>=10000?0:2)+'<small> '+m.unit+'</small>';
@@ -296,10 +313,11 @@
   }
   function render(){
     hideTip();
-    const hadSelection=ids.length>0;
+    const hadSelection=ids.length>0,highlighted=ids[selected];
     ids=ids.filter(id=>validMetric(metrics[id]));
     if(hadSelection&&!ids.length)ids=presets['Прибыль'].slice();
-    if(selected>=ids.length){selected=-1;focused=false;}
+    selected=ids.indexOf(highlighted);
+    if(selected<0)focused=false;
     const prev=D.previous(from.value,to.value),compare=$('Compare').checked&&prev.dateFrom>=from.min;
     const data=M.prepare(reports);
     series=M.series(data,from.value,to.value,step,ids,compare);
@@ -316,10 +334,29 @@
       return;
     }
     $('Pane').querySelector('.cb-panel').hidden=false;
-    cards();table();plot();notes();
+    cards(data);table();plot();notes(data);
   }
   function coverage(data){
     const status=$('Coverage'),parts=[];
+    const freshness=$('Freshness');
+    freshness.replaceChildren();
+    const complete=reports.map(r=>r.through).filter(Boolean).sort().at(-1);
+    const latest=field=>[...data.days.values()].filter(p=>Number.isFinite(p[field])).map(p=>p.date).sort().at(-1);
+    const dates=[['Финансы',complete],['Заказы',latest('orders')],['Остатки',hasStocks&&latest('fbw')]];
+    if(to.value.slice(0,7)===to.max.slice(0,7)){
+      for(const [name,day] of dates)if(day){
+        const label=document.createElement('span');
+        label.textContent=name+' по '+stamp(day);
+        freshness.append(label);
+      }
+    }
+    freshness.hidden=!freshness.childElementCount;
+    const needsFinance=id=>metrics[id].inputs?metrics[id].inputs.some(needsFinance):
+      !['Воронка заказов','Запасы'].includes(metrics[id].group)&&
+      !['internal','bonus','adStats','views','clicks','adRevenue','adOrders'].includes(id);
+    const delayed=ids.some(needsFinance)&&reports.some(r=>r.requestedTo?.slice(0,7)===to.value.slice(0,7)&&
+      (r.through?r.through<to.value:r.days.some(p=>p.financePending)));
+    if(delayed)parts.push('Финансовый отчёт WB пока неполный. Итоги, для которых не хватает данных, скрыты.');
     if(ids.some(id=>metrics[id].group==='Воронка заказов'||id==='orderDrr')){
       for(const range of [series.total,series.before]){
         if(!range)continue;
@@ -332,28 +369,66 @@
       }
     }
     status.textContent=parts.join(' ');status.hidden=!parts.length;
+    if(delayed&&complete&&complete>=from.value&&complete<to.value){
+      const btn=document.createElement('button');
+      btn.type='button';btn.textContent='Показать по '+stamp(complete);
+      btn.onclick=()=>{manualDates=true;to.value=complete;picker.sync();load();};
+      status.append(' ',btn);
+    }
   }
-  function notes(){
+  function notes(data){
     const note=new Set(reports.flatMap(r=>r.notes||[]));
-    const gap=ids.filter((id,i)=>series.current.some(row=>row.values[i]==null));
+    const gap=ids.filter((id,i)=>series.current.some(row=>row.from&&row.values[i]==null));
     if(gap.length)note.add('Пропуски на графике означают, что для расчёта не хватает данных или показатель не определён.');
-    if(!$('Coverage').hidden)
-      note.add('Воронка загружается по дням. За полный месяц доступны также итоги отчёта WB.');
+    if(series.before&&[...series.current,...series.prior].some(r=>!r.from))
+      note.add('В месяцах разное число дней. Даты без пары показаны без сравнения.');
+    if(ids.some(id=>metrics[id].group==='Воронка заказов'||id==='orderDrr')){
+      for(const month of data.months.values()){
+        if(![series.total,series.before].some(r=>r&&month.from>=r.from&&month.to<=r.to))continue;
+        const byDay=M.evaluate({days:data.days,months:new Map()},month.from,month.to);
+        const diff=[];
+        for(const [id,unit] of [['orders','шт.'],['orderSum','₽']]){
+          const daily=byDay(id);
+          if(daily==null||month[id]==null||daily===month[id])continue;
+          if(id==='orderSum'&&!ids.some(k=>['orderSum','orderPrice','orderDrr'].includes(k)))continue;
+          diff.push(fmt(Math.abs(daily-month[id]),unit));
+        }
+        if(diff.length)note.add('За '+title(month)+' сумма по дням отличается от отчёта WB на '+diff.join(' и ')+'. В графике и итоге использованы данные по дням.');
+      }
+      if(!$('Coverage').hidden)
+        note.add('Дневные данные воронки поступают отдельно. При пропусках итог за полный месяц берём из отчёта WB, если он доступен.');
+    }
     if(gap.some(id=>['returns','returnSales','gross','grossSales','acquiring','fee','services','servicesShare','acquiringShare','feeShare','subscription','returnRate'].includes(id)))
       note.add('Для возвратов и эквайринга требуется новая детализация финансового отчёта.');
-    if(gap.some(id=>metrics[id].group==='Запасы'))
+    if(gap.includes('sizes'))note.add(metrics.sizes.hint);
+    if(gap.some(id=>metrics[id].group==='Запасы'&&id!=='sizes'))
       note.add('Для оценки стоимости и запаса нужны ежедневные снимки. Данные FBS за дни до начала сбора не восстанавливаются.');
+    const missingAds=id=>metrics[id].inputs?metrics[id].inputs.some(missingAds):
+      ['adStats','views','clicks','adRevenue','adOrders'].includes(id)&&
+      series.current.some(row=>row.from&&M.evaluate(data,row.from,row.to)(id)==null);
+    if(gap.some(missingAds))
+      note.add('Для части дат нет полной статистики кампаний. Денежные списания считаются отдельно.');
     if(ids.some(id=>metrics[id].group==='Запасы')&&reports.some(r=>r.days.some(p=>p.partialStock&&p.date>=from.value&&p.date<=to.value)))
       note.add('Часть снимков FBW неполная. Для них доступен показатель «FBW по имеющимся данным».');
     if(article)note.add('У товара учтены только прямые расходы. Общие удержания и медийная реклама магазина не распределяются.');
-    $('Note').innerHTML='<div>'+[...note].map(esc).join(' ')+'</div><details><summary>Как считаются показатели</summary>'+
+    const opened=$('Note').querySelector('details')?.open;
+    $('Note').innerHTML='<div>'+[...note].map(esc).join(' ')+'</div><details'+(opened?' open':'')+'><summary>Как считаются показатели</summary>'+
       ids.map(id=>'<p><b>'+esc(metrics[id].label)+'</b> · '+esc(metrics[id].hint||'Сумма за выбранный период по данным WB.')+'</p>').join('')+'</details>';
   }
   function table(){
     $('Table').hidden=false;
-    const line=r=>'<tr><th scope="row">'+title(r)+'</th>'+r.values.map((v,i)=>'<td>'+fmt(v,metrics[ids[i]].unit)+'</td>').join('')+'</tr>';
-    $('Table').querySelector('div').innerHTML='<table><thead><tr><th>Дата</th>'+ids.map(k=>'<th>'+esc(metrics[k].label)+'</th>').join('')+
-      '</tr></thead><tbody>'+series.current.map(line).join('')+'</tbody></table>';
+    const pair=(v,old)=>v+(series.before?'<small>'+old+'</small>':'');
+    const line=(r,prev,total=false)=>'<tr><th scope="row">'+pair(total?'Итого за период':title(r),total?'Для сравнения':title(prev))+'</th>'+r.values.map((v,i)=>{
+      const {unit,label}=metrics[ids[i]];
+      return '<td data-metric="'+i+'"><span class="cb-table-label" aria-hidden="true">'+esc(label)+'</span><span>'+pair(fmt(v,unit),fmt(prev?.values[i],unit))+'</span></td>';
+    }).join('')+'</tr>';
+    $('Table').querySelector('div').innerHTML='<table><thead><tr><th>'+pair('Период','Ранее')+'</th>'+ids.map((k,i)=>'<th data-metric="'+i+'">'+esc(metrics[k].label)+'</th>').join('')+
+      '</tr></thead><tbody>'+series.current.map((r,j)=>line(r,series.prior[j])).join('')+'</tbody>'+
+      (series.current.length>1?'<tfoot>'+line(series.total,series.before,true)+'</tfoot>':'')+'</table>';
+    highlightTable();
+  }
+  function highlightTable(){
+    $('Table').dataset.focus=focused?String(selected):'';
   }
   // One scale per measurement unit. Vertical cursor and tooltip are shared.
   const compact=v=>Math.abs(v)>=1e6?num(v/1e6,2)+' млн':Math.abs(v)>=1e3?num(v/1e3,1)+' тыс.':num(v);
@@ -363,7 +438,7 @@
     hideTip();
     const w=box.clientWidth;if(!w)return;
     const groups=[...new Set(ids.map(k=>metrics[k].unit))],lines=series.current,prior=series.prior;
-    const n=Math.max(lines.length,prior.length),left=w<430?70:84,right=w-20,width=right-left;
+    const n=Math.max(lines.length,prior.length),left=w<430?70:84,right=w-(step==='month'?28:20),width=right-left;
     const X=i=>left+width*(n===1?.5:i/(n-1));
     const h=groups.length===1?260:groups.length===2?160:123;
     const H=groups.length*(h+42)+24;
@@ -385,6 +460,8 @@
           '<text x="'+(left-10)+'" text-anchor="end" y="'+(y+4)+'">'+label+'</text>';
       }
       if(!values.length)svg+='<text text-anchor="middle" x="'+(left+width/2)+'" y="'+(top+h/2-9)+'">Нет данных за период</text>';
+      else if(!lines.some(p=>index.some(i=>Number.isFinite(p.values[i]))))
+        svg+='<text text-anchor="middle" x="'+(left+width/2)+'" y="'+(top-12)+'">Только прошлый период</text>';
       for(const i of index){
         for(const [prev,list] of [[true,prior],[false,lines]]){
           if(!list.length)continue;
@@ -412,7 +489,7 @@
     const labelCount=Math.max(2,Math.floor(width/(step==='week'?110:62)));
     for(let i=0;i<lines.length;i++){
       if(i!==lines.length-1&&(i%Math.ceil(lines.length/labelCount)||lines.length-1-i<Math.ceil((lines.length-1)/labelCount)))continue;
-      const label=step==='month'?lines[i].from.slice(5,7)+'.'+lines[i].from.slice(2,4):date(lines[i].from);
+      const label=!lines[i].from?'—':step==='month'?lines[i].from.slice(5,7)+'.'+lines[i].from.slice(0,4):date(lines[i].from);
       svg+='<text x="'+X(i)+'" y="'+(H-9)+'" text-anchor="middle">'+label+'</text>';
     }
     geom={n,w,H,left,width,X,markers};
@@ -428,7 +505,9 @@
   function showTip(i,mouseY){
     if(!geom||!series||!box.firstChild)return;
     const {X,markers,H,n}=geom;
-    i=Math.max(0,Math.min(n-1,i));focusIndex=i;
+    i=Math.max(0,Math.min(n-1,i));
+    if(i===focusIndex)return;
+    focusIndex=i;
     const row=series.current[i],prev=series.prior[i]?.from?series.prior[i]:null,tip=$('Tip');
     box.querySelector('.cb-cursor').innerHTML='<path d="M'+X(i)+' 12V'+(H-28)+'" stroke="var(--ink-mute)" stroke-dasharray="3 4"/>'+
       markers.slice().sort((a,b)=>(a.line===selected)-(b.line===selected)).map(({pts,tone,prev,line})=>{
@@ -440,7 +519,7 @@
     tip.innerHTML='<b>'+title(row)+(prev?' · ранее '+title(prev):'')+'</b>'+ids.map((id,j)=>{
       const m=metrics[id],cur=row?.values[j],last=prev?.values[j];
       const content='<div><span style="--series:'+colors[j]+'"><i></i>'+esc(m.label)+'</span><strong>'+fmt(cur,m.unit)+'</strong></div>'+
-        (prev?'<small>'+fmt(last,m.unit)+' · '+badge(id,cur,last)+'</small>':'');
+        (prev?'<small>'+fmt(last,m.unit)+(row?.from?' · '+badge(id,cur,last):'')+'</small>':'');
       return focused&&j===selected?'<section class="cb-tip-active">'+content+'</section>':content;
     }).join('');
     if(tip.hidden){tip.hidden=false;tip.showPopover?.();}
@@ -460,7 +539,12 @@
   document.addEventListener('pointerdown',e=>{if(focusIndex>=0&&!box.contains(e.target))hideTip();},true);
   box.onkeydown=e=>{
     if(e.key==='Escape')hideTip();
-    if(e.key==='ArrowRight'||e.key==='ArrowLeft'){e.preventDefault();showTip(focusIndex+(e.key==='ArrowRight'?1:-1));}
+    if(!geom)return;
+    if(['ArrowRight','ArrowLeft','Home','End'].includes(e.key)){
+      e.preventDefault();
+      const last=geom.n-1;
+      showTip(e.key==='Home'?0:e.key==='End'?last:e.key==='ArrowRight'?focusIndex+1:focusIndex<0?last:focusIndex-1);
+    }
   };
   window.addEventListener('scroll',hideTip,{passive:true,capture:true});
   if(window.ResizeObserver){

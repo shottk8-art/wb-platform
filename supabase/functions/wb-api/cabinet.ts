@@ -390,7 +390,7 @@ function recoverSalesAmount(model:any,period:any) {
   return {...model,totals:{...model.totals,salesAmount:rub(bySku.salesAmount)}};
 }
 
-export async function readCabinet(admin: any, shopId: string, period: any, completedJobId?: string, catalog?: any) {
+export async function readCabinet(admin: any, shopId: string, period: any, completedJobId?: string, catalog?: any): Promise<Record<string,any>> {
   validateShopId(shopId);
   const { data: shop, error: shopError } = catalog ? {data:catalog.shop,error:null} : await admin.from('shops').select('id,name,tax_rate').eq('id', shopId).single();
   if (shopError || !shop || shop.id !== shopId) throw new ApiError(403, 'API-кабинет недоступен');

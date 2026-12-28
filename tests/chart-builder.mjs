@@ -55,6 +55,45 @@ assert.equal(skuRows[0].profit,1470);
 assert.equal(skuRows[1].profit,-640); // no allocation of shared subscription
 assert.equal(skuRows[0].clicks,20);
 assert.equal(shopRows[0].adRevenue,2000);
+// The spend feed is independent of the financial statement. A completed
+// download may end two days later than the last posted financial operation.
+const delayed=structuredClone(job),third=D.add(dateTo,1),fourth=D.add(third,1);
+delayed.date_to=fourth;delayed.updated_at=third+'T21:15:00Z';
+delayed.finance_model.daily.date_to=fourth;
+const src=delayed.summary.api_sources;
+src.internal_ads=adsSnapshot([...expenses,{...expenses[0],updTime:third+'T10:00:00+03:00',updSum:28155}],dateFrom,fourth,true);
+src.media.date_to=src.orders.date_to=fourth;
+const delayedCab=await readCabinet({},CHART_SHOP,{dateFrom,dateTo:fourth},job.id,{shop,costs,job:delayed,settings:[]});
+const delayedRows=financeChart(delayedCab,delayed,'',new Set());
+assert.equal(delayedRows.length,3);
+assert.equal(delayedRows[2].financePending,true);
+assert.equal(delayedRows[2].internal,28155);
+assert.equal(delayedRows[2].sales,undefined);
+assert.equal(delayedRows[2].profit,undefined);
+const limitedPeriod=M.prepare([{days:delayedRows}]);
+assert.equal(M.evaluate(limitedPeriod,dateFrom,third)('profit'),null);
+assert.equal(M.evaluate(limitedPeriod,dateFrom,dateTo)('profit'),810);
+assert.equal(M.evaluate(limitedPeriod,dateFrom,third)('internal'),28305);
+// Charges can arrive on a different day from the impressions. Use the
+// sole SKU in the validated campaign, never allocate by guesswork.
+const shifted=structuredClone(job),c=shifted.summary.api_sources.article_ads.campaigns[0];
+c.daily_stats.days[0].date=dateTo;
+const shiftedNotes=new Set(),paid=financeChart(cabinet,shifted,'sku',shiftedNotes);
+assert.equal(paid[0].internal,150);assert.equal(paid[1].internal,0);
+assert.equal(paid[0].profit,1470);assert.equal(paid[0].clicks,undefined);assert.equal(paid[1].clicks,20);
+assert.match([...shiftedNotes].join(' '),/единственному товару/);
+const split=structuredClone(shifted),mixed=split.summary.api_sources.article_ads.campaigns[0];
+for(const list of [mixed.nms,mixed.daily_stats.days[0].nms]){
+  list[0].amount='110.00';list.push({...list[0],nm_id:'18',amount:'40.00'});
+}
+split.summary.api_sources.orders.rows.push({nm_id:'18',vendor_code:'Other'});
+const unclear=financeChart(cabinet,split,'sku',new Set());
+assert.equal(unclear[0].internal,null);assert.equal(unclear[0].profit,null);
+const badDetail=structuredClone(job);
+badDetail.finance_model.chart_details.items[0].gross++;
+const verified=financeChart(cabinet,badDetail,'',new Set());
+assert.equal(verified[0].gross,undefined);assert.equal(verified[0].sales,3000);
+assert.equal(verified[1].returns,1);
 const data=M.prepare([{days:[{...shopRows[0],...totals},shopRows[1]]}]);
 const read=M.evaluate(data,dateFrom,dateTo);
 assert.equal(read('sales'),2000);assert.equal(read('realized'),1500);
@@ -65,6 +104,13 @@ assert.equal(read('orders'),null);assert.equal(read('orderDrr'),null);
 assert.equal(M.evaluate(data,dateFrom,dateFrom)('openCart'),20);
 assert.equal(M.evaluate(data,dateTo,dateTo)('drr'),null);
 for(const id in M.all)assert(read(id)===null||Number.isFinite(read(id)));
+const metrics=Object.keys(M.all).filter(k=>!M.all[k].internal);
+for(const step of ['day','week','month']){
+  const grouped=M.series(data,dateFrom,dateTo,step,metrics,true);
+  assert.deepEqual(grouped.total.values,metrics.map(read));
+  for(const row of [...grouped.current,...grouped.prior,grouped.before])
+    assert(row.values.every(x=>x===null||Number.isFinite(x)));
+}
 const old=structuredClone(job);delete old.finance_model.chart_details;
 delete old.summary.api_sources.article_ads.campaigns[0].daily_stats.days[0].operator;
 const basic=financeChart(cabinet,old,'',new Set());
@@ -78,6 +124,16 @@ const stock=chartStock({catalogue:[{nm_id:'17',article:'sKu',orders:3,price28:12
 const inventory=stockTotals(stock,'sku',costCatalogue(costs));
 assert.equal(inventory.stockCost,1200);assert.equal(inventory.sizes,1);assert.equal(inventory.potential,1481.48);
 assert.equal(stockTotals(stock,'sku',new Map()).stockCost,null);
+const combo=chartStock({catalogue:[{nm_id:17,article:'SKU',orders:3},{nm_id:18,article:'Retired',orders:2}],rows:[
+  {nm_id:17,kind:'seller',quantity:1,size_id:'100'},
+  {nm_id:17,kind:'wb',quantity:1,size:'S',warehouse:'Склад WB РФ ЦФО'}
+]});
+const comboTotals=stockTotals(combo,'',costCatalogue(costs));
+assert.equal(comboTotals.orders28,5);
+assert.equal(comboTotals.stockCost,200);
+assert.equal(stockTotals(combo,'sku',new Map()).sizes,null);
+assert.equal(stockTotals(combo,'retired',new Map()).fbw,undefined);
+assert.equal(stockTotals([{article:'SKU',fbw:2,fbs:4,sizes:12}],'sku',new Map()).sizes,null);
 const reports=[{days:[{date:dateFrom,fbw:90},{date:dateTo,...inventory}],month:{from:dateFrom,to:dateTo,orders:30}}];
 const r=M.evaluate(M.prepare(reports),dateFrom,dateTo);
 const history=M.prepare([{days:[{date:dateFrom,orders:11,orderSum:500,internal:100,media:5},{date:dateTo,orders:5,orderSum:1000,internal:45,media:0}],
@@ -137,6 +193,20 @@ assert.equal(aligned.prior[27].from,'2026-02-28');assert.equal(aligned.prior[28]
 const weekly=M.series(data,'2026-12-06','2026-12-14','week',['profit'],true);
 assert.equal(weekly.prior[0].from,weekly.prior[0].to);
 assert.equal(weekly.prior.at(-1).to,'2026-12-05');
+for(const step of ['day','week','month']){
+  for(const [from,to] of [['2026-02-01','2026-02-28'],['2024-02-01','2024-02-29'],['2026-02-01','2026-03-31'],['2026-03-01','2026-03-31'],['2026-11-25','2026-12-09']]){
+    const range=D.previous(from,to),days=[];
+    for(let date=range.dateFrom;date<=to;date=D.add(date,1))days.push({date,sales:1,orders:2,profit:date.endsWith('01')?3:0});
+    const s=M.series(M.prepare([{days}]),from,to,step,['sales','orders','margin'],true);
+    assert.equal(s.current.length,s.prior.length);
+    for(const [rows,total] of [[s.current,s.total],[s.prior,s.before]]){
+      assert.equal(rows.reduce((n,r)=>n+(r.values[0]??0),0),total.values[0]);
+      assert.equal(rows.reduce((n,r)=>n+(r.values[1]??0),0),total.values[1]);
+      assert.equal(rows.filter(r=>r.from).at(-1).to,total.to);
+    }
+  }
+}
+assert.equal(M.evaluate(M.prepare([{days:[{date:dateFrom,sales:40,profit:20},{date:dateTo,sales:60,profit:0}]}]),dateFrom,dateTo)('margin'),20);
 let written=null,release=null;
 const worker={
   from(table){

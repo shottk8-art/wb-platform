@@ -39,7 +39,13 @@ async function run(engine,width,theme){
       const sales=(payload.article?1:10)*(12400+Math.round(5200*Math.cos(++i*2.7)));
       days.push({date,sales,profit:Math.round(sales*(.12+Math.sin(i)*.08)),qty:23+i,orders:i===9?null:84+Math.round(20*Math.sin(i/2)),buyoutCount:22+Math.round(16*Math.cos(i/2)),cancelCount:24+Math.round(18*Math.sin(i/2)),internal:1000,media:0,logistics:100,commission:800,cogs:1100,fbw:120,fbs:42,orders28:72});
     }
-    return {days,articles:['B','SKU WB 125 — очень длинное название товара с размерами 46–48','<img src=x onerror=alert()>'],stocks:!window.limited,notes:[]};
+    for(const row of days)Object.assign(row,{clicks:0,adStats:0});
+    if(month==='2027-01'){
+      for(const row of days)if(row.date>'2027-01-14'){delete row.sales;delete row.profit;}
+      days.length=16;
+    }
+    return {days,...(month==='2027-01'?{through:'2027-01-14',requestedTo:'2027-01-16'}:{}),
+      articles:['B','Ёлка','Елка','SKU WB 125 — очень длинное название товара с размерами 46–48','<img src=x onerror=alert()>'],stocks:!window.limited,notes:[]};
   }};
   window.ctx={userId:'local-only',shopId:pilot,active:true,marketplace:'wildberries'};
   WBDaily.setContext(ctx);
@@ -48,6 +54,17 @@ async function run(engine,width,theme){
  await el('Tab').click({timeout:3000});
  await el('Plot').locator('svg').waitFor({timeout:3000});
  await page.evaluate(()=>document.fonts.ready);
+ assert.equal(await el('To').inputValue(),'2027-01-14');
+ assert.match(await el('Freshness').textContent(),/Финансы по 14.01/);
+ await el('RangeToggle').click();
+ await el('RangeFrom').fill('01.01.2027');await el('RangeTo').fill('16.01.2027');
+ await el('RangeApply').click();
+ await el('Coverage').getByRole('button',{name:'Показать по 14.01'}).waitFor({timeout:3000});
+ assert.equal(await el('Cards').locator('strong').first().textContent(),'—');
+ await el('Coverage').getByRole('button').click();
+ await el('Plot').locator('svg').waitFor({timeout:3000});
+ assert.equal(await el('To').inputValue(),'2027-01-14');
+ assert(await el('Coverage').isHidden());
  const layout=async()=>{
    const overflow=await page.evaluate(()=>[...document.querySelectorAll('#advancedTabs,#chartsPane,#chartsCards,#chartsLegend,#chartsLegend button,#chartsPane .cb-tools,#chartsPane .cb-card>button:first-child,#chartsDialog[open]')].filter(e=>e.scrollWidth>e.clientWidth+2||e.getBoundingClientRect().right>innerWidth+1).map(e=>[e.id,e.className,e.scrollWidth,e.clientWidth]));
    assert.deepEqual(overflow,[]);
@@ -86,6 +103,14 @@ async function run(engine,width,theme){
  if(process.env.CHART_PREVIEW)await page.locator('#secDailyAnalytics').screenshot({animations:'disabled',path:process.env.CHART_PREVIEW+'-orders-'+width+'.png'});
  await svg.press('ArrowRight');
  assert.match(await el('Tip').locator('.cb-tip-active').textContent(),/Отменено из заказов/);
+ await svg.press('End');
+ assert.match(await el('Tip').locator('b').textContent(),/20\.12.*06\.12/);
+ await svg.press('Home');
+ assert.match(await el('Tip').locator('b').textContent(),/07\.12.*23\.11/);
+ assert.equal(await el('Table').getAttribute('data-focus'),'2');
+ assert.equal(await el('Table').locator('tbody tr').count(),14);
+ assert.equal(await el('Table').locator('tbody tr:first-child th small').textContent(),'23.11');
+ assert.equal(await el('Table').locator('tfoot tr').count(),1);
  await svg.press('Escape');
  await ordersLegend.click();
  assert.equal(await svg.locator('.cb-active[data-line="0"]').count(),2);
@@ -162,11 +187,22 @@ async function run(engine,width,theme){
  assert.equal(await el('Cards').locator('.cb-card').count(),1);
  await el('Cards').getByRole('button',{name:'Убрать Чистая прибыль'}).click();
  assert(await el('Cards').locator('.cb-empty').isVisible());
+ await el('Presets').getByText('Реклама',{exact:true}).click();
+ assert.equal(await el('Cards').locator('strong').last().textContent(),'—');
+ assert.doesNotMatch(await el('Note').textContent(),/нет полной статистики кампаний/);
  await el('Presets').getByText('Остатки').click();
  assert.equal(await page.evaluate(()=>calls),before);
  await el('RangeToggle').click();
  await el('RangePopover').getByText('Последние 7 дней').click();
  await page.keyboard.press('Escape');
+ for(const name of ['Елка','Ёлка']){
+   const fetched=await page.evaluate(()=>calls);
+   await el('Article').click();await el('Search').fill('елка');
+   assert.equal(await el('Choices').getByRole('button').count(),2);
+   await el('Choices').getByRole('button',{name,exact:true}).click();
+   await el('Plot').locator('svg').waitFor({timeout:3000});
+   assert((await page.evaluate(()=>calls))>fetched);
+ }
  await el('Article').click();
  await el('Search').fill('SKU');await el('Choices').locator('button').first().click();
  await el('Plot').locator('svg').waitFor({timeout:3000});
@@ -175,12 +211,14 @@ async function run(engine,width,theme){
  await el('Plot').locator('svg').waitFor({timeout:3000});
  assert.equal(await el('Cards').locator('.cb-period').count(),0);
  assert.equal(await el('Legend').locator('.cb-prior').count(),0);
+ assert.equal(await el('Table').locator('small').count(),0);
  await el('Legend').locator('button').first().click();
  assert.equal(await el('Plot').locator('.cb-active').count(),1);
  assert.equal(await el('Plot').locator('.cb-previous').count(),0);
  await el('Step').getByText('Месяцы').click();
  await el('Table').locator('summary').click();
  assert(await el('Table').locator('table').isVisible());
+ if(width<=640)assert(await el('Table').locator('div').evaluate(p=>p.scrollWidth<=p.clientWidth+1));
  await page.evaluate(()=>WBDaily.setContext({...ctx,marketplace:'ozon'}));
  assert(await el('Tab').isHidden());assert(await el('Pane').isHidden());
  assert.equal(await el('Cards').textContent(),'');

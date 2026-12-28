@@ -81,7 +81,7 @@ export function calculateDaily(cabinet:any,daily:any,adsDaily:any) {
   if(cabinet.sources.media.amount==null)throw new ApiError(409,'Расходы WB Медиа ещё не получены. Ежедневная прибыль пока неизвестна.');
   if(Object.values(daily.days||{}).reduce((sum:number,b:any)=>sum+b.rows,0)!==expected)
     throw new ApiError(500,'Дневные данные не прошли проверку полноты');
-  const totalFinance=Object.values(daily.days||{}).reduce((sum:any,b:any)=>addMoney(sum,b.totals),{});
+  const totalFinance=Object.values(daily.days||{}).reduce<Record<string,string|null>>((sum,b:any)=>addMoney(sum,b.totals),{});
   for(const [key,value] of Object.entries(cabinet.finance || {})) {
     if(key==='bought_qty')continue;
     if(value==null ? totalFinance[key]!==null : cents(value)!==cents(totalFinance[key]))
@@ -198,7 +198,7 @@ export function compareDaily(current:any,previous:any) {
   return {...current,comparison};
 }
 
-export async function readDaily(admin:any,shopId:string,period:any,withComparison=true) {
+export async function readDaily(admin:any,shopId:string,period:any,withComparison=true):Promise<Record<string,any>> {
   const cabinet=await readCabinet(admin,shopId,period);
   const {data:months,error:monthsError}=await admin.from('wb_api_preview_jobs').select('date_from').eq('shop_id',shopId).eq('status','complete').order('date_from',{ascending:false});
   if(monthsError)throw new ApiError(500,'Не удалось прочитать периоды аналитики');

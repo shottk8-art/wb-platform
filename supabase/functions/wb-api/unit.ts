@@ -15,7 +15,7 @@ export const UNIT_DAILY_MONEY_FIELDS=Object.freeze([
   'cashbackAmount','cashbackDiscount','cashbackCommissionChange','salesAmount','additionalPayment',
   'advertisingDeductions','wbMediaDeductions',
 ]);
-const moneyValue=(key:string,value:any)=>key==='salesAmount' && value===null || typeof value==='string' && /^-?\d+\.\d{2}$/.test(value);
+const moneyValue=(key:string,value:unknown):value is string|null=>key==='salesAmount' && value===null || typeof value==='string' && /^-?\d+\.\d{2}$/.test(value);
 const exactList=(actual:any,expected:readonly string[])=>Array.isArray(actual) && actual.length===expected.length && expected.every((v,i)=>actual[i]===v);
 function fullMoney(totals:any) {
   return totals && typeof totals==='object' && !Array.isArray(totals)
@@ -62,7 +62,7 @@ export function decodeUnitDaily(unit:any) {
       [day,key,rows,quantity]=stored;
       const money=stored[4];
       if(!money || typeof money!=='object' || Array.isArray(money))return null;
-      totals=Object.fromEntries(UNIT_DAILY_MONEY_FIELDS.map(field=>[field,'0.00']));
+      totals=Object.fromEntries<string|null>(UNIT_DAILY_MONEY_FIELDS.map(field=>[field,'0.00']));
       for(const [index,value] of Object.entries(money)) {
         const i=Number(index),field=UNIT_DAILY_MONEY_FIELDS[i];
         if(!Number.isSafeInteger(i) || String(i)!==index || !field || !moneyValue(field,value))return null;
@@ -205,7 +205,7 @@ export function calculateUnit(cabinet:any,unit:any) {
       expenses,total_expenses:total,net_profit:profit,margin:ratio(profit,bucket.totals.salesAmount),profitability:ratio(profit,total),
       cost_price:price??null,missing_costs:cogs==null};
   };
-  const products=unit.buckets.filter((b:any)=>b.key).map(make);
+  const products:ReturnType<typeof make>[]=unit.buckets.filter((b:any)=>b.key).map(make);
   const sharedBucket=unit.buckets.find((b:any)=>!b.key);
   const shared=sharedBucket?make(sharedBucket):null;
   const all=shared?[...products,shared]:products;
@@ -217,7 +217,7 @@ export function calculateUnit(cabinet:any,unit:any) {
     if(target.net_profit!=null)target.net_profit=rub(cents(target.net_profit)-delta);
     target.margin=ratio(target.net_profit,target.sales);target.profitability=ratio(target.net_profit,target.total_expenses);
   }
-  const common=shared?.expenses.filter((e:any)=>e.key!=='cogs')||[];
+  const common:{key:string,label:string,amount:string|null,reference?:boolean}[]=shared?.expenses.filter((e:any)=>e.key!=='cogs')||[];
   // Account-level actual advertising is not attributable to products. Preserve
   // the signed source adjustment separately; it can be negative across dates.
   common.push({key:'ads_difference',label:'Реклама магазина: разница источников',amount:cabinet.economy.advertising_total==null?null:rub(
@@ -344,12 +344,12 @@ export async function readUnit(admin:any,shopId:string,from:unknown,to:unknown,r
       if(missing.length){needs(month,cabinet,missing);continue;}
       source=ads;selected=rangeCabinet(cabinet,unit,ads,period);result=calculateUnit(selected,unit);
     }
-    result=attachArticleAds(result,source,job.orders,selected);
-    for(const e of result.common_expenses) {
+    const attributed=attachArticleAds(result,source,job.orders,selected);
+    for(const e of attributed.common_expenses) {
       if(excludeManual && ['operating','external'].includes(e.key))Object.assign(e,{amount:null,excluded:true,reason:'monthly_expense_without_dates'});
       if(partial && e.key==='ads_difference' && selected.sources.media.amount==null)Object.assign(e,{unavailable:true,reason:'media_daily_unavailable'});
     }
-    items.push({...result,media_estimated:!!cabinet.sources.media.estimated,month,period,partial,exclude_manual:excludeManual,updated_at:cabinet.job.updated_at});
+    items.push({...attributed,media_estimated:!!cabinet.sources.media.estimated,month,period,partial,exclude_manual:excludeManual,updated_at:cabinet.job.updated_at});
   }
   if(pending.length)return {status:pending.some(p=>p.status==='loading')?'loading':'needs_preparation',pending,products:[],months,
     ...(requested?{period:requested}:{}),date_basis:'financial_operation_date',basis};

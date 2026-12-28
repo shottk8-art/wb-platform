@@ -16,8 +16,9 @@ export function chartDetails(previous:any,rows:any[],dateOf:(v:any)=>string|null
     if(!day)return;
     const key=articleKey(row.vendorCode||row.nmId),id=JSON.stringify([day,key]);
     const b=groups.get(id)||{day,key,gross:0,returns:0,grossSales:'0.00',returnSales:'0.00',acquiring:'0.00',subscription:'0.00'};
-    const refund=row.docTypeName==='Возврат';
-    if(['Продажа','Возврат'].includes(row.sellerOperName)){
+    const operation=String(row.sellerOperName||'').trim().toLowerCase();
+    const refund=String(row.docTypeName||operation).trim().toLowerCase()==='возврат';
+    if(['продажа','возврат'].includes(operation)){
       const sale=saleOf(row);
       if(sale==null)return;
       b[refund?'returns':'gross']+=Number(row.quantity);
@@ -99,8 +100,14 @@ export function chartStock(snapshot:any){
     if(!['wb','seller'].includes(row.kind)||!Number.isSafeInteger(row.quantity)||row.quantity<0)return null;
     p.seen=true;
     p[row.kind==='wb'?'fbw':'fbs']+=row.quantity;
-    if(row.quantity>0&&(row.size||row.size_id))p.sizes.add(row.size||row.size_id);
+    if(row.quantity>0){
+      const kind=row.size?'label':row.size_id?(String(row.size_id).startsWith('barcode:')?'barcode':'chrt'):'unknown';
+      p.sizeSource=p.sizeSource&&p.sizeSource!==kind?'unknown':kind;
+      p.sizes.add(row.size||row.size_id);
+    }
     byId.set(id,p);
   }
-  return [...byId.values()].filter(p=>p.seen).map(({sizes,seen,...p})=>({...p,sizes:sizes.size||null}));
+  return [...byId.values()].filter(p=>p.seen||p.orders28>0).map(({sizes,sizeSource,seen,...p})=>
+    seen?{...p,sizes:sizeSource==='unknown'?null:sizes.size,sizesVerified:true}:
+      {nm:p.nm,article:p.article,orders28:p.orders28,rating:p.rating,demandOnly:true});
 }
