@@ -11,7 +11,9 @@ const fixture=fs.readFileSync(join(root,'app.html'),'utf8').replace(/<script\b[^
 async function run(engine,width,theme){
  const browser=await engine.launch({headless:true,executablePath:process.env[engine.name().toUpperCase()+'_PATH']});
  try {
- const page=await browser.newPage({viewport:{width,height:1100}});
+ const height=width===320?568:width===375?667:width===390?844:1100;
+ const page=await browser.newPage({viewport:{width,height},hasTouch:width<600,reducedMotion:width===768?'reduce':'no-preference'});
+ page.setDefaultTimeout(4500);
  const errors=[];page.on('pageerror',e=>errors.push(e.message));
  await page.route('**/*',async r=>{
    const url=new URL(r.request().url()),path=decodeURIComponent(url.pathname);
@@ -52,11 +54,30 @@ async function run(engine,width,theme){
   WBDaily.setContext(ctx);
  },{pilot,theme});
  const el=id=>page.locator('#charts'+id);
+ const capture=async name=>{
+   if(!process.env.CHART_PREVIEW)return;
+   await page.evaluate(()=>window.scrollTo({top:0,behavior:'instant'}));
+   await page.locator('#secDailyAnalytics').screenshot({animations:'disabled',path:process.env.CHART_PREVIEW+'-'+name+width+'.png'});
+ };
  await el('Tab').click({timeout:3000});
  await el('Plot').locator('svg').waitFor({timeout:3000});
  await page.evaluate(()=>document.fonts.ready);
  assert.equal(await el('To').inputValue(),'2027-01-14');
  assert.match(await el('Freshness').textContent(),/Финансы по 14.01/);
+ assert.equal(await el('Cards').locator('[aria-pressed=true]').count(),0);
+ assert.equal(await el('Legend').getByText('Все линии').getAttribute('aria-pressed'),'true');
+ await capture('initial-');
+ // Mistyped dates cannot change the active comparison. Cancel keeps the current chart.
+ const initialRequests=await page.evaluate(()=>calls);
+ await el('RangeToggle').click();
+ await el('RangeFrom').fill('31.02.2026');
+ assert(await el('RangeApply').isDisabled());
+ assert.equal(await el('RangeFrom').getAttribute('aria-invalid'),'true');
+ await el('RangeFrom').fill('15.01.2027');
+ assert(await el('RangeApply').isDisabled());
+ await el('RangeCancel').click();
+ assert.equal(await el('From').inputValue(),'2027-01-01');
+ assert.equal(await page.evaluate(()=>calls),initialRequests);
  await el('RangeToggle').click();
  await el('RangeFrom').fill('01.01.2027');await el('RangeTo').fill('16.01.2027');
  await el('RangeApply').click();
@@ -87,13 +108,23 @@ async function run(engine,width,theme){
  await el('RangeToggle').click();
  await el('RangeFrom').fill('10.01.2027');await el('RangeTo').fill('16.01.2027');
  await el('RangeApply').click();
+ // The preceding day is missing too. Do not shift into a known gap.
  await el('Coverage').getByRole('button',{name:'Показать по 15.01'}).click({timeout:3000});
+ assert.equal(await el('From').inputValue(),'2027-01-10');
  assert.equal(await el('To').inputValue(),'2027-01-15');
  await el('Presets').getByText('Прибыль').click();
+ await el('RangeToggle').click();
+ await el('RangePopover').getByText('Последние 7 дней').click();
+ await el('RangeApply').click();
+ await el('Coverage').getByRole('button',{name:'Показать 7 дней по 14.01'}).click();
+ assert.equal(await el('From').inputValue(),'2027-01-08');
+ assert.equal(await el('To').inputValue(),'2027-01-14');
+ assert.equal(await el('Compared').textContent(),'01.01–07.01');
  await checkPeriod('07.12.2026','20.12.2026','23.11–06.12');
  assert.equal(await el('Legend').locator('i').count(),3);
  await el('Presets').getByText('Заказы').click();
  assert.match(await el('Coverage').textContent(),/13 из 14/);
+ assert.match(await el('Coverage').textContent(),/Нет данных за 09.12/);
  assert.equal(await el('Cards').locator('strong').first().textContent(),'—');
  const callsBeforeFocus=await page.evaluate(()=>calls);
  const selectedCard=el('Cards').getByRole('button',{name:/^Отменено из заказов/});
@@ -109,8 +140,11 @@ async function run(engine,width,theme){
      parseFloat(line(2,'cb-current').strokeWidth)>3&&+line(2,'cb-previous').opacity>.7&&+line(0,'cb-previous').opacity<.25;
  },null,{timeout:2500});
  await layout();
- if(process.env.CHART_PREVIEW)await page.locator('#secDailyAnalytics').screenshot({animations:'disabled',path:process.env.CHART_PREVIEW+'-orders-'+width+'.png'});
+ await capture('orders-');
+ await svg.evaluate(p=>p.scrollIntoView({block:'center',behavior:'instant'}));
+ await page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));
  await svg.press('ArrowRight');
+ assert.equal(await svg.getAttribute('aria-describedby'),'chartsTip');
  assert.match(await el('Tip').locator('.cb-tip-active').textContent(),/Отменено из заказов/);
  await svg.press('End');
  assert.match(await el('Tip').locator('b').textContent(),/20\.12.*06\.12/);
@@ -121,6 +155,10 @@ async function run(engine,width,theme){
  assert.equal(await el('Table').locator('tbody tr:first-child th small').textContent(),'23.11');
  assert.equal(await el('Table').locator('tfoot tr').count(),1);
  await svg.press('Escape');
+ assert(await el('Tip').isHidden());
+ await el('Legend').getByText('Все линии').click();
+ assert.equal(await el('Cards').locator('[aria-pressed=true]').count(),0);
+ assert.equal(await svg.locator('.cb-active').count(),0);
  await ordersLegend.click();
  assert.equal(await svg.locator('.cb-active[data-line="0"]').count(),2);
  assert.equal(await selectedCard.getAttribute('aria-pressed'),'false');
@@ -133,18 +171,24 @@ async function run(engine,width,theme){
  await el('Cards').getByRole('button',{name:/^Чистая прибыль/}).click();
  assert.equal(await el('Cards').locator('[aria-pressed=true]').count(),1);
  await el('Cards').getByRole('button',{name:/^Сумма продаж/}).click();
- if(process.env.CHART_PREVIEW)await page.locator('#secDailyAnalytics').screenshot({animations:'disabled',path:process.env.CHART_PREVIEW+'-'+width+'.png'});
+ await capture('');
  const before=await page.evaluate(()=>calls);
  await el('Plot').evaluate(p=>p.scrollIntoView({block:'center',behavior:'instant'}));
  await page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));
  await el('Plot').hover({position:{x:145,y:102}});
  assert(await el('Tip').isVisible());
  const tip=await el('Tip').boundingBox();
- assert(tip.x>=0&&tip.x+tip.width<=width&&tip.y>=0&&tip.y+tip.height<=1100);
+ assert(tip.x>=0&&tip.x+tip.width<=width&&tip.y>=0&&tip.y+tip.height<=height);
  assert.equal(await el('Tip').locator('strong').count(),3);
  if(process.env.CHART_PREVIEW)await page.screenshot({path:process.env.CHART_PREVIEW+'-tip-'+width+'.png',animations:'disabled'});
  await el('Tab').hover();
  assert(!await el('Tip').isVisible());
+ if(width<600){
+   await svg.tap({position:{x:140,y:115}});
+   assert(await el('Tip').isVisible());
+   await el('Legend').getByText('Все линии').tap();
+   assert(await el('Tip').isHidden());
+ }
  // Click the X itself, including when its checkbox is hidden by the search.
  const removeChip=async id=>{
    const chip=el('Selected').locator('[data-drop="'+id+'"]');
@@ -154,12 +198,26 @@ async function run(engine,width,theme){
    assert.equal(await chip.count(),0);
  };
  await el('Choose').click();
+ if(width<600)assert(!(await el('Search').evaluate(e=>e===document.activeElement)));
+ for(const [term,id] of [['ДРР по заказам','orderDrr'],['маржа','margin'],['CPC','cpc'],['Конверсия в корзину','openCart'],['продаж сумма','sales'],['выручка','sales'],['заказы','orders']]){
+   await el('Search').fill(term);
+   assert.equal(await el('Choices').locator('input[value="'+id+'"]').count(),1,term);
+ }
+ await el('Search').fill('zzz-no-match');
+ await el('Choices').getByText('Очистить поиск').click();
+ assert.equal(await el('Search').inputValue(),'');
  await el('Choices').locator('input[value=qty]').check();
+ assert(await el('Limit').isVisible());
+ assert(await el('Selected').evaluate(e=>e.scrollHeight<=e.clientHeight+1));
+ assert(await el('Choices').locator('input[value=logistics]').isDisabled());
+ assert((await el('Choices').boundingBox()).height>90);
+ if(process.env.CHART_PREVIEW)await el('Dialog').screenshot({path:process.env.CHART_PREVIEW+'-limit-'+width+'.png',animations:'disabled'});
  await el('Apply').click();
  assert.equal(await el('Plot').locator('svg > g[stroke]').count(),8);
  await el('Choose').click();
  await el('Search').fill('Логистика');
  await removeChip('qty');
+ assert(await el('Limit').isHidden());
  assert.equal(await el('Cards').locator('.cb-card').count(),3,'X removes the card immediately');
  assert.equal(await el('Plot').locator('svg > g[stroke]').count(),6);
  assert.equal(await el('Count').textContent(),'3 / 4');
@@ -189,7 +247,7 @@ async function run(engine,width,theme){
  assert.equal(await el('Plot').locator('svg').count(),0);
  await el('Close').click();
  assert(await el('Cards').locator('.cb-empty').isVisible());
- await el('Choose').click();
+ await el('Cards').getByRole('button',{name:'добавьте показатели'}).click();
  assert.equal(await el('Selected').getByRole('button').count(),0);
  await el('Choices').locator('input[value=profit]').check();
  await el('Close').click();
@@ -226,9 +284,43 @@ async function run(engine,width,theme){
  assert.equal(await el('Plot').locator('.cb-active').count(),1);
  assert.equal(await el('Plot').locator('.cb-previous').count(),0);
  await el('Step').getByText('Месяцы').click();
+ assert.match(await el('Note').textContent(),/одну точку/);
+ // Keep the investigation across a detour, while clearing private report rows.
+ const sku=await el('ArticleName').textContent();
+ await page.locator('#unitTab').click();
+ assert.equal(await el('Cards').textContent(),'');
+ assert.equal(await el('ArticleName').textContent(),'Весь магазин');
+ assert.equal(await el('Choices').textContent(),'');
+ await page.locator('#unitTab').press('ArrowRight');
+ await el('Plot').locator('svg').waitFor();
+ assert.equal(await el('ArticleName').textContent(),sku);
+ assert.equal(await el('From').inputValue(),'2026-12-07');
+ assert.equal(await el('Step').locator('[aria-pressed=true]').textContent(),'Месяцы');
+ assert.equal(await el('Presets').locator('[aria-pressed=true]').textContent(),'Остатки');
+ assert.equal(await el('Plot').locator('.cb-active').count(),1);
+ assert(!(await el('Compare').isChecked()));
  await el('Table').locator('summary').click();
  assert(await el('Table').locator('table').isVisible());
  if(width<=640)assert(await el('Table').locator('div').evaluate(p=>p.scrollWidth<=p.clientWidth+1));
+ await el('Article').click();
+ await el('Search').fill('xxx-not-a-product');
+ assert(await el('Choices').getByText('Артикул не найден.').isVisible());
+ await el('Whole').click();
+ await el('Plot').locator('svg').waitFor();
+ assert.equal(await el('ArticleName').textContent(),'Весь магазин');
+ await el('Choose').click();
+ await el('Search').fill('итого к перечислению');
+ await el('Choices').locator('input[value=payout]').check();
+ await el('Apply').click();
+ await el('Article').click();
+ await el('Choices').getByRole('button',{name:'B',exact:true}).click();
+ await el('Plot').locator('svg').waitFor();
+ assert.match(await el('Coverage').textContent(),/Только для всего магазина.*Итого к перечислению/);
+ assert.equal(await el('Count').textContent(),'3 / 4');
+ await el('Article').click();
+ await el('Whole').click();
+ await el('Plot').locator('svg').waitFor();
+ assert.equal(await el('Count').textContent(),'4 / 4');
  await page.evaluate(()=>WBDaily.setContext({...ctx,marketplace:'ozon'}));
  assert(await el('Tab').isHidden());assert(await el('Pane').isHidden());
  assert.equal(await el('Cards').textContent(),'');
@@ -246,6 +338,10 @@ async function run(engine,width,theme){
  assert(await page.locator('#advancedScope').isHidden());
  assert(await page.locator('#dailyPane').isHidden());assert(await page.locator('#unitPane').isHidden());
  assert.equal(await el('Presets').getByText('Остатки').count(),0);
+ assert.equal(await el('Presets').locator('[aria-pressed=true]').textContent(),'Прибыль');
+ assert.equal(await el('Step').locator('[aria-pressed=true]').textContent(),'Дни');
+ assert(await el('Compare').isChecked());
+ assert(!(await el('Table').evaluate(t=>t.open)));
  await page.evaluate(()=>document.querySelector('#unitTab').click());
  assert(await el('Pane').isVisible());
  await layout();
@@ -266,7 +362,7 @@ async function run(engine,width,theme){
    // publish the first account's delayed response into the next session.
    await page.evaluate(()=>{
      window.waiting=[];
-     const api=WBApi.cabinet;
+     const api=window.realFixture=WBApi.cabinet;
      WBApi.cabinet=(...args)=>new Promise(resolve=>waiting.push({month:args[1],resolve:()=>resolve(api(...args))}));
      WBDaily.setContext(member);
      document.getElementById('chartsCompare').click();
@@ -290,6 +386,15 @@ async function run(engine,width,theme){
    assert.equal(await el('Cards').textContent(),'');
    assert.equal(await el('Table').locator('table').count(),0);
    assert.equal(await el('Plot').locator('svg').count(),0);
+   await page.evaluate(()=>{WBApi.cabinet=(...args)=>args[1]==='2026-12'?Promise.reject(Error('Отчёт недоступен')):realFixture(...args);});
+   await el('Status').getByText('Повторить загрузку').click();
+   await el('Plot').locator('svg').waitFor();
+   assert.match(await el('Status').textContent(),/12.2026/);
+   const callsBeforeRetry=await page.evaluate(()=>{WBApi.cabinet=realFixture;return calls});
+   await el('Status').getByText('Повторить загрузку').click();
+   await el('Plot').locator('svg').waitFor();
+   assert.equal(await el('Status').textContent(),'');
+   assert.equal(await page.evaluate(()=>calls),callsBeforeRetry+1);
  }
  assert.deepEqual(errors,[]);
  console.log(engine.name(),width,theme,'OK');

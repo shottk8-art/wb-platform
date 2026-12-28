@@ -36,7 +36,7 @@
 <link rel="stylesheet" href="/assets/ozon-ads.css?v=20261204-ozon-ads1">
 <link rel="stylesheet" href="/assets/price-monitor.css?v=20261226-1">
 <link rel="stylesheet" href="/assets/workspace.css?v=20261217-audit1">
-<link rel="stylesheet" href="/assets/chart-builder.css?v=20261228-2">
+<link rel="stylesheet" href="/assets/chart-builder.css?v=20261228-3">
 </head>
 <body class="corbel">
 
@@ -616,7 +616,7 @@
             <button class="ghost small" type="button" id="chartsReload" title="Перечитать данные панели" aria-label="Обновить график"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 5v6h-6M3 19v-6h6M4 8a9 9 0 0 1 17 3M3 13a9 9 0 0 0 17 3"/></svg></button>
           </div>
         </div>
-        <div class="cb-tools"><div id="chartsPresets" aria-label="Подборки"></div>
+        <div class="cb-tools"><div id="chartsPresets" role="group" aria-label="Готовые подборки показателей"></div>
           <button type="button" id="chartsChoose" disabled aria-haspopup="dialog"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7h3m4 0h11M3 17h11m4 0h3M10 7a2 2 0 1 1-4 0 2 2 0 1 1 4 0m8 10a2 2 0 1 1-4 0 2 2 0 1 1 4 0"/></svg>Показатели <span id="chartsCount"></span></button>
         </div>
         <div id="chartsStatus" role="status" aria-live="polite"></div>
@@ -631,7 +631,7 @@
             <button type="button" data-step="month" aria-pressed="false">Месяцы</button>
           </div>
           </div>
-          <div id="chartsLegend"></div>
+          <div id="chartsLegend" role="group" aria-label="Выделить линию на графике"></div>
           <div id="chartsPlot"></div>
           <div id="chartsTip" role="tooltip" popover="manual" hidden></div>
           <div id="chartsNote"></div>
@@ -639,8 +639,10 @@
         </div>
         <dialog id="chartsDialog" aria-labelledby="chartsTitle">
           <div class="cb-tools"><h3 id="chartsTitle">Показатели</h3><button type="button" aria-label="Закрыть" class="ghost small" id="chartsClose"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 6 12 12M6 18 18 6"/></svg></button></div>
-          <input type="search" id="chartsSearch" aria-label="Поиск" autocomplete="off">
+          <input type="search" id="chartsSearch" aria-label="Поиск" autocomplete="off" aria-controls="chartsChoices">
           <div id="chartsSelected"></div>
+          <button type="button" id="chartsWhole" data-article="0" hidden>Весь магазин</button>
+          <div id="chartsLimit" role="status" hidden></div>
           <div id="chartsChoices"></div>
           <div class="cb-tools" id="chartsFooter"><span id="chartsCounter" role="status"></span><button type="button" id="chartsApply">Готово</button></div>
         </dialog>
@@ -874,7 +876,7 @@
 <script src="/assets/promo-range.js?v=20261119-period2"></script>
 <script src="/assets/daily-range.js?v=20261119-period2"></script>
 <script src="/assets/chart-metrics.js?v=20261228-2"></script>
-<script src="/assets/chart-builder.js?v=20261228-2"></script>
+<script src="/assets/chart-builder.js?v=20261228-3"></script>
 <script src="/assets/daily-analytics.js?v=20261223-5"></script>
 <script src="/assets/unit-calculator.js?v=20261204-calculator1"></script>
 <script src="/assets/unit-economics.js?v=20261204-calculator1"></script>

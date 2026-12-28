@@ -29,7 +29,9 @@
   #secDailyAnalytics:has(#chartsTab:not([hidden])) [role=tabpanel]{clear:both}
 }
 #chartsPresets button[aria-pressed=true],#chartsChoices button[aria-pressed=true]{color:var(--accent);background:var(--accent-soft);font-weight:700}
-#chartsStatus:not(:empty){margin:12px 0;color:var(--ink-soft)}
+#chartsStatus:not(:empty){margin:12px 0;color:var(--ink-soft);overflow-wrap:anywhere;line-height:1.55}
+#chartsPane :is(#chartsStatus,.cb-empty) button,#chartsChoices p+button{padding:4px 5px;border:none;box-shadow:none;background:transparent;color:var(--accent);font-weight:650;text-decoration:underline;text-underline-offset:3px;white-space:normal}
+#chartsPane button:focus-visible,#chartsPane summary:focus-visible,#chartsPlot>svg:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 #chartsPane[aria-busy=true] #chartsStatus::before{content:'';display:inline-block;width:12px;height:12px;border-radius:50%;border:2px solid var(--line);border-top-color:var(--accent);margin-right:8px;vertical-align:-3px;animation:cb-spin .8s linear infinite}
 #chartsCards .cb-card button[aria-pressed=true] strong{color:#fff}
 #chartsPane .cb-card>button:first-child strong{color:inherit}
@@ -72,9 +74,12 @@
 #chartsLegend button{min-width:0;max-width:100%;padding:5px 7px;min-height:28px;height:auto;white-space:normal;overflow-wrap:anywhere;line-height:1.45;text-align:left;border:0;border-radius:8px;box-shadow:none;background:transparent;color:inherit;transition:background .18s,color .18s}
 #chartsLegend button:hover{background:var(--surface-2);color:var(--ink)}
 #chartsLegend button[aria-pressed=true]{background:color-mix(in srgb,var(--series) 12%,transparent);color:var(--ink);font-weight:700}
+#chartsLegend button[data-line="-1"]{gap:5px;font-weight:600}
+#chartsLegend button[data-line="-1"]::before{content:'';width:12px;height:2px;border-radius:2px;background:currentColor;box-shadow:0 -4px,0 4px;opacity:.7}
 #chartsLegend button:focus-visible{outline:2px solid var(--series);outline-offset:1px}
 #chartsPane :is(#chartsLegend,#chartsSelected,#chartsTip) i{width:8px;height:8px;flex:none;border-radius:50%;background:var(--series)}
-#chartsLegend .cb-prior{margin-left:auto;min-width:0;overflow-wrap:anywhere;color:var(--ink-mute)}
+#chartsLegend .cb-prior{margin-left:auto;min-width:0;overflow-wrap:anywhere;color:var(--ink-mute);flex-wrap:wrap;row-gap:2px}
+#chartsLegend .cb-prior span{font-variant-numeric:tabular-nums}
 #chartsLegend .cb-prior::before{content:'';width:18px;border-top:2px dashed currentColor}
 #chartsPane .cb-panel .cb-tools{margin-bottom:10px}
 #chartsPane .cb-segment button{min-height:26px;padding:5px 11px}
@@ -89,6 +94,7 @@
 #chartsPlot .cb-current.cb-active{stroke-width:2.8}
 #chartsPlot :is(.cb-area,.cb-halo,.cb-detail-point){opacity:0;transition:opacity .2s var(--ease)}
 #chartsPlot .cb-active .cb-area{opacity:.72}
+#chartsPlot svg:not(.cb-focused) .cb-area{opacity:.38}
 #chartsPlot .cb-focused .cb-current{stroke-width:1.8;opacity:.32}
 #chartsPlot .cb-focused .cb-previous{stroke-width:1.4;opacity:.17}
 #chartsPlot .cb-focused .cb-previous.cb-active{stroke-width:2.25;opacity:.76}
@@ -133,11 +139,9 @@
 #chartsTable[data-focus="0"] [data-metric="0"],#chartsTable[data-focus="1"] [data-metric="1"],
 #chartsTable[data-focus="2"] [data-metric="2"],#chartsTable[data-focus="3"] [data-metric="3"]{background:var(--accent-soft);color:var(--ink);font-weight:700}
 #chartsTable tbody tr:hover th{background:var(--surface-2)}
-#chartsFreshness{display:flex;gap:4px 14px;align-items:center;flex-wrap:wrap;margin:-3px 0 14px;font-size:12px;line-height:1.5;color:var(--ink-soft)}
-#chartsFreshness span{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
-#chartsFreshness span::before{content:'';width:6px;height:6px;border-radius:50%;background:var(--accent)}
-#chartsFreshness span:nth-child(2)::before{background:var(--good)}
-#chartsFreshness span:nth-child(3)::before{background:var(--violet)}
+#chartsFreshness{display:flex;gap:4px 18px;align-items:center;flex-wrap:wrap;margin:-3px 0 14px;font-size:12px;line-height:1.5;color:var(--ink-soft)}
+#chartsFreshness span{white-space:nowrap;position:relative}
+#chartsFreshness span+span::before{content:'';position:absolute;left:-9px;top:3px;bottom:3px;border-left:1px solid var(--line-strong)}
 #chartsCoverage button{min-height:0;padding:0 2px;background:transparent;color:var(--accent);border:0;border-radius:3px;box-shadow:none;text-decoration:underline;text-underline-offset:3px}
 #chartsDialog{width:min(500px,calc(100vw - 24px));height:min(685px,90dvh);max-height:90dvh;padding:18px;background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:18px;box-shadow:0 20px 72px #0f143040;box-sizing:border-box;margin:auto;overflow:hidden}
 #chartsDialog[open]{display:flex;flex-direction:column;animation:cb-enter .25s var(--ease)}
@@ -146,8 +150,15 @@
 #chartsSearch{width:100%;padding:11px 12px;min-height:42px}
 #chartsDialog #chartsSearch:focus{border-color:var(--accent);outline:2px solid var(--accent-soft);outline-offset:0;box-shadow:none}
 #chartsPane #chartsClose{display:grid;place-items:center}
-#chartsChoices{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;margin:12px -5px 0;padding:0 5px}
+#chartsChoices{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;margin:10px -5px 0;padding:0 5px}
+#chartsLimit{padding:8px 10px;margin-top:8px;border-radius:8px;color:var(--ink-soft);background:var(--accent-soft);font-size:12px;line-height:1.4}
+#chartsChoices p{margin:18px 0 4px;text-align:center;color:var(--ink-soft)}
+#chartsChoices p+button{justify-content:center}
+#chartsPane #chartsWhole{display:flex;align-items:center;justify-content:space-between;margin-top:10px;min-height:40px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--ink);box-shadow:none;font-weight:650}
+#chartsPane #chartsWhole:hover,#chartsPane #chartsWhole[aria-pressed=true]{background:var(--accent-soft);color:var(--accent)}
+#chartsPane :is(#chartsWhole,#chartsChoices button)[aria-pressed=true]::after{content:'';margin:0 5px 2px auto;width:6px;height:11px;flex:none;border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(45deg)}
 #chartsChoices h4{margin:16px 8px 6px;color:var(--ink-mute);font-size:12px}
+#chartsChoices h4:first-child{margin-top:5px}
 #chartsChoices label,#chartsChoices button{display:flex;align-items:center;justify-content:flex-start;gap:12px;padding:10px 9px;border-radius:8px;color:var(--ink);font-size:13px;cursor:pointer;line-height:1.5;margin:0;overflow-wrap:anywhere;text-align:left}
 #chartsChoices button{width:100%;white-space:normal}
 #chartsChoices small{display:block;color:var(--ink-mute);font-weight:450;font-size:11px}
@@ -170,14 +181,15 @@
   #secDailyAnalytics:has(#chartsTab:not([hidden])) .advanced-marketplace{margin-bottom:12px}
   #chartsPane .cb-filters,#chartsArticle,#chartsChoose{width:100%;max-width:none}
   #chartsRangeToggle{flex:1;font-size:12px;padding:5px 6px}
-  #chartsPresets button{flex:auto;padding:6px 8px}
-  #chartsPresets{width:100%;justify-content:space-between}
+  #chartsPresets button{grid-column:span 4;padding:6px 3px;min-height:36px;white-space:normal}
+  #chartsPresets:has(button:nth-child(7)) button:nth-child(-n+4){grid-column:span 3}
+  #chartsPresets{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));width:100%;gap:3px}
   #chartsPane #chartsRangeToggle{justify-content:center}
   #chartsCards .cb-card>button:first-child{min-height:115px;padding:12px 10px 10px;gap:7px}
   #chartsCards .cb-card>button:first-child strong{font-size:clamp(15px,4.1vw,20px)}
   #chartsCards .cb-key{font-size:11px;gap:4px}
-  #chartsFreshness{column-gap:9px;font-size:11px}
-  #chartsFreshness span{gap:4px}
+  #chartsFreshness{column-gap:12px;font-size:11px}
+  #chartsFreshness span+span::before{left:-6px}
   #chartsTable>div{max-height:min(65dvh,500px);overscroll-behavior:contain}
   #chartsTable table,#chartsTable :is(tbody,tfoot,tr){display:block;width:100%;min-width:0}
   #chartsTable thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
@@ -190,26 +202,33 @@
   #chartsTable td small{margin-top:2px}
   #chartsCards .cb-spark{height:23px}
   #chartsLegend{font-size:11px;gap:2px 6px}
-  #chartsLegend button{min-height:33px}
+  #chartsLegend button{min-height:36px}
   #chartsLegend .cb-prior{padding-left:7px}
   #chartsLegend .cb-prior{margin-left:0}
   #chartsPane .cb-tools:first-child .cb-filters{order:-1}
   #chartsPane .cb-compare{gap:6px}
   #chartsPane #chartsArticle{max-width:100%}
   #chartsPane .cb-segment{width:100%;flex-wrap:nowrap}
-  #chartsPane .cb-segment button{flex:1}
+  #chartsPane .cb-segment button{flex:1;min-height:34px}
   #chartsPane #chartsDialog h3{max-width:calc(100% - 55px)}
   #chartsPane #chartsDialog{padding:14px}
-  #chartsSelected button{font-size:11px}
-  #chartsSelected{max-height:80px}
+  #chartsSelected button{font-size:11px;min-height:34px;gap:4px;padding:4px 6px}
+  #chartsSelected{max-height:min(28dvh,155px);gap:5px}
   #chartsSearch{font-size:16px}
   #chartsPane #chartsChoose{min-height:42px}
   #chartsPane .cb-panel .cb-tools{margin-bottom:14px}
   #chartsPane h3{font-size:15px}
-  #chartsPane .cb-compare{font-size:11px}
-  #chartsCards [data-remove]{right:1px;top:5px}
+  #chartsPane .cb-compare{font-size:12px;min-height:34px}
+  #chartsCards [data-remove]{right:1px;top:2px;height:36px;width:36px}
+  #chartsCards .cb-key{padding-right:23px}
+  #chartsPane summary{min-height:32px}
 }
 @media(max-width:359px){
+  #chartsSelected button{padding:4px;gap:3px}
+  #chartsPane .cb-compare{display:grid;grid-template-columns:auto minmax(0,1fr);gap:2px 8px}
+  #chartsCompared{grid-column:2}
+  #chartsPresets button{font-size:11px}
+  #chartsLegend .cb-prior span{margin-left:25px}
   #chartsCards:has(.cb-card .cb-key){grid-template-columns:1fr}
   #chartsCards .cb-card>button:first-child{min-height:103px;display:grid;grid-template-columns:minmax(0,1fr) 32%;align-items:center}
   #chartsCards .cb-key,#chartsCards .cb-detail{grid-column:1/-1}
@@ -227,8 +246,9 @@
   #chartsDialog .cb-tools{margin-bottom:6px}
   #chartsSelected{max-height:48px}
   #chartsSelected:not(:empty),#chartsChoices{margin-top:6px}
+  #chartsLimit{padding:3px 6px;margin-top:4px;font-size:11px}
   #chartsPane #chartsFooter{padding-top:6px}
-  #chartsTip{padding:9px 12px;font-size:11px;line-height:1.3}
+  #chartsTip{padding:9px 12px;font-size:11px;line-height:1.3;width:min(360px,calc(100vw - 16px))}
   #chartsTip div{margin-top:4px}
 }
 #secDailyAnalytics[data-charts-only=true] :is(.advanced-marketplace,#advancedTabs,#dailyPane,#unitPane,#advancedWbMethod){
