@@ -109,11 +109,16 @@ export function rub(value: bigint) {
   const negative = value < 0n, abs = negative ? -value : value;
   return `${negative ? "-" : ""}${abs / 100n}.${String(abs % 100n).padStart(2, "0")}`;
 }
+// The same sign must be used for seller prices, transfers, cashback and units.
+// Some report rows have only the operation name.
+export function financialDocument(row:Record<string,unknown>){
+  return String(row.docTypeName||'').trim().toLowerCase() || String(row.sellerOperName||'').trim().toLowerCase();
+}
 export function summarize(rows: Record<string, unknown>[]) {
   const totals: Record<string, bigint> = {};
   const deductions = new Map<string, { amount: bigint; count: number }>();
   for (const row of rows) {
-    const sign = String(row.docTypeName || "").toLowerCase() === "возврат" ? -1n : 1n;
+    const sign = financialDocument(row)==='возврат' ? -1n : 1n;
     for (const key of ["retailAmount", "forPay", "deliveryService", "paidStorage", "paidAcceptance", "penalty", "deduction", "cashbackAmount", "cashbackDiscount", "cashbackCommissionChange"]) {
       const signed = ["retailAmount", "forPay", "cashbackAmount", "cashbackDiscount", "cashbackCommissionChange"].includes(key);
       totals[key] = (totals[key] || 0n) + cents(row[key]) * (signed ? sign : 1n);

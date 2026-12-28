@@ -1,4 +1,4 @@
-import {ApiError, cents, rub, validateKey} from './core.ts';
+import {ApiError, cents, financialDocument, rub, validateKey} from './core.ts';
 import {articleKey} from './articles.ts';
 import {monitoredStock} from './stock-scope.ts';
 import {deferRequest} from './rate-limit.ts';
@@ -17,7 +17,7 @@ export function chartDetails(previous:any,rows:any[],dateOf:(v:any)=>string|null
     const key=articleKey(row.vendorCode||row.nmId),id=JSON.stringify([day,key]);
     const b=groups.get(id)||{day,key,gross:0,returns:0,grossSales:'0.00',returnSales:'0.00',acquiring:'0.00',subscription:'0.00'};
     const operation=String(row.sellerOperName||'').trim().toLowerCase();
-    const refund=String(row.docTypeName||operation).trim().toLowerCase()==='возврат';
+    const refund=financialDocument(row)==='возврат';
     if(['продажа','возврат'].includes(operation)){
       const sale=saleOf(row);
       if(sale==null)return;
@@ -108,6 +108,6 @@ export function chartStock(snapshot:any){
     byId.set(id,p);
   }
   return [...byId.values()].filter(p=>p.seen||p.orders28>0).map(({sizes,sizeSource,seen,...p})=>
-    seen?{...p,sizes:sizeSource==='unknown'?null:sizes.size,sizesVerified:true}:
+    seen?{...p,sizes:sizeSource==='unknown'?null:sizes.size,sizesVerified:true,demandVersion:2}:
       {nm:p.nm,article:p.article,orders28:p.orders28,rating:p.rating,demandOnly:true});
 }

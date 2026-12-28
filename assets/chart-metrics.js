@@ -10,7 +10,7 @@
     field(id,label,unit,hint,{inputs,fn,...options});
   }
   function ratio(id,label,a,b,unit=pct,hint='',factor=unit===pct?100:1,options={}){
-    formula(id,label,unit,hint||all[a].label+' / '+all[b].label,[a,b],(x,y)=>y>0?x/y*factor:null,options);
+    formula(id,label,unit,hint||all[a].label+' / '+all[b].label,[a,b],(x,y)=>y>0?x/y*factor:null,{...options,denominator:b});
   }
   const shop={only:store},product={only:sku};
   group='Продажи';
@@ -46,12 +46,14 @@
   field('buyoutSum','Сумма выкупов из заказов');
   field('cancelCount','Отменено из заказов',count);
   field('cancelSum','Сумма отмен');
+  formula('pendingOrders','Без выкупа и отмены',count,'Заказали минус выкупленные и отменённые единицы по дате заказа. Статусы могут измениться при обновлении WB.',
+    ['orders','buyoutCount','cancelCount'],(n,b,c)=>n>=b+c?n-b-c:null);
   ratio('orderPrice','Средняя цена заказа','orderSum','orders',money);
   ratio('openCart','Карточка → корзина','cartCount','openCount');
-  ratio('cartOrder','Корзина → заказ','orders','cartCount');
+  ratio('cartOrder','Корзина → заказ','orders','cartCount',pct,'Заказанные единицы / добавления в корзину за период. Товар могли добавить раньше, поэтому отношение может превышать 100%.');
   ratio('openOrder','Карточка → заказ','orders','openCount');
   ratio('cancelRate','Доля отмен','cancelCount','orders');
-  formula('buyoutRate','Процент выкупа',pct,'Выкупы / (выкупы + отмены) по дате оформления. Заказы в пути исключены.',['buyoutCount','cancelCount'],(x,y)=>x+y>0?100*x/(x+y):null);
+  formula('buyoutRate','Процент выкупа',pct,'Выкупы / (выкупы + отмены) по дате оформления. Единицы без выкупа и отмены в расчёт не входят.',['buyoutCount','cancelCount'],(x,y)=>x+y>0?100*x/(x+y):null);
   ratio('salesOrders','Продажи к заказам','qty','orders',pct,'Выкупили за период / заказали за период. Даты операций могут относиться к разным заказам.');
   group='Расчёты с WB';
   field('payout','Итого к перечислению',money,'Выплата WB до налога и себестоимости.',shop);
@@ -115,6 +117,9 @@
   ratio('cover','На сколько хватит','stock','orders28','дн.','Остаток / среднее количество заказов в день за 28 дней.',28);
   field('rating','Рейтинг по отзывам','★','Рейтинг на дату ежедневного снимка карточки.',{...snap,...product});
 
+  // Keep the result of monetary addition/subtraction at ledger precision.
+  // Otherwise equal sums such as 0.1+0.2 and 0.3 show a spurious increase.
+  const additiveMoney=new Set(['spp','total','grossProfit','fee','ads','wb','services']);
   function prepare(reports){
     const days=new Map(),months=new Map();
     for(const r of reports){
@@ -131,7 +136,10 @@
       let v=null;
       if(m.inputs){
         const args=m.inputs.map(read);
-        if(args.every(Number.isFinite))v=m.fn(...args);
+        if(args.every(Number.isFinite)){
+          v=m.fn(...args);
+          if(v!=null&&additiveMoney.has(id))v=Math.round(v*100)/100;
+        }
       }else if(m.last)v=data.days.get(to)?.[id];
       else{
         let n=0;

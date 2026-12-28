@@ -1,5 +1,5 @@
 import {CHART_SHOP,funnelExtra} from './chart-collection.ts';
-import { ApiError, cents, rub, summarize, validateKey, validatePeriod, validateShopId } from './core.ts';
+import { ApiError, cents, financialDocument, rub, summarize, validateKey, validatePeriod, validateShopId } from './core.ts';
 import { advertising, economy, ECONOMY_REVISION } from './economy.ts';
 import { articleKey, costCatalogue, hasCostPrice } from './articles.ts';
 import {deferRequest} from './rate-limit.ts';
@@ -295,7 +295,7 @@ export function buyoutValue(row: any): bigint | null {
   try {
     const price = cents(row.retailPriceWithDisc);
     if (price < 0n) return null;
-    const document = String(row.docTypeName || operation).trim().toLowerCase();
+    const document = financialDocument(row);
     if (!['продажа','возврат'].includes(document)) return null;
     return (document === 'возврат' ? -1n : 1n) * BigInt(quantity) * price;
   } catch { return null; }
@@ -321,8 +321,12 @@ export function aggregateFinanceRows(rows: any[], cursor = '0') {
     if (!article) continue;
     const row = products.get(article) || {article,name:text(p.title),bought_qty:0,for_pay:0n,revenue:0n,sales_revenue:0n};
     if (!row.name) row.name = text(p.title);
-    const sign = p.docTypeName === 'Возврат' ? -1 : 1;
-    if (['Продажа','Возврат'].includes(p.sellerOperName)) {row.bought_qty += sign*Number(p.quantity || 0);bought += sign*Number(p.quantity || 0);}
+    const sign = financialDocument(p)==='возврат' ? -1 : 1;
+    if (['продажа','возврат'].includes(String(p.sellerOperName||'').trim().toLowerCase())) {
+      const quantity=sign*Number(p.quantity || 0);
+      row.bought_qty += quantity;
+      bought += quantity;
+    }
     row.for_pay += BigInt(sign)*cents(p.forPay); row.revenue += BigInt(sign)*cents(p.retailAmount);
     row.sales_revenue = row.sales_revenue == null || sale == null ? null : row.sales_revenue + sale;
     products.set(article,row);

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {createRequire} from 'node:module';
 import {CHART_SHOP,chartDetails,chartStock,funnelRows,collectFunnel} from '../supabase/functions/wb-api/chart-collection.ts';
-import {financeChart,readCharts,memberCharts,funnelTotals,stockTotals} from '../supabase/functions/wb-api/charts.ts';
+import {financeChart,readCharts,memberCharts,funnelTotals,stockTotals,legacyDemand} from '../supabase/functions/wb-api/charts.ts';
 import {costCatalogue} from '../supabase/functions/wb-api/articles.ts';
 import {actionSections} from '../supabase/functions/wb-api/sections.ts';
 import {aggregateFinanceRows,adsSnapshot,buyoutValue,orderPage,readCabinet} from '../supabase/functions/wb-api/cabinet.ts';
@@ -24,12 +24,34 @@ const rows=[
 ];
 const model=aggregateFinanceRows(rows,'5');
 model.daily=aggregateDailyFinance(rows,period,'5');model.unit=aggregateUnitFinance(rows,'5');
+// All layers need to apply the same quantity and money signs.
+for(const docTypeName of [' ВОЗВРАТ ','возврат',undefined,' ']){
+  const edited=[{...rows[0],sellerOperName:' продажа '},{...rows[1],sellerOperName:' ВОЗВРАТ ',docTypeName}];
+  const normalized=aggregateFinanceRows(edited);
+  assert.equal(normalized.bought_qty,2);
+  assert.equal(normalized.totals.salesAmount,'2000.00');
+  assert.equal(normalized.totals.forPay,'1400.00');
+  assert.equal(normalized.products[1].for_pay,'-700.00');
+  assert.equal(aggregateDailyFinance(edited,period).days[dateTo].quantity,-1);
+  assert.equal(aggregateUnitFinance(edited).buckets[0].quantity,2);
+  const detail=chartDetails(null,edited,operationDay,buyoutValue).items[1];
+  assert.equal(detail.returns,1);assert.equal(detail.acquiring,'-8.00');
+}
 const before={row_count:1,chart_details:chartDetails(null,rows.slice(0,1),operationDay,buyoutValue)};
 model.chart_details=chartDetails(before,rows.slice(1),operationDay,buyoutValue);
 assert.equal(chartDetails({row_count:1},rows.slice(1),operationDay,buyoutValue),undefined);
 const raw={data:{currency:'RUB',products:[{product:{nmId:17,vendorCode:'SKU'},statistic:{selected:{period:{start:dateFrom,end:dateFrom},orderCount:4,orderSum:4000,cartCount:10,openCount:50,buyoutCount:2,buyoutSum:2000,cancelCount:1,cancelSum:1000}}}]}};
 const funnel=funnelRows(raw,dateFrom,orderPage),totals=funnelTotals(funnel,'sku');
 assert.equal(totals.openCount,50);assert.equal(totals.addToWishlist,null);
+assert.equal(M.evaluate(M.prepare([{days:[{date:dateFrom,...totals}]}]),dateFrom,dateFrom)('pendingOrders'),1);
+const incoherent=funnelTotals([...funnel,{...funnel[0],orders:1,cancelCount:0}],'');
+assert.equal(incoherent.orders,5);assert.equal(incoherent.buyoutCount,null);
+assert.equal(funnelTotals([{orders:1.5,orderSum:-10}],'').orderSum,null);
+assert.equal(funnelTotals([{orders:1.5,orderSum:-10}],'').orders,null);
+const empty=M.evaluate(M.prepare([{days:[{date:dateFrom,orders:0,buyoutCount:0,cancelCount:0,internal:.10,media:.20}]}]),dateFrom,dateFrom);
+assert.equal(empty('pendingOrders'),0);assert.equal(empty('buyoutRate'),null);
+assert.equal(empty('ads'),.30);
+assert.equal(M.evaluate(M.prepare([{days:[{date:dateFrom,orders:1,buyoutCount:0}]}]),dateFrom,dateFrom)('pendingOrders'),null);
 assert.throws(()=>funnelRows(raw,dateTo,orderPage));
 const expenses=[{advertId:22,updTime:dateFrom+'T10:00:00+03:00',updSum:150,paymentType:'Баланс'}];
 const ad=campaignDebits(expenses,dateFrom,dateTo);
@@ -54,6 +76,15 @@ assert.equal(shopRows[1].acquiring,-8);
 assert.equal(skuRows[0].profit,1470);
 assert.equal(skuRows[1].profit,-640); // no allocation of shared subscription
 assert.equal(skuRows[0].clicks,20);
+// A product that only incurred ad spend must still be included.
+const noSale=structuredClone(job);
+noSale.summary.api_sources.orders.rows.push({nm_id:'18',vendor_code:'Other',orders_count:0,orders_amount:'0.00'});
+const campaignOnly=noSale.summary.api_sources.article_ads.campaigns[0];
+campaignOnly.nms[0].nm_id=campaignOnly.daily_stats.days[0].nms[0].nm_id='18';
+const noSaleCab=await readCabinet({},CHART_SHOP,period,job.id,{shop,costs,job:noSale,settings:[]});
+const onlyAds=financeChart(noSaleCab,noSale,'other',new Set());
+assert.equal(onlyAds[0].sales,0);assert.equal(onlyAds[0].internal,150);assert.equal(onlyAds[0].profit,-150);
+assert.equal(financeChart(noSaleCab,noSale,'sku',new Set())[0].internal,0);
 assert.equal(shopRows[0].adRevenue,2000);
 // The spend feed is independent of the financial statement. A completed
 // download may end two days later than the last posted financial operation.
@@ -134,6 +165,17 @@ assert.equal(comboTotals.stockCost,200);
 assert.equal(stockTotals(combo,'sku',new Map()).sizes,null);
 assert.equal(stockTotals(combo,'retired',new Map()).fbw,undefined);
 assert.equal(stockTotals([{article:'SKU',fbw:2,fbs:4,sizes:12}],'sku',new Map()).sizes,null);
+const oldStock=[{nm:'17',article:'Known',fbw:20,fbs:4,orders28:50}];
+const preceding=new Map(Array.from({length:28},(_,i)=>[D.add(dateFrom,-28+i),[
+  {nm:'17',article:'Known',orders:4},{nm:'18',article:'Retired',orders:i<7?1:0}
+]]));
+preceding.set(dateFrom,[{nm:'18',article:'Retired',orders:100}]);
+const supplement=legacyDemand(oldStock,dateFrom,preceding);
+assert.deepEqual(supplement,[{nm:'18',article:'Retired',orders28:7,demandOnly:true}]);
+const fixedStock=stockTotals([...oldStock,...supplement],'',new Map());
+assert.equal(fixedStock.orders28,57);assert.equal(fixedStock.fbw,20);assert.equal(fixedStock.fbs,4);
+preceding.delete(D.add(dateFrom,-28));
+assert.equal(legacyDemand(oldStock,dateFrom,preceding),null);
 const reports=[{days:[{date:dateFrom,fbw:90},{date:dateTo,...inventory}],month:{from:dateFrom,to:dateTo,orders:30}}];
 const r=M.evaluate(M.prepare(reports),dateFrom,dateTo);
 const history=M.prepare([{days:[{date:dateFrom,orders:11,orderSum:500,internal:100,media:5},{date:dateTo,orders:5,orderSum:1000,internal:45,media:0}],
@@ -183,6 +225,34 @@ assert.equal(limited.days[0].orders,4);assert.equal(limited.month.orders,4);
 for(const user of ['owner','logistics'])assert.equal((await memberCharts(authorized,CHART_SHOP,user,body)).stocks,true);
 const full=await readCharts(db,CHART_SHOP,{...body,article:'SKU'},true);
 assert.equal(full.days[0].stockCost,1200);assert.equal(full.days[0].profit,1470);
+// A legacy stock day at a month boundary needs the preceding month. The
+// extra read must remain shop-scoped, bounded and invisible in the graph.
+preceding.set(D.add(dateFrom,-28),[{nm:'18',article:'Retired',orders:1}]);
+let prefixCalls=0;
+const archive={from(name){
+  if(name!=='wb_chart_days')return db.from(name);
+  return {
+    select(fields){this.fields=fields;return this;},
+    eq(field,id){assert.equal(field,'shop_id');assert.equal(id,CHART_SHOP);return this;},
+    gte(field,start){this.start=start;return this;},
+    lte(field,end){
+      if(this.start===dateFrom)return {data:[{day:dateFrom,funnel,stock:oldStock}]};
+      prefixCalls++;
+      assert.equal(this.fields,'day,funnel');assert.equal(this.start,D.add(dateFrom,-28));assert.equal(end,D.add(dateFrom,-1));
+      return {data:[...preceding].filter(([d])=>d<dateFrom).map(([day,funnel])=>({day,funnel}))};
+    }
+  };
+}};
+const archiveDay=await readCharts(archive,CHART_SHOP,body,true);
+assert.equal(archiveDay.days[0].orders28,57);assert.equal(archiveDay.days[0].restoredDemand,7);
+assert(!archiveDay.articles.includes('Retired'));assert.equal(prefixCalls,1);
+const noStockAccess=await readCharts(archive,CHART_SHOP,body,false);
+assert.equal(noStockAccess.days[0].orders28,undefined);assert.equal(prefixCalls,1);
+const knownStock=await readCharts(archive,CHART_SHOP,{...body,article:'Known'},true);
+assert.equal(knownStock.days[0].orders28,50);assert.equal(prefixCalls,1);
+preceding.delete(D.add(dateFrom,-5));
+const shortHistory=await readCharts(archive,CHART_SHOP,body,true);
+assert.equal(shortHistory.days[0].orders28,null);assert.equal(shortHistory.days[0].fbw,20);
 const denied={from(){return {update(){return this},eq(){return this},gt(){return this},select(){return this},maybeSingle(){return {data:null}}}}};
 await assert.rejects(collectFunnel(denied,'used',()=>assert.fail(),orderPage),e=>e.status===403);
 const inv=M.evaluate(M.prepare([{days:[{date:dateFrom,fbw:2,fbs:4,qty:2},{date:dateTo,fbw:1,fbs:5,qty:1}]}]),dateFrom,dateTo);

@@ -211,10 +211,11 @@
 }
 @media(max-width:359px){
   #chartsCards:has(.cb-card .cb-key){grid-template-columns:1fr}
-  #chartsCards .cb-card>button:first-child{min-height:103px}
-  #chartsCards .cb-card>button:first-child strong{font-size:19px}
-  #chartsCards .cb-card .cb-spark{position:absolute;right:13px;width:32%;top:43px;height:20px}
-  #chartsCards .cb-card>button:first-child strong{max-width:64%}
+  #chartsCards .cb-card>button:first-child{min-height:103px;display:grid;grid-template-columns:minmax(0,1fr) 32%;align-items:center}
+  #chartsCards .cb-key,#chartsCards .cb-detail{grid-column:1/-1}
+  #chartsCards .cb-card>button:first-child strong{font-size:19px;min-width:0}
+  #chartsCards .cb-card>button:first-child:not(:has(.cb-spark)) strong{grid-column:1/-1}
+  #chartsCards .cb-card .cb-spark{grid-column:2;grid-row:2;margin:0;height:20px}
 }
 @media(prefers-reduced-motion:reduce){#chartsPane *,#chartsPane *::before{animation:none!important;transition:none!important}}
 

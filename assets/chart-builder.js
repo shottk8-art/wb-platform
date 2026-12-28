@@ -25,7 +25,7 @@
   const norm=s=>keyOf(s).replace(/ё/g,'е');
   const validMetric=m=>m&&!m.internal&&(!m.only||m.only===(article?'sku':'store'))&&(hasStocks||m.group!=='Запасы');
   const box=$('Plot'),dialog=$('Dialog'),search=$('Search'),from=$('From'),to=$('To');
-  const cache=new Map();
+  const cache=new Map(),pending=new Map();
   let active=false,identity='',generation=0,article='',articles=[],reports=[],hasStocks=false;
   let ids=presets['Прибыль'].slice(),step='day',mode='',selected=0,series=null,focusIndex=-1,geom=null;
   let manualDates=false,focused=false;
@@ -35,7 +35,7 @@
     to.value=D.add(bounds.max,-1);from.value=D.add(to.value,-13);picker.sync();
   };
   function reset(){
-    generation++;cache.clear();article='';articles=[];active=false;hasStocks=false;manualDates=false;
+    generation++;cache.clear();pending.clear();article='';articles=[];active=false;hasStocks=false;manualDates=false;
     reports=[];ids=presets['Прибыль'].slice();step='day';selected=0;focused=false;
     dialog.close();picker.close(false);clear();$('ArticleName').textContent='Весь магазин';
     $('ArticleName').removeAttribute('title');
@@ -61,6 +61,25 @@
     box.replaceChildren();$('Note').replaceChildren();$('Legend').replaceChildren();
     $('Table').hidden=true;$('Table').querySelector('div').replaceChildren();$('Tip').replaceChildren();
   }
+  // Toggling comparison and changing dates may need the same report. Share
+  // only that request. A context reset detaches every pending promise.
+  function readMonth(month,scope){
+    if(!allowed(window.WBApi.shopId,'wildberries'))throw Error('Магазин сменился');
+    const key=JSON.stringify([month,keyOf(scope)]),saved=cache.get(key);
+    if(saved&&Date.now()-saved.time<=180000)return saved.result;
+    if(pending.has(key))return pending.get(key);
+    const request=window.WBApi.cabinet('charts',month,false,{marketplace:'wildberries',article:scope})
+      .then(result=>{
+        if(!Array.isArray(result?.days))throw Error('Нет данных за месяц');
+        if(pending.get(key)===request){
+          cache.set(key,{time:Date.now(),result});
+          if(cache.size>36)cache.delete(cache.keys().next().value);
+        }
+        return result;
+      }).finally(()=>{if(pending.get(key)===request)pending.delete(key);});
+    pending.set(key,request);
+    return request;
+  }
   async function load(){
     if(!active)return;
     dialog.close();
@@ -68,31 +87,21 @@
     clear();reports=[];
     $('Status').textContent='Загружаем данные…';$('Pane').setAttribute('aria-busy','true');
     $('ArticleName').textContent=article||'Весь магазин';$('ArticleName').title=article||'Весь магазин';
-    const failed=[];
+    const failed=[],received=[];
     try{
       const prev=D.previous(from.value,to.value);
       const start=$('Compare').checked&&prev.dateFrom>=from.min?prev.dateFrom:from.value;
       const months=D.months(start,to.value).reverse();
       const worker=async()=>{
         while(token===generation&&months.length){
-          const month=months.shift(),key=JSON.stringify([month,keyOf(scope)]);
-          let response=cache.get(key);
-          if(!response||Date.now()-response.time>180000){
-            try{
-              if(!allowed(window.WBApi.shopId,'wildberries'))throw Error('Магазин сменился');
-              const result=await window.WBApi.cabinet('charts',month,false,{marketplace:'wildberries',article:scope});
-              if(token!==generation)return;
-              if(!Array.isArray(result?.days))throw Error('Нет данных за месяц');
-              response={time:Date.now(),result};
-              cache.set(key,response);
-              if(cache.size>36)cache.delete(cache.keys().next().value);
-            }catch(e){failed.push({month,error:e.message});continue;}
-          }
-          reports.push(response.result);
+          const month=months.shift();
+          try{received.push({month,result:await readMonth(month,scope)});}
+          catch(e){failed.push({month,error:e.message});}
         }
       };
       await Promise.all([worker(),worker()]);
       if(token!==generation)return;
+      reports=received.sort((a,b)=>a.month.localeCompare(b.month)).map(p=>p.result);
       if(!reports.length)throw Error(failed[0]?.error||'Не удалось загрузить данные');
       const latest=reports.map(r=>r.through).filter(Boolean).sort().at(-1);
       if(!manualDates&&!failed.length&&latest&&latest<to.value&&latest>=from.value){
@@ -181,6 +190,7 @@
   $('Compare').onchange=load;
   $('Reload').onclick=()=>{
     cache.clear();
+    picker.close(false);
     if(!manualDates)refreshDates();
     else {const bounds=D.bounds();from.min=bounds.min;to.max=bounds.max;}
     load();
@@ -234,7 +244,7 @@
     const change=u==='%'?a-b:b===0?null:(a-b)/Math.abs(b)*100;
     if(change==null)return 'Было '+fmt(b,u);
     const suffix=u==='%'?' п.п.':'%';
-    if(change!==0&&Math.abs(change)<.05)return (change>0?'Рост':'Снижение')+' < 0,1'+suffix;
+    if(change!==0&&Math.abs(change)<.05)return (change>0?'Рост':'Снижение')+' &lt; 0,1'+suffix;
     return (change>0?'+':'')+num(change,1)+suffix;
   }
   // A bounded cubic between adjacent observations. Missing days always split the path.
@@ -291,6 +301,7 @@
   }
   function cards(data){
     const comparison=comparisonDates();
+    const read=M.evaluate(data,from.value,to.value);
     let dailyPoints=step==='day'?series.current:null;
     $('Cards').innerHTML=ids.map((id,i)=>{
       const m=metrics[id],v=series.total.values[i],before=series.before?.values[i];
@@ -298,7 +309,11 @@
       const color=colors[i],xs=series.current.map(p=>p.values[i]);
       if(v==null&&!dailyPoints)dailyPoints=M.series(data,from.value,to.value,'day',ids,false).current;
       const partial=v==null&&dailyPoints.some(p=>Number.isFinite(p.values[i]));
-      const text=v==null?'<span>'+(partial?'Часть периода':'Нет данных')+'</span>':
+      const base=m.denominator?read(m.denominator):null;
+      const reason=base!=null&&base<=0?metrics[m.denominator].label+(base<0?' < 0':' = 0'):
+        id==='buyoutRate'&&read('buyoutCount')===0&&read('cancelCount')===0?'Нет выкупов и отмен':
+        partial?'Часть периода':'Нет данных';
+      const text=v==null?'<span>'+esc(reason)+'</span>':
         series.before?badge(id,v,before):'<span>За период</span>';
       const period=v!=null&&before!=null?'<span class="cb-period">'+(series.before.from===series.before.to?'к ':'к периоду ')+'<span>'+comparison+'</span></span>':'';
       const value=v==null?'—':num(v,m.unit==='₽'&&Math.abs(v)>=10000?0:2)+'<small> '+m.unit+'</small>';
@@ -356,29 +371,45 @@
       !['internal','bonus','adStats','views','clicks','adRevenue','adOrders'].includes(id);
     const delayed=ids.some(needsFinance)&&reports.some(r=>r.requestedTo?.slice(0,7)===to.value.slice(0,7)&&
       (r.through?r.through<to.value:r.days.some(p=>p.financePending)));
+    let cutoff=delayed?complete:null;
     if(delayed)parts.push('Финансовый отчёт WB пока неполный. Итоги, для которых не хватает данных, скрыты.');
     if(ids.some(id=>metrics[id].group==='Воронка заказов'||id==='orderDrr')){
       for(const range of [series.total,series.before]){
         if(!range)continue;
-        let days=0,known=0;
+        let days=0,known=0,through=null;
         for(let dt=range.from;dt<=range.to;dt=D.add(dt,1)){
           days++;
-          if(Number.isFinite(data.days.get(dt)?.orders))known++;
+          if(Number.isFinite(data.days.get(dt)?.orders)){
+            known++;
+            if(days===known)through=dt;
+          }
         }
         if(known<days)parts.push((range===series.total?'За выбранный период':'Для сравнения')+' есть данные о заказах за '+known+' из '+days+' дн.');
+        if(range===series.total&&through&&known<days&&through===D.add(range.from,known-1)&&
+          M.evaluate(data,range.from,range.to)('orders')==null&&(!cutoff||through<cutoff))cutoff=through;
+      }
+      if(ids.some(id=>['buyoutCount','cancelCount','buyoutSum','cancelSum','buyoutRate','cancelRate','pendingOrders'].includes(id))){
+        const read=M.evaluate(data,from.value,to.value),unresolved=read('pendingOrders');
+        const prior=series.before&&M.evaluate(data,series.before.from,series.before.to);
+        const earlier=prior&&prior('pendingOrders');
+        if(unresolved>0||unresolved===0&&earlier>0){
+          const before=earlier!=null?', за прошлый период — '+num(earlier)+' из '+num(prior('orders'))+' шт.':'';
+          parts.push('Без выкупа и отмены — '+num(unresolved)+' из '+num(read('orders'))+' шт.'+before+' Выкупы и отмены ещё могут измениться.');
+        }
       }
     }
     status.textContent=parts.join(' ');status.hidden=!parts.length;
-    if(delayed&&complete&&complete>=from.value&&complete<to.value){
+    if(cutoff&&cutoff>=from.value&&cutoff<to.value){
       const btn=document.createElement('button');
-      btn.type='button';btn.textContent='Показать по '+stamp(complete);
-      btn.onclick=()=>{manualDates=true;to.value=complete;picker.sync();load();};
+      btn.type='button';btn.textContent='Показать по '+stamp(cutoff);
+      btn.onclick=()=>{manualDates=true;to.value=cutoff;picker.sync();load();};
       status.append(' ',btn);
     }
   }
   function notes(data){
     const note=new Set(reports.flatMap(r=>r.notes||[]));
-    const gap=ids.filter((id,i)=>series.current.some(row=>row.from&&row.values[i]==null));
+    const points=[...series.current,...series.prior];
+    const gap=ids.filter((id,i)=>points.some(row=>row.from&&row.values[i]==null));
     if(gap.length)note.add('Пропуски на графике означают, что для расчёта не хватает данных или показатель не определён.');
     if(series.before&&[...series.current,...series.prior].some(r=>!r.from))
       note.add('В месяцах разное число дней. Даты без пары показаны без сравнения.');
@@ -395,17 +426,32 @@
         }
         if(diff.length)note.add('За '+title(month)+' сумма по дням отличается от отчёта WB на '+diff.join(' и ')+'. В графике и итоге использованы данные по дням.');
       }
-      if(!$('Coverage').hidden)
+      if(series.current.some(r=>r.from&&M.evaluate(data,r.from,r.to)('orders')==null))
         note.add('Дневные данные воронки поступают отдельно. При пропусках итог за полный месяц берём из отчёта WB, если он доступен.');
     }
     if(gap.some(id=>['returns','returnSales','gross','grossSales','acquiring','fee','services','servicesShare','acquiringShare','feeShare','subscription','returnRate'].includes(id)))
       note.add('Для возвратов и эквайринга требуется новая детализация финансового отчёта.');
     if(gap.includes('sizes'))note.add(metrics.sizes.hint);
-    if(gap.some(id=>metrics[id].group==='Запасы'&&id!=='sizes'))
-      note.add('Для оценки стоимости и запаса нужны ежедневные снимки. Данные FBS за дни до начала сбора не восстанавливаются.');
+    const start=series.before?.from||from.value;
+    if(ids.some(id=>['cover','orders28'].includes(id))){
+      const observed=points.filter(p=>p.to).map(p=>data.days.get(p.to));
+      if(observed.some(p=>p?.restoredDemand))
+        note.add('Для товаров без строки остатка спрос в архивном снимке оценён по заказам за предыдущие 28 дней.');
+      if(observed.some(p=>p?.demandIncomplete))
+        note.add('За часть дат нет полной истории заказов за 28 дней. Спрос и срок запаса для них скрыты.');
+    }
+    if(gap.some(id=>metrics[id].group==='Запасы')){
+      const snapshots=[...data.days.values()].filter(p=>p.date>=start&&p.date<=to.value&&Number.isFinite(p.fbw)&&Number.isFinite(p.fbs));
+      if(gap.includes('potential')&&snapshots.some(p=>p.potential==null))
+        note.add('Для части остатков нет средней цены заказа за 28 дней. Потенциальная выручка за эти даты скрыта.');
+      if(gap.some(id=>['stockCost','slow'].includes(id))&&snapshots.some(p=>p.stockCost==null))
+        note.add('Для части товаров в наличии не указана себестоимость.');
+      if(gap.some(id=>!['sizes','rating','orders28','fbwKnown'].includes(id))&&snapshots.length<Math.round((Date.parse(to.value)-Date.parse(start))/86400000)+1)
+        note.add('За часть дат нет полного снимка остатков. Данные FBS за дни до начала сбора не восстанавливаются.');
+    }
     const missingAds=id=>metrics[id].inputs?metrics[id].inputs.some(missingAds):
       ['adStats','views','clicks','adRevenue','adOrders'].includes(id)&&
-      series.current.some(row=>row.from&&M.evaluate(data,row.from,row.to)(id)==null);
+      points.some(row=>row.from&&M.evaluate(data,row.from,row.to)(id)==null);
     if(gap.some(missingAds))
       note.add('Для части дат нет полной статистики кампаний. Денежные списания считаются отдельно.');
     if(ids.some(id=>metrics[id].group==='Запасы')&&reports.some(r=>r.days.some(p=>p.partialStock&&p.date>=from.value&&p.date<=to.value)))
@@ -492,7 +538,7 @@
       const label=!lines[i].from?'—':step==='month'?lines[i].from.slice(5,7)+'.'+lines[i].from.slice(0,4):date(lines[i].from);
       svg+='<text x="'+X(i)+'" y="'+(H-9)+'" text-anchor="middle">'+label+'</text>';
     }
-    geom={n,w,H,left,width,X,markers};
+    geom={n,w,H,left,width,X,markers,days:M.prepare(reports).days};
     box.innerHTML='<svg tabindex="0" role="group" aria-label="График. Стрелками выберите дату." viewBox="0 0 '+w+' '+H+'">'+svg+'<g class="cb-cursor"></g></svg>';
     highlightLines();
   }
@@ -516,12 +562,22 @@
         const radius=strong?(prev?4:6):(prev?3:4),opacity=focused&&!strong ? 0.44 : 1;
         return '<circle cx="'+pts[i][0]+'" cy="'+pts[i][1]+'" r="'+radius+'" fill="var(--surface)" stroke="'+tone+'" stroke-width="'+(strong?3:prev?1.5:2)+'" opacity="'+opacity+'"/>';
       }).join('');
-    tip.innerHTML='<b>'+title(row)+(prev?' · ранее '+title(prev):'')+'</b>'+ids.map((id,j)=>{
+    tip.innerHTML='<b>'+(row?.from?title(row)+(prev?' · ранее '+title(prev):''):'Только прошлый период · '+title(prev))+'</b>'+ids.map((id,j)=>{
       const m=metrics[id],cur=row?.values[j],last=prev?.values[j];
       const content='<div><span style="--series:'+colors[j]+'"><i></i>'+esc(m.label)+'</span><strong>'+fmt(cur,m.unit)+'</strong></div>'+
         (prev?'<small>'+fmt(last,m.unit)+(row?.from?' · '+badge(id,cur,last):'')+'</small>':'');
       return focused&&j===selected?'<section class="cb-tip-active">'+content+'</section>':content;
     }).join('');
+    if(ids.some(id=>['cover','orders28'].includes(id))){
+      for(const p of [row,prev]){
+        const extra=p?.to&&geom.days.get(p.to)?.restoredDemand;
+        if(extra){
+          const detail=document.createElement('small');
+          detail.textContent=stamp(p.to)+' · в спрос включено по воронке '+num(extra)+' шт.';
+          tip.append(detail);
+        }
+      }
+    }
     if(tip.hidden){tip.hidden=false;tip.showPopover?.();}
     const rect=box.getBoundingClientRect(),x=rect.left+X(i);
     const pos=x+18+tip.offsetWidth<innerWidth?x+14:x-14-tip.offsetWidth;

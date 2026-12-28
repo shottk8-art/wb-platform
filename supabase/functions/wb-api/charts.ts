@@ -18,7 +18,18 @@ export function funnelTotals(all:any[],key:string){
   const list=matches(all,key);
   if(!list.length)return {};
   const result:any={};
-  for(const field of ['orders','orderSum',...funnelKeys])result[field]=sum(list,field);
+  for(const field of ['orders','orderSum',...funnelKeys]){
+    const money=field.endsWith('Sum');
+    const valid=list.every(p=>{
+      const n=num(p[field]);
+      return n!=null&&n>=0&&(money||Number.isSafeInteger(n));
+    });
+    result[field]=valid?sum(list,field):null;
+  }
+  // Don't mask a contradictory SKU by adding it to a larger store-wide total.
+  if(list.some(p=>num(p.orders)!=null&&Number(p.buyoutCount??0)+Number(p.cancelCount??0)>Number(p.orders))){
+    for(const field of ['buyoutCount','cancelCount','buyoutSum','cancelSum'])result[field]=null;
+  }
   return result;
 }
 export function stockTotals(all:any[],key:string,prices:Map<string,any>){
@@ -39,6 +50,35 @@ export function stockTotals(all:any[],key:string,prices:Map<string,any>){
   const sizes=key&&p&&(p.sizesVerified||!p.fbw||!p.fbs)?num(p.sizes):null;
   return {fbw:sum(balances,'fbw'),fbwKnown:sum(balances,'fbw'),fbs:sum(balances,'fbs'),stockCost:sum(valued,'value'),potential:sum(valued,'retail'),
     slow:sum(valued,'slow'),orders28,sizes,rating};
+}
+
+const shiftDay=(day:string,n:number)=>new Date(Date.parse(day+'T00:00:00Z')+n*86400000).toISOString().slice(0,10);
+
+// Old snapshots retained only products with a reported warehouse balance.
+// Fill absent product IDs from the preceding 28 completed daily funnels. Never
+// overwrite recorded demand, infer a balance, or add two differently named
+// rows for the same WB product. An incomplete window cannot prove zero.
+export function legacyDemand(stock:any[],day:string,history:Map<string,any[]>){
+  const present=new Set(stock.map(p=>String(p.nm)));
+  const missing=new Map<string,any>();
+  for(let i=28;i>0;i--){
+    const rows=history.get(shiftDay(day,-i));
+    if(!rows?.length)return null;
+    const seen=new Set<string>();
+    for(const p of rows){
+      const nm=String(p.nm);
+      if(!/^\d+$/.test(nm)||seen.has(nm))return null;
+      seen.add(nm);
+      if(present.has(nm))continue;
+      if(!Number.isSafeInteger(p.orders)||p.orders<0)return null;
+      if(!p.orders)continue;
+      const old=missing.get(nm);
+      const article=p.article||nm;
+      if(old&&articleKey(old.article)!==articleKey(article))return null;
+      missing.set(nm,{nm,article,orders28:(old?.orders28||0)+p.orders,demandOnly:true});
+    }
+  }
+  return [...missing.values()];
 }
 
 function financePoint(p:any,f:any){
@@ -238,21 +278,43 @@ export async function readCharts(admin:any,shopId:string,body:any,stocks:boolean
       }
     }else notes.add('Финансовый отчёт ещё не готов.');
   }else notes.add('Нет завершённого финансового отчёта.');
-  if(history.error)notes.add('История воронки пока недоступна.');
+  if(history.error)notes.add('Не удалось получить дневную историю заказов'+(stocks?' и остатков':'')+'.');
+  if(snapshot?.error)notes.add('Не удалось прочитать последний снимок остатков. Показаны сохранённые данные.');
+  const inventory=new Map<string,any[]>(),funnels=new Map<string,any[]>();
   for(const h of history.data||[]){
     if(h.funnel){
+      funnels.set(h.day,h.funnel);
       h.funnel.forEach(remember);
       add(h.day,funnelTotals(h.funnel,key));
     }
-    if(stocks&&h.stock){h.stock.forEach(remember);add(h.day,stockTotals(h.stock,key,prices));}
+    if(stocks&&h.stock)inventory.set(h.day,h.stock);
   }
   if(stocks&&snapshot?.data?.snapshot){
-    const snap=snapshot.data.snapshot,when=operationDay(snap.wb_checked_at),hist=snap.stock_history;
-    const use=(day:string|null)=>!!day&&day>=period.dateFrom&&day<=period.dateTo&&days.get(day)?.fbw==null;
+    const snap=snapshot.data.snapshot,when=operationDay(snap.wb_checked_at);
     const current=chartStock(snap);
-    if(current&&when&&when>=period.dateFrom&&when<=period.dateTo){
-      current.forEach(remember);add(when,stockTotals(current,key,prices));
-    }
+    if(current?.length&&when&&when>=period.dateFrom&&when<=period.dateTo)inventory.set(when,current);
+  }
+  const legacy=[...inventory].filter(([,list])=>list.some(p=>!p.demandOnly&&p.demandVersion!==2)
+    &&(!key||!matches(list,key).length)).map(([day])=>day).sort();
+  // At most one extra scoped read, only for the missing prefix of an old
+  // snapshot. Do not expose previous-month articles or orders to this month.
+  if(legacy.length&&shiftDay(legacy[0],-28)<period.dateFrom){
+    const extra=await admin.from('wb_chart_days').select('day,funnel').eq('shop_id',shopId)
+      .gte('day',shiftDay(legacy[0],-28)).lte('day',shiftDay(period.dateFrom,-1));
+    for(const h of extra.data||[])if(h.funnel&&h.day<period.dateFrom)funnels.set(h.day,h.funnel);
+  }
+  for(const [date,list] of inventory){
+    list.forEach(remember);
+    const extra=legacy.includes(date)?legacyDemand(list,date,funnels):[];
+    const restored=extra&&matches(extra,key);
+    const totals:any=stockTotals(restored?.length?list.concat(restored):list,key,prices);
+    if(!extra){totals.orders28=null;totals.demandIncomplete=true;}
+    else if(restored?.length&&totals.orders28!=null)totals.restoredDemand=sum(restored,'orders28');
+    add(date,totals);
+  }
+  if(stocks&&snapshot?.data?.snapshot){
+    const snap=snapshot.data.snapshot,hist=snap.stock_history;
+    const use=(day:string|null)=>!!day&&day>=period.dateFrom&&day<=period.dateTo&&days.get(day)?.fbw==null;
     if(hist?.version===1&&hist.source==='warehouse_remains'){
       const ids=new Set((snap.catalogue||[]).filter((p:any)=>articleKey(p.article)===key).map((p:any)=>String(p.nm_id)));
       const series=hist.series.filter((r:any)=>!key||ids.has(String(r[1])));

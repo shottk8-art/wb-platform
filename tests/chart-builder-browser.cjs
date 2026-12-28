@@ -43,6 +43,7 @@ async function run(engine,width,theme){
     if(month==='2027-01'){
       for(const row of days)if(row.date>'2027-01-14'){delete row.sales;delete row.profit;}
       days.length=16;
+      days[15].orders=null;
     }
     return {days,...(month==='2027-01'?{through:'2027-01-14',requestedTo:'2027-01-16'}:{}),
       articles:['B','Ёлка','Елка','SKU WB 125 — очень длинное название товара с размерами 46–48','<img src=x onerror=alert()>'],stocks:!window.limited,notes:[]};
@@ -81,6 +82,14 @@ async function run(engine,width,theme){
  };
  await checkPeriod('01.01.2027','14.01.2027','18.12.2026–31.12.2026');
  await checkPeriod('20.12.2026','20.12.2026','19.12');
+ await el('Presets').getByText('Заказы').click();
+ assert.match(await el('Coverage').textContent(),/Без выкупа и отмены/);
+ await el('RangeToggle').click();
+ await el('RangeFrom').fill('10.01.2027');await el('RangeTo').fill('16.01.2027');
+ await el('RangeApply').click();
+ await el('Coverage').getByRole('button',{name:'Показать по 15.01'}).click({timeout:3000});
+ assert.equal(await el('To').inputValue(),'2027-01-15');
+ await el('Presets').getByText('Прибыль').click();
  await checkPeriod('07.12.2026','20.12.2026','23.11–06.12');
  assert.equal(await el('Legend').locator('i').count(),3);
  await el('Presets').getByText('Заказы').click();
@@ -189,6 +198,7 @@ async function run(engine,width,theme){
  assert(await el('Cards').locator('.cb-empty').isVisible());
  await el('Presets').getByText('Реклама',{exact:true}).click();
  assert.equal(await el('Cards').locator('strong').last().textContent(),'—');
+ assert.match(await el('Cards').locator('.cb-detail').last().textContent(),/Клики по рекламе = 0/);
  assert.doesNotMatch(await el('Note').textContent(),/нет полной статистики кампаний/);
  await el('Presets').getByText('Остатки').click();
  assert.equal(await page.evaluate(()=>calls),before);
@@ -251,6 +261,36 @@ async function run(engine,width,theme){
  assert(await el('Pane').isHidden());assert.equal(await el('Cards').textContent(),'');
  await page.evaluate(()=>WBDaily.setContext({...member,shopId:'11111111-1111-4111-8111-111111111111'}));
  assert(await el('Tab').isHidden());assert(await page.locator('#dailyAnalyticsLink').isHidden());
+ if(width===1440||width===390){
+   // Rapid filter changes must neither read the same month twice nor
+   // publish the first account's delayed response into the next session.
+   await page.evaluate(()=>{
+     window.waiting=[];
+     const api=WBApi.cabinet;
+     WBApi.cabinet=(...args)=>new Promise(resolve=>waiting.push({month:args[1],resolve:()=>resolve(api(...args))}));
+     WBDaily.setContext(member);
+     document.getElementById('chartsCompare').click();
+     document.getElementById('chartsCompare').click();
+     document.getElementById('chartsReload').click();
+   });
+   assert.deepEqual(await page.evaluate(()=>waiting.map(r=>r.month).sort()),['2026-12','2027-01']);
+   assert.equal(await el('Cards').textContent(),'');
+   await page.evaluate(()=>{WBDaily.setContext({...member,userId:'second-member'});});
+   assert.equal(await page.evaluate(()=>waiting.length),4);
+   await page.evaluate(()=>{waiting[0].resolve();waiting[1].resolve();});
+   assert.equal(await el('Cards').textContent(),'');
+   assert.equal(await el('Pane').getAttribute('aria-busy'),'true');
+   await page.evaluate(()=>{waiting[3].resolve();waiting[2].resolve();});
+   await el('Plot').locator('svg').waitFor({timeout:3000});
+   assert.equal(await el('Pane').getAttribute('aria-busy'),'false');
+   assert.equal(await el('To').inputValue(),'2027-01-14');
+   await page.evaluate(()=>{WBApi.cabinet=async()=>{throw Error('Сеть временно недоступна')};});
+   await el('Reload').click();
+   await el('Status').getByText(/Сеть временно/).waitFor({timeout:2000});
+   assert.equal(await el('Cards').textContent(),'');
+   assert.equal(await el('Table').locator('table').count(),0);
+   assert.equal(await el('Plot').locator('svg').count(),0);
+ }
  assert.deepEqual(errors,[]);
  console.log(engine.name(),width,theme,'OK');
  }finally{await browser.close();}
